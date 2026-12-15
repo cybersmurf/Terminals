@@ -223,6 +223,30 @@ namespace Tests.Connections
         }
 
         [TestMethod]
+        public void UnreadDataOverLimit_Append_ThrowsInvalidData()
+        {
+            using (var zlib = new ZlibChunkStream(10))
+            {
+                zlib.Append(new byte[8]);
+
+                Assert.ThrowsExactly<InvalidDataException>(() => zlib.Append(new byte[4]));
+            }
+        }
+
+        [TestMethod]
+        public void ReadData_Append_FreesLimit()
+        {
+            using (var zlib = new ZlibChunkStream(4000))
+            {
+                byte[] chunk = Convert.FromBase64String(FIRST_CHUNK);
+                zlib.Append(chunk);
+                Read(zlib.Decompressed, firstData.Length);
+
+                zlib.Append(new byte[4000 - 100]);
+            }
+        }
+
+        [TestMethod]
         public void NotZlibData_Decompressed_ThrowsInvalidData()
         {
             using (var zlib = new ZlibChunkStream())

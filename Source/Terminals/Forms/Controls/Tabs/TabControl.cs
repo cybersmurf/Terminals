@@ -687,7 +687,8 @@ namespace TabControl
         /// </summary>
         internal void MoveTab(TabControlItem dragged, int dropX)
         {
-            int newIndex = this.items.Count - 1;
+            // right from all tabs means after the last one
+            int newIndex = this.items.Count;
             for (int index = 0; index < this.items.Count; index++)
             {
                 TabControlItem item = this.items[index];

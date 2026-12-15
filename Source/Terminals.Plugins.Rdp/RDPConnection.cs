@@ -35,6 +35,9 @@ namespace Terminals.Connections
 
         private readonly RdpService service = new RdpService();
 
+        // Restricted Admin mode or Remote Credential Guard was accepted by the client control
+        private bool credentialsProtected;
+
         public TerminalServer Server { get{ return this.service.Server; } }
 
         public bool IsTerminalServer { get { return this.service.IsTerminalServer; } }
@@ -180,6 +183,10 @@ namespace Terminals.Connections
                 {
                     Logging.Info("There was an exception setting an RDP Value.", exc);
                 }
+
+                if (!this.CheckCredentialProtection())
+                    return false;
+
                 // if next line fails on Protected memory access exception,
                 // some string property is set to null, which leads to this exception
                 this.client.Connect();
@@ -371,9 +378,29 @@ namespace Terminals.Connections
             return false;
         }
 
-        private void ConfigureSessionProperties(RdpOptions rdpOptions)
+        /// <summary>
+        /// Requested credential protection must not silently fall back to sending the password to the remote computer.
+        /// </summary>
+        private bool CheckCredentialProtection()
+        {
+            var rdpOptions = this.Favorite.ProtocolProperties as RdpOptions;
+            if (rdpOptions == null || !RdpExtendedProperties.RequiresNetworkLevelAuthentication(rdpOptions.Security) ||
+                this.credentialsProtected)
+                return true;
+
+            this.LastError = "This Remote Desktop client doesn't support the selected credential protection " +
+                             "(Restricted Admin mode or Remote Credential Guard), the connection wasn't opened.";
+            Logging.Error(this.LastError);
+            return false;
+        }
+
+        /// <summary>
+        /// Returns true, if the credential protection property was accepted or no protection is requested.
+        /// </summary>
+        private bool ConfigureSessionProperties(RdpOptions rdpOptions)
         {
             object clientOcx = this.client.GetOcx();
+            bool protectionAccepted = !RdpExtendedProperties.RequiresNetworkLevelAuthentication(rdpOptions.Security);
             foreach (KeyValuePair<string, object> property in RdpExtendedProperties.GetSessionProperties(rdpOptions))
             {
                 try
@@ -381,14 +408,19 @@ namespace Terminals.Connections
                     if (!RdpExtendedProperties.SetProperty(clientOcx, property.Key, property.Value))
                     {
                         Logging.Info("Remote desktop client doesn't support extended settings, newer options aren't used.");
-                        return;
+                        return protectionAccepted;
                     }
+
+                    if (RdpExtendedProperties.IsCredentialProtection(property.Key))
+                        protectionAccepted = true;
                 }
                 catch (Exception exception) when (exception is COMException || exception is ArgumentException)
                 {
                     Logging.Info(string.Format("Remote desktop client doesn't support '{0}'.", property.Key), exception);
                 }
             }
+
+            return protectionAccepted;
         }
 
         private void ConfigureDisplayScale()
@@ -629,7 +661,10 @@ namespace Terminals.Connections
             this.nonScriptable.EnableCredSspSupport = rdpOptions.Security.EnableNLAAuthentication || requiresCredSsp;
             // Entra ID sign-in asks for the account in web dialog, stored password isn't used
             bool entraIdSignIn = rdpOptions.Security.EnableEntraIdAuthentication && this.ConfigureEntraIdAuthentication();
-            this.ConfigureSessionProperties(rdpOptions);
+            if (!this.ConfigureSessionProperties(rdpOptions))
+                return; // the connection isn't opened, see CheckCredentialProtection
+
+            this.credentialsProtected = RdpExtendedProperties.RequiresNetworkLevelAuthentication(rdpOptions.Security);
             // Remote Credential Guard always uses the signed-in Windows account, stored password isn't sent
             bool signedInAccount = rdpOptions.Security.RemoteCredentialGuard;
 

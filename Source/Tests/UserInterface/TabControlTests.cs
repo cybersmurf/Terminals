@@ -197,6 +197,17 @@ namespace Tests.UserInterface
         }
 
         [TestMethod]
+        public void DragTitleBehindLastTab_MovesTabToEnd()
+        {
+            Point down = Center(this.first);
+            Point drop = new Point((int)this.third.StripRect.Right - 2, down.Y);
+
+            this.tabs.Click(MouseButtons.Left, down, drop);
+
+            CollectionAssert.AreEqual(new[] { this.second, this.third, this.first }, this.tabs.Items.ToArray());
+        }
+
+        [TestMethod]
         public void TitleChange_UpdatesLayout()
         {
             float before = this.first.StripRect.Width;

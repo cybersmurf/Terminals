@@ -37,6 +37,9 @@ namespace Terminals.Plugins.Vnc.Rfb
 
         private string lastClipboard;
 
+        // only the newest server clipboard waits for the UI thread
+        private string pendingClipboard;
+
         internal VncDesktop()
         {
             this.SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -124,7 +127,18 @@ namespace Terminals.Plugins.Vnc.Rfb
                 this.updateQueued = true;
             }
 
-            this.RunOnUiThread(this.ApplyUpdate);
+            // without handle the update stays dirty and is applied, when the handle is created
+            if (!this.RunOnUiThread(this.ApplyUpdate))
+            {
+                lock (this.dirtyLock)
+                    this.updateQueued = false;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            this.BeginInvoke(new Action(this.ApplyUpdate));
         }
 
         private void OnDesktopResized(Size size)
@@ -134,23 +148,51 @@ namespace Terminals.Plugins.Vnc.Rfb
 
         private void OnClipboardReceived(string text)
         {
-            this.RunOnUiThread(() =>
+            lock (this.dirtyLock)
             {
-                this.lastClipboard = text;
-                this.WriteClipboard(text);
-            });
+                bool queued = this.pendingClipboard != null;
+                this.pendingClipboard = text;
+                if (queued)
+                    return;
+            }
+
+            if (!this.RunOnUiThread(this.ApplyClipboard))
+            {
+                lock (this.dirtyLock)
+                    this.pendingClipboard = null;
+            }
         }
 
-        private void RunOnUiThread(Action action)
+        private void ApplyClipboard()
+        {
+            string text;
+            lock (this.dirtyLock)
+            {
+                text = this.pendingClipboard;
+                this.pendingClipboard = null;
+            }
+
+            if (text == null)
+                return;
+
+            this.lastClipboard = text;
+            this.WriteClipboard(text);
+        }
+
+        private bool RunOnUiThread(Action action)
         {
             try
             {
-                if (this.IsHandleCreated && !this.IsDisposed)
-                    this.BeginInvoke(action);
+                if (!this.IsHandleCreated || this.IsDisposed)
+                    return false;
+
+                this.BeginInvoke(action);
+                return true;
             }
             catch (InvalidOperationException)
             {
                 // handle destroyed while closing the connection
+                return false;
             }
         }
 

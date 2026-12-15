@@ -82,6 +82,15 @@ namespace Tests.Connections
         }
 
         [TestMethod]
+        [DataRow(RdpExtendedProperties.REDIRECTED_AUTHENTICATION, true)]
+        [DataRow(RdpExtendedProperties.RESTRICTED_LOGON, true)]
+        [DataRow(RdpExtendedProperties.KDC_PROXY_NAME, false)]
+        public void IsCredentialProtection_PropertyName_RecognizesProtection(string propertyName, bool expected)
+        {
+            Assert.AreEqual(expected, RdpExtendedProperties.IsCredentialProtection(propertyName));
+        }
+
+        [TestMethod]
         public void SessionProperties_Default_OnlySwitchOffMicrophone()
         {
             List<KeyValuePair<string, object>> properties = RdpExtendedProperties.GetSessionProperties(new RdpOptions());

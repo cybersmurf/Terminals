@@ -157,6 +157,18 @@ namespace Tests.Connections
         }
 
         [TestMethod]
+        [DataRow(8, 8)]
+        [DataRow(889, 8)]
+        [DataRow(7, 7)]
+        [DataRow(3, 3)]
+        [DataRow(5, 3)]
+        [DataRow(9, 3)]
+        public void ServerMinor_SelectMinorVersion_UsesPublishedVersionsOnly(int serverMinor, int expected)
+        {
+            Assert.AreEqual(expected, RfbClient.SelectMinorVersion(serverMinor));
+        }
+
+        [TestMethod]
         public void NoneAndVncOffered_SelectSecurity_PrefersNone()
         {
             Assert.AreEqual(RfbClient.SECURITY_NONE, RfbClient.SelectSecurity(new byte[] { 2, 1 }));

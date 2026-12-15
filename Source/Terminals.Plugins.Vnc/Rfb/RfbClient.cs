@@ -134,8 +134,7 @@ namespace Terminals.Plugins.Vnc.Rfb
         /// </summary>
         internal void Handshake(Func<string> getPassword)
         {
-            int serverMinor = this.ReadServerVersion();
-            this.MinorVersion = serverMinor >= 8 ? 8 : serverMinor == 7 ? 7 : 3;
+            this.MinorVersion = SelectMinorVersion(this.ReadServerVersion());
             this.rfb.Write(Encoding.ASCII.GetBytes(string.Format("RFB 003.00{0}\n", this.MinorVersion)));
 
             byte security = this.NegotiateSecurity();
@@ -150,6 +149,18 @@ namespace Terminals.Plugins.Vnc.Rfb
             this.rfb.Write(CreateSetPixelFormat());
             this.rfb.Write(CreateSetEncodings(ENCODINGS));
             this.RequestUpdate(false);
+        }
+
+        /// <summary>
+        /// RFC 6143, section 7.1.1: only 3.3, 3.7 and 3.8 are published, other versions are handled as 3.3.
+        /// Apple Remote Desktop reports 3.889 and uses the handshake of 3.8.
+        /// </summary>
+        internal static int SelectMinorVersion(int serverMinor)
+        {
+            if (serverMinor == 8 || serverMinor == 889)
+                return 8;
+
+            return serverMinor == 7 ? 7 : 3;
         }
 
         private int ReadServerVersion()

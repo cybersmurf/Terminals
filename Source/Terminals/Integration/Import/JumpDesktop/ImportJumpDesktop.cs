@@ -37,6 +37,11 @@ namespace Terminals.Integration.Import.JumpDesktop
         /// </summary>
         private const long MAX_ENTRY_SIZE = 1024 * 1024;
 
+        // archive with many small entries cant exhaust memory either
+        internal const int MAX_ENTRIES = 10000;
+
+        internal const long MAX_TOTAL_SIZE = 64L * 1024 * 1024;
+
         private readonly string extension;
 
         public ImportJumpDesktop()
@@ -91,6 +96,7 @@ namespace Terminals.Integration.Import.JumpDesktop
         private static List<JObject> LoadArchive(string fileName)
         {
             var entries = new List<JObject>();
+            long totalSize = 0;
             using (var archive = new ZipArchive(File.OpenRead(fileName), ZipArchiveMode.Read))
             {
                 foreach (ZipArchiveEntry entry in archive.Entries)
@@ -98,27 +104,56 @@ namespace Terminals.Integration.Import.JumpDesktop
                     if (!entry.FullName.EndsWith(FILE_EXTENSION, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    if (entry.Length > MAX_ENTRY_SIZE)
+                    if (entries.Count >= MAX_ENTRIES || totalSize >= MAX_TOTAL_SIZE)
+                    {
+                        Logging.Warn("Jump Desktop import stopped, the archive contains too many entries.");
+                        break;
+                    }
+
+                    // the size in the archive header may lie, the data are read up to the limit only
+                    byte[] content = entry.Length > MAX_ENTRY_SIZE ? null : ReadLimited(entry, MAX_ENTRY_SIZE);
+                    if (content == null)
                     {
                         Logging.Warn("Jump Desktop import skipped too large entry " + entry.FullName);
                         continue;
                     }
 
-                    using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+                    totalSize += content.Length;
+                    try
                     {
-                        try
-                        {
+                        // the reader removes byte order mark
+                        using (var reader = new StreamReader(new MemoryStream(content), Encoding.UTF8))
                             entries.Add(ParseEntry(reader.ReadToEnd()));
-                        }
-                        catch (JsonException exception)
-                        {
-                            Logging.Warn("Jump Desktop import skipped invalid entry " + entry.FullName + ": " + exception.Message);
-                        }
+                    }
+                    catch (JsonException exception)
+                    {
+                        Logging.Warn("Jump Desktop import skipped invalid entry " + entry.FullName + ": " + exception.Message);
                     }
                 }
             }
 
             return entries;
+        }
+
+        /// <summary>
+        /// Returns null, if the entry is longer than the limit.
+        /// </summary>
+        private static byte[] ReadLimited(ZipArchiveEntry entry, long limit)
+        {
+            using (Stream stream = entry.Open())
+            using (var content = new MemoryStream())
+            {
+                var buffer = new byte[16 * 1024];
+                int read;
+                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    content.Write(buffer, 0, read);
+                    if (content.Length > limit)
+                        return null;
+                }
+
+                return content.ToArray();
+            }
         }
 
         /// <summary>

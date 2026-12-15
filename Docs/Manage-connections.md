@@ -66,7 +66,7 @@ RDP > Security tab page has "Protect credentials" list:
 * "Restricted Admin mode" - your credentials aren't delegated to the remote computer, so they can't be stolen there. The account needs administrator rights on the remote computer and the remote computer has to allow this mode. Connections from the remote computer to other computers use the remote computer account.
 * "Remote Credential Guard" - Kerberos requests of the session are redirected back to your computer. The signed-in Windows account is always used, a password stored in Terminals isn't sent. Both computers have to be in the same or trusted Active Directory domain and the remote computer has to allow it.
 
-Both options need network level authentication, Terminals switch it on for them. Remote Desktop client older than Windows 10 ignores them. The `.rdp` file format has no documented property for them, so import and export of `.rdp` files doesn't keep them.
+Both options need network level authentication, Terminals switch it on for them. When the Remote Desktop client doesn't support the selected option (older than Windows 10), the connection isn't opened, so the credentials aren't sent unprotected. The `.rdp` file format has no documented property for them, so import and export of `.rdp` files doesn't keep them.
 
 "KDC proxy" is the fully qualified name of a Kerberos Key Distribution Center proxy, which allows Kerberos authentication from outside of the domain network. Import and export of `.rdp` files keeps it (`kdcproxyname`).
 

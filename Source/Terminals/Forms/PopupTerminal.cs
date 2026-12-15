@@ -88,11 +88,20 @@ namespace Terminals
         {
             this.mainTabsControler.UnRegisterPopUp(this);
             TerminalTabControlItem activeTab = this.tabControl1.SelectedItem as TerminalTabControlItem;
-            if (activeTab != null)
+            if (activeTab == null)
+                return;
+
+            // the tab attached back to the main window belongs to it now
+            if (activeTab.Parent != this.tabControl1)
             {
-                // doesnt metter yet. Nobody closes connections
-                this.tabControl1.CloseTab(activeTab);
+                this.tabControl1.RemoveTab(activeTab);
+                return;
             }
+
+            this.tabControl1.CloseTab(activeTab);
+            // removed tab isn't disposed with the window, the connection would stay open
+            if (activeTab.Parent == null && activeTab.Connection != null)
+                activeTab.Connection.Dispose();
         }
 
         private void CaptureToolStripButton_Click(object sender, EventArgs e)

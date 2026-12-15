@@ -85,6 +85,14 @@ namespace Terminals.Connections
         }
 
         /// <summary>
+        /// Property switching on Remote Credential Guard or Restricted Admin mode.
+        /// </summary>
+        internal static bool IsCredentialProtection(string propertyName)
+        {
+            return propertyName == REDIRECTED_AUTHENTICATION || propertyName == RESTRICTED_LOGON;
+        }
+
+        /// <summary>
         /// Remote Credential Guard and Restricted Admin mode need network level authentication (CredSSP).
         /// </summary>
         internal static bool RequiresNetworkLevelAuthentication(RdpSecurityOptions security)

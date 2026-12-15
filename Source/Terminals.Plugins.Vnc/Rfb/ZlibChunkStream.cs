@@ -17,6 +17,15 @@ namespace Terminals.Plugins.Vnc.Rfb
     {
         private const int HEADER_LENGTH = 2;
 
+        /// <summary>
+        /// Compressed data not read yet, e.g. of empty rectangles, can't grow without limit.
+        /// </summary>
+        internal const long MAX_PENDING = 64L * 1024 * 1024;
+
+        private readonly long maxPending;
+
+        private long pending;
+
         private readonly Queue<byte[]> chunks = new Queue<byte[]>();
 
         private byte[] current;
@@ -27,8 +36,9 @@ namespace Terminals.Plugins.Vnc.Rfb
 
         private readonly byte[] header = new byte[HEADER_LENGTH];
 
-        internal ZlibChunkStream()
+        internal ZlibChunkStream(long maxPending = MAX_PENDING)
         {
+            this.maxPending = maxPending;
             this.Decompressed = new DeflateStream(this, CompressionMode.Decompress, true);
         }
 
@@ -39,8 +49,14 @@ namespace Terminals.Plugins.Vnc.Rfb
 
         internal void Append(byte[] chunk)
         {
-            if (chunk.Length > 0)
-                this.chunks.Enqueue(chunk);
+            if (chunk.Length == 0)
+                return;
+
+            if (this.pending + chunk.Length > this.maxPending)
+                throw new InvalidDataException("The VNC server sent too much ZRLE data, which wasn't used.");
+
+            this.chunks.Enqueue(chunk);
+            this.pending += chunk.Length;
         }
 
         public override int Read(byte[] buffer, int offset, int count)
@@ -52,6 +68,7 @@ namespace Terminals.Plugins.Vnc.Rfb
             int part = Math.Min(count, this.current.Length - this.position);
             Array.Copy(this.current, this.position, buffer, offset, part);
             this.position += part;
+            this.pending -= part;
             return part;
         }
 
@@ -77,6 +94,7 @@ namespace Terminals.Plugins.Vnc.Rfb
                     throw new EndOfStreamException("ZRLE data doesn't contain zlib header.");
 
                 this.header[HEADER_LENGTH - this.headerRemaining] = this.current[this.position++];
+                this.pending--;
                 this.headerRemaining--;
             }
 
