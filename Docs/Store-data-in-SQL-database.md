@@ -25,7 +25,14 @@ The database is used only as a simple store. It contains a few tables and relati
 
 Server databases are never changed automatically on startup, because common users usually don't have rights to change the schema. Let the administrator click "Create schema" once with a privileged account; the team can then connect with a user having only read and write rights to the data.
 
-An existing SQL Server database created by older Terminals versions works without changes. "Create schema" only registers it as version 1.
+An existing SQL Server database created by older Terminals versions works without changes. "Create schema" registers it as version 1 and upgrades it to the latest version.
+
+Schema versions:
+
+* **1** - tables of Terminals 3.x and 4.0.
+* **2** - audit: `Favorites` remembers who changed the connection last time, when and from which workstation (`ModifiedBy`, `ModifiedAt`, `ModifiedFrom`), `History` stores also the user name and workstation of each connection (`UserName`, `MachineName`).
+
+Terminals works also with the older schema version, only without the newer features. Older Terminals versions can still use the upgraded database, the new columns are optional.
 
 ## How to configure the connection
 
@@ -50,20 +57,27 @@ The connection string and the database password are stored as a part of applicat
 
 ## SQL store behavior
 
-* Only simple concurrent updates are implemented. E.g. In some cases the database request may fail. In this case restart the application
-* Simple refresh is done each 30 seconds. So wait few seconds after your colleague saves favorite changes
+* **Concurrent changes:** If you save a connection, which was changed by someone else since you opened it, Terminals tells you who changed it, when and from which workstation, and lists the values different from yours. You decide, if your changes overwrite the stored connection, or if your changes are discarded and the stored connection is loaded. Groups and stored credentials are saved without this check, the last change wins.
+* **Refresh:** Terminals checks the database each 30 seconds and loads only new and changed connections. So wait few seconds after your colleague saves favorite changes.
 * There are no private favorites or credentials. All team members share complete database content
 * The database is shared for all users, there is no possibility to isolate favorites for each user. There is no user or groups management.
 * Database password updates are done in transaction. It should be secure to update all your stored passwords, if you already have them stored by clients.
 * If you forget the database password, clear the value of the "MasterPasswordKey" row in the Options table. In this case, there is no restore. All your passwords protected by this database password are lost.
 
-## How to migrate the data from files to the database
+## How to copy the data between stores
 
-* To switch between data store types you have to restart the application
-* Changing the data store doesn't copy, change or remove any data
-* If you use both data stores, their data are isolated, but they share application configuration
-* There is no possibility to combine favorites between file store and database store
-* To migrate the content you have to export favorites, restart the application and import the exported content
+Changing the data store in options doesn't copy, change or remove any data. If you use more stores, their data are isolated, but they share the application configuration. To switch between data store types you have to restart the application.
+
+To copy the data use "**File > Copy data between stores...**":
+
+1. Select the direction: from the current store to the other store, or back.
+2. Select the other store: the favorites file (only if the current store is a database) or a database of any supported type with its connection string and database password. "Test connection" checks it.
+3. Select, if the stored credentials should be copied, and what to do with a connection, which already exists in the target store by name: skip it, overwrite it, or add the copy with new name.
+4. Click "**Copy**".
+
+The connections are copied with all properties, groups (including their hierarchy), stored credentials and custom icons. Passwords are decrypted and encrypted again by the target store, because the file uses the application master password and each database its database password. Groups and credential sets with the same name in the target store are reused. History isn't copied. An empty target database gets the tables created; the user needs rights to create tables.
+
+Typical use: start with the favorites file, configure a database, copy the data into it and switch the data store to the database. Or move the team database from SQL Server to PostgreSQL.
 
 ## For developers
 
@@ -76,3 +90,5 @@ The shared persistence contract tests run against all databases. SQL Server test
 * `TERMINALS_TEST_MARIADB`, the same format as MySQL
 
 Without them the tests are skipped. The CI build tests PostgreSQL and MySQL.
+
+Optimistic locking: each favorite keeps the row version loaded from the database (`Version` column, PostgreSQL `xmin`). Update of the favorite contains the version in its condition; if no row is updated and the favorite still exists, `ConcurrentUpdateException` rolls back the transaction and `DataDispatcher.UpdateConflict` asks the user. Without event handler the last update wins. Every update of a favorite or its details changes the row version, so the other clients find the change by the periodical refresh, which loads only identifiers and versions of all favorites.

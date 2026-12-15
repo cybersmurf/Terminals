@@ -163,11 +163,13 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 - [x] Dokumentace: `Store-data-in-SQL-database.md` přepsána (podporované databáze, vytvoření schématu, připojovací řetězce, testy).
 - Otevřené: kopírování dat mezi úložišti (fáze 4); migrace stávající SQL Server databáze na nové sloupce zatím není potřeba (schéma verze 1 je pro všechny databáze stejné).
 
-### Fáze 4 – Migrace dat a týmová práce (3–4 týdny)
-- [ ] Průvodce kopírováním dat mezi úložišti.
-- [ ] Inkrementální refresh místo načítání všeho každých 30 s (`WHERE LastModified > @since`).
-- [ ] Optimistické zamykání (`RowVersion`) a dialog pro řešení konfliktu.
-- [ ] Audit: tabulka `History` rozšířená o uživatele a stanici.
+### Fáze 4 – Migrace dat a týmová práce (hotovo 15. 12. 2026)
+- [x] **Kopírování dat mezi úložišti:** menu *File > Copy data between stores...* v obou směrech mezi aktuálním úložištěm a souborem nebo libovolnou databází. Kopírují se spojení se všemi vlastnostmi, skupiny včetně hierarchie, uložené přihlašovací údaje a vlastní ikony; hesla (i hesla RD Gateway) se dešifrují zdrojem a znovu šifrují klíčem cíle. Duplicitní název: přeskočit, přepsat, nebo přidat s novým názvem. Prázdná cílová databáze dostane schéma. Historie se nekopíruje.
+- [x] **Inkrementální obnova:** každých 30 s se načtou jen identifikátory a verze řádků, celé záznamy jen u nových a změněných spojení; nezměněná spojení si nechávají načtené detaily (dříve se zahazovaly všechny). Místo `LastModified` se používá verze řádku, protože správně zachytí i smazání a nezávisí na hodinách klientů.
+- [x] **Optimistické zamykání:** `UPDATE ... WHERE Id = @Id AND <verze> = @Version`. Při konfliktu se transakce vrátí a dialog ukáže, kdo, kdy a odkud spojení změnil a které hodnoty se liší; uživatel zvolí přepsání, nebo zahození svých změn. Změny jen detailů (hromadné akce) mění verzi řádku také; MySQL ji nastavuje explicitně. Skupiny a uložené přihlašovací údaje zůstávají „poslední zápis vyhrává“.
+- [x] **Audit (schéma verze 2):** `Favorites.ModifiedAt/ModifiedBy/ModifiedFrom`, `History.UserName/MachineName` ve všech čtyřech dialektech. Aplikace pozná verzi schématu a se starším schématem pracuje dál bez auditu (serverové databáze se aktualizují jen tlačítkem *Create schema*).
+- [x] Testy: sdílená sada souběhu a auditu (13 testů) pro SQL Server, SQLite, PostgreSQL, MySQL a MariaDB, kopírování soubor ↔ SQLite s heslem databáze, staré schéma bez auditu, text dialogu. Lokálně 566 testů, 3 přeskočené.
+- Otevřené: konflikty u skupin a uložených přihlašovacích údajů, zobrazení auditu v UI (např. ve vlastnostech spojení), kopírování historie.
 
 ### Fáze 5 – Další rozvoj (podle priorit)
 - **Platforma:** přechod na .NET 8/10 WinForms; odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.
