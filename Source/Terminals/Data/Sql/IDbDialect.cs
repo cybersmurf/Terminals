@@ -70,5 +70,10 @@ namespace Terminals.Data.Sql
         /// <param name="insertSql">Not null insert command into one table</param>
         /// <param name="idColumn">Name of the identity column (not quoted)</param>
         string AppendSelectIdentity(string insertSql, string idColumn);
+
+        /// <summary>
+        /// Gets query returning number of tables with name given by @TableName parameter in current database.
+        /// </summary>
+        string TableExistsQuery { get; }
     }
 }

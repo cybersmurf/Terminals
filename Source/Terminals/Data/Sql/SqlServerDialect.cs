@@ -73,6 +73,14 @@ namespace Terminals.Data.Sql
             return sql;
         }
 
+        public string TableExistsQuery
+        {
+            get
+            {
+                return "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME = @TableName";
+            }
+        }
+
         public string AppendSelectIdentity(string insertSql, string idColumn)
         {
             return insertSql + "; SELECT CAST(SCOPE_IDENTITY() AS int);";

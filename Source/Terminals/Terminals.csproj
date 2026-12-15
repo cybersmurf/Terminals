@@ -78,6 +78,7 @@
     <Compile Include="Configuration\**\*.cs" />
     <Compile Include="Connections\**\*.cs" />
     <EmbeddedResource Include="Connections\**\*.resx" />
+    <EmbeddedResource Include="Data\Sql\Migrations\SqlServer\*.sql" LogicalName="Terminals.Migrations.SqlServer.%(Filename)%(Extension)" />
     <Compile Include="Settings\**\*.cs" />
     <Compile Include="Converters\*.cs" />
     <Compile Include="Integration\**\*.cs" />
@@ -192,6 +193,8 @@
     <Compile Include="Data\Sql\DbDialectExtensions.cs" />
     <Compile Include="Data\Sql\DbDialects.cs" />
     <Compile Include="Data\Sql\IDbDialect.cs" />
+    <Compile Include="Data\Sql\SchemaMigration.cs" />
+    <Compile Include="Data\Sql\SchemaMigrator.cs" />
     <Compile Include="Data\Sql\SqlDatabase.cs" />
     <Compile Include="Data\Sql\SqlIdentifiers.cs" />
     <Compile Include="Data\Sql\SqlServerDialect.cs" />
