@@ -3,6 +3,7 @@ using Terminals.Plugins.Putty;
 
 namespace Tests.Putty
 {
+    [TestClass]
     public class ArgumentBuilderTests : PuttyArgumentBuilderTests<SshOptions>
     {
         [TestInitialize]
@@ -23,10 +24,42 @@ namespace Tests.Putty
         }
 
         [TestMethod]
-        public void ValidFavoriteAndCredentials__Build_GeneratesLoginAndPasswordAttributes()
+        public void ValidFavoriteAndCredentials__Build_GeneratesLoginAndPasswordFileAttributes()
+        {
+            string arguments = this.BuildArguments(@"C:\Temp\putty-1.tmp");
+            Assert.AreEqual(" -load session -ssh -l user -pwfile C:\\Temp\\putty-1.tmp -noagent -a -x server", arguments, "Arguments weren't built as expected");
+        }
+
+        [TestMethod]
+        public void PasswordFile_Build_NeverPutsPasswordToCommandLine()
+        {
+            string arguments = this.BuildArguments(@"C:\Users\My Name\AppData\Local\Temp\Terminals\putty-1.tmp");
+            StringAssert.Contains(arguments, " -pwfile \"C:\\Users\\My Name\\AppData\\Local\\Temp\\Terminals\\putty-1.tmp\"");
+            Assert.IsFalse(arguments.Contains("password"), "Password can't be visible in the process list");
+            Assert.IsFalse(arguments.Contains(" -pw "), "-pw shows the password in the process list");
+        }
+
+        [TestMethod]
+        public void NoPasswordFile_Build_OmitsPassword()
         {
             string arguments = this.BuildArguments();
-            Assert.AreEqual(" -load \"session\" -ssh -l user -pw password -noagent -a -x server", arguments, "Arguments weren't built as expected");
+            Assert.IsFalse(arguments.Contains(" -pw"), "PuTTY asks for the password itself");
+        }
+
+        [TestMethod]
+        public void PrivateKeyFile_Build_GeneratesQuotedKeyAttribute()
+        {
+            this.Options.PrivateKeyFile = @"C:\Keys\my server.ppk";
+            string arguments = this.BuildArguments();
+            StringAssert.Contains(arguments, " -i \"C:\\Keys\\my server.ppk\" ");
+        }
+
+        [TestMethod]
+        public void Copy_KeepsPrivateKeyFile()
+        {
+            this.Options.PrivateKeyFile = "key.ppk";
+            var copy = (SshOptions)this.Options.Copy();
+            Assert.AreEqual("key.ppk", copy.PrivateKeyFile);
         }
 
         [TestMethod]

@@ -20,7 +20,7 @@ namespace Tests.Putty
         public void SessionWithServerName_Build_UsesSessionAndServerNameArgument()
         {
             string arguments = this.BuildArguments();
-            Assert.AreEqual(" -load \"session\" -telnet server", arguments, "Both serverName and session need to be used when provided.");
+            Assert.AreEqual(" -load session -telnet server", arguments, "Both serverName and session need to be used when provided.");
         }
     }
 }

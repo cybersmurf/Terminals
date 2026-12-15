@@ -99,15 +99,20 @@ namespace Terminals.Plugins.Putty
             this.puttyProcess.StartInfo.FileName = Executables.GetPuttyBinaryPath();
             
             IGuardedSecurity credentials = this.ResolveFavoriteCredentials();
-            string arguments = new ArgumentsBuilder(credentials, this.Favorite).Build();
+            // PuTTY reads the file during startup, it isn't needed after its window is ready
+            using (PuttyPasswordFile passwordFile = this.CreatePasswordFile(credentials))
+            {
+                var builder = new ArgumentsBuilder(credentials, this.Favorite);
+                if (passwordFile != null)
+                    builder.PasswordFile = passwordFile.Path;
 
-            // security issue: password visible in taskbar
-            this.puttyProcess.StartInfo.Arguments = arguments;
-            this.puttyProcess.StartInfo.WindowStyle = ProcessWindowStyle.Minimized;
-            this.puttyProcess.EnableRaisingEvents = true;
-            this.puttyProcess.Exited += this.PuttyProcessOnExited;
-            this.puttyProcess.Start();
-            this.puttyProcess.WaitForInputIdle();
+                this.puttyProcess.StartInfo.Arguments = builder.Build();
+                this.puttyProcess.StartInfo.WindowStyle = ProcessWindowStyle.Minimized;
+                this.puttyProcess.EnableRaisingEvents = true;
+                this.puttyProcess.Exited += this.PuttyProcessOnExited;
+                this.puttyProcess.Start();
+                this.puttyProcess.WaitForInputIdle();
+            }
 
             IntPtr puttyWindow = this.puttyProcess.MainWindowHandle;
             this.AdjustWindowStyle(puttyWindow);
@@ -115,6 +120,15 @@ namespace Terminals.Plugins.Putty
             this.windowCaptured = true;
 
             this.ClipPutty();
+        }
+
+        private PuttyPasswordFile CreatePasswordFile(IGuardedSecurity credentials)
+        {
+            // only SSH accepts the password, telnet asks for it in the terminal
+            if (this.Favorite.Protocol != SshConnectionPlugin.SSH)
+                return null;
+
+            return PuttyPasswordFile.Create(credentials.Password);
         }
 
         private void PuttyProcessOnExited(object sender, EventArgs eventArgs)

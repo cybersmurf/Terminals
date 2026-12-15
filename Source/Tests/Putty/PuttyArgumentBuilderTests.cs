@@ -29,12 +29,20 @@ namespace Tests.Putty
             });
         }
 
-        protected string BuildArguments()
+        [TestMethod]
+        public void SessionWithSpace_Build_QuotesSession()
+        {
+            this.Options.SessionName = "my session";
+            string arguments = this.BuildArguments();
+            StringAssert.Contains(arguments, " -load \"my session\" ");
+        }
+
+        protected string BuildArguments(string passwordFile = null)
         {
             var credentials = this.CreateCredentials();
             var favorite = this.CreateFavorite();
             favorite.Setup(p => p.ProtocolProperties).Returns(this.Options);
-            var builder = new ArgumentsBuilder(credentials.Object, favorite.Object);
+            var builder = new ArgumentsBuilder(credentials.Object, favorite.Object) { PasswordFile = passwordFile };
             return builder.Build();
         }
 

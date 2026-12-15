@@ -28,6 +28,11 @@ namespace Terminals.Plugins.Putty
         /// </summary>
         public SshVersion SshVersion { get; set; }
 
+        /// <summary>
+        /// 3.11.3.18 -i: PuTTY private key file (*.ppk) used for authentication
+        /// </summary>
+        public string PrivateKeyFile { get; set; }
+
         public override ProtocolOptions Copy()
         {
             var options = new SshOptions()
@@ -36,7 +41,8 @@ namespace Terminals.Plugins.Putty
                 EnablePagentForwarding = this.EnablePagentForwarding,
                 X11Forwarding = this.X11Forwarding,
                 EnableCompression = this.EnableCompression,
-                SshVersion = this.SshVersion
+                SshVersion = this.SshVersion,
+                PrivateKeyFile = this.PrivateKeyFile
             };
 
             base.Copy(options);

@@ -15,6 +15,46 @@ namespace Terminals.Plugins.Putty
             this.credentials = credentials;
             this.favorite = favorite;
         }
+
+        /// <summary>
+        /// File with the password, password itself is never put to the command line.
+        /// </summary>
+        internal string PasswordFile { get; set; }
+
+        /// <summary>
+        /// Quotes the argument value by rules of Windows command line parsing used by PuTTY.
+        /// </summary>
+        internal static string Quote(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return "\"\"";
+
+            if (value.IndexOfAny(new[] { ' ', '\t', '"' }) < 0)
+                return value;
+
+            var quoted = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char character in value)
+            {
+                if (character == '\\')
+                {
+                    backslashes++;
+                    continue;
+                }
+
+                // backslashes are literal, unless they precede a quote
+                int count = character == '"' ? backslashes * 2 + 1 : backslashes;
+                quoted.Append('\\', count);
+                quoted.Append(character);
+                backslashes = 0;
+            }
+
+            // backslashes before the closing quote have to be doubled
+            quoted.Append('\\', backslashes * 2);
+            quoted.Append('"');
+            return quoted.ToString();
+        }
+
         private void ValidateGeneral()
         {
             if (!(favorite.Protocol == SshConnectionPlugin.SSH || favorite.Protocol == TelnetConnectionPlugin.TELNET))
@@ -44,7 +84,7 @@ namespace Terminals.Plugins.Putty
 
             // 3.8.3.1 -load: load a saved session
             if (!string.IsNullOrEmpty(telnetOptions.SessionName))
-                args.AppendFormat(" -load \"{0}\"", telnetOptions.SessionName);
+                args.Append(" -load " + Quote(telnetOptions.SessionName));
 
             // 3.8.3.2 Selecting a protocol: -ssh, -telnet, -rlogin, -raw -serial
             args.Append(" -telnet");
@@ -57,7 +97,7 @@ namespace Terminals.Plugins.Putty
             if (favorite.Port > 0)
                 args.AppendFormat(" -P {0}", favorite.Port);
 
-            args.Append(" " + favorite.ServerName);
+            args.Append(" " + Quote(favorite.ServerName));
 
             return args.ToString();
         }
@@ -72,7 +112,7 @@ namespace Terminals.Plugins.Putty
 
             // 3.8.3.1 -load: load a saved session
             if (!string.IsNullOrEmpty(sshOptions.SessionName))
-                args.AppendFormat(" -load \"{0}\"", sshOptions.SessionName);
+                args.Append(" -load " + Quote(sshOptions.SessionName));
 
             // 3.8.3.2 Selecting a protocol: -ssh, -telnet, -rlogin, -raw -serial
             args.Append(" -ssh");
@@ -83,7 +123,7 @@ namespace Terminals.Plugins.Putty
 
             // 3.8.3.4 -l: specify a login name
             if (!string.IsNullOrEmpty(userName))
-                args.Append(" -l " + userName);
+                args.Append(" -l " + Quote(userName));
 
             // 3.8.3.5 -L, -R and -D: set up port forwardings
             // not right now, supported via session config
@@ -95,9 +135,13 @@ namespace Terminals.Plugins.Putty
             if (favorite.Port > 0)
                 args.AppendFormat(" -P {0}", favorite.Port);
 
-            // 3.8.3.8 -pw: specify a password
-            if (!string.IsNullOrEmpty(userPassword))
-                args.Append(" -pw " + userPassword);
+            // 3.11.3.8 -pwfile: password read from file, -pw would show it in the process list
+            if (!string.IsNullOrEmpty(userPassword) && !string.IsNullOrEmpty(this.PasswordFile))
+                args.Append(" -pwfile " + Quote(this.PasswordFile));
+
+            // 3.11.3.18 -i: specify an SSH private key
+            if (!string.IsNullOrEmpty(sshOptions.PrivateKeyFile))
+                args.Append(" -i " + Quote(sshOptions.PrivateKeyFile));
 
             // 3.8.3.9 -agent and -noagent: control use of Pageant for authentication
             if (sshOptions.EnablePagentAuthentication)
@@ -127,7 +171,7 @@ namespace Terminals.Plugins.Putty
             else if (sshOptions.SshVersion == SshVersion.SshVersion2)
                 args.Append(" -2");
 
-            args.Append(" " + favorite.ServerName);
+            args.Append(" " + Quote(favorite.ServerName));
 
             return args.ToString();
         }

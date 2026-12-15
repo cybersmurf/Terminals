@@ -40,6 +40,9 @@ namespace Terminals.Plugins.Putty
             this.checkBoxEnablePagentAuthentication = new System.Windows.Forms.CheckBox();
             this.checkBoxEnablePagentForwarding = new System.Windows.Forms.CheckBox();
             this.keysButton = new System.Windows.Forms.Button();
+            this.labelPrivateKey = new System.Windows.Forms.Label();
+            this.textBoxPrivateKey = new System.Windows.Forms.TextBox();
+            this.buttonBrowsePrivateKey = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // checkBoxX11Forwarding
@@ -114,10 +117,39 @@ namespace Terminals.Plugins.Putty
             this.keysButton.UseVisualStyleBackColor = true;
             this.keysButton.Click += new System.EventHandler(this.KeysButton_Click);
             // 
+            // labelPrivateKey
+            // 
+            this.labelPrivateKey.AutoSize = true;
+            this.labelPrivateKey.Location = new System.Drawing.Point(18, 247);
+            this.labelPrivateKey.Name = "labelPrivateKey";
+            this.labelPrivateKey.Size = new System.Drawing.Size(61, 13);
+            this.labelPrivateKey.TabIndex = 8;
+            this.labelPrivateKey.Text = "Private key";
+            // 
+            // textBoxPrivateKey
+            // 
+            this.textBoxPrivateKey.Location = new System.Drawing.Point(107, 244);
+            this.textBoxPrivateKey.Name = "textBoxPrivateKey";
+            this.textBoxPrivateKey.Size = new System.Drawing.Size(229, 20);
+            this.textBoxPrivateKey.TabIndex = 9;
+            // 
+            // buttonBrowsePrivateKey
+            // 
+            this.buttonBrowsePrivateKey.Location = new System.Drawing.Point(342, 242);
+            this.buttonBrowsePrivateKey.Name = "buttonBrowsePrivateKey";
+            this.buttonBrowsePrivateKey.Size = new System.Drawing.Size(30, 23);
+            this.buttonBrowsePrivateKey.TabIndex = 10;
+            this.buttonBrowsePrivateKey.Text = "...";
+            this.buttonBrowsePrivateKey.UseVisualStyleBackColor = true;
+            this.buttonBrowsePrivateKey.Click += new System.EventHandler(this.ButtonBrowsePrivateKey_Click);
+            // 
             // SshOptionsControl
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.Controls.Add(this.buttonBrowsePrivateKey);
+            this.Controls.Add(this.textBoxPrivateKey);
+            this.Controls.Add(this.labelPrivateKey);
             this.Controls.Add(this.keysButton);
             this.Controls.Add(this.checkBoxEnablePagentForwarding);
             this.Controls.Add(this.checkBoxEnablePagentAuthentication);
@@ -146,5 +178,8 @@ namespace Terminals.Plugins.Putty
         private CheckBox checkBoxEnablePagentAuthentication;
         private CheckBox checkBoxEnablePagentForwarding;
         private Button keysButton;
+        private Label labelPrivateKey;
+        private TextBox textBoxPrivateKey;
+        private Button buttonBrowsePrivateKey;
     }
 }
