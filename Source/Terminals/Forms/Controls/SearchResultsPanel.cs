@@ -19,12 +19,14 @@ namespace Terminals.Forms.Controls
         /// Gets or sets the context menu, which will be shown, when selected item is clicked.
         /// Needs to be public get and set to be available in designer.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public ContextMenuStrip ResultsContextMenu { get; set; }
 
         /// <summary>
         /// Gets or sets the value indicating, the the rename of items in results panel is allowed.
         /// This only wrappes related property in wrapped listview control.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool LabelEdit
         {
             get { return this.resultsListView.LabelEdit; }

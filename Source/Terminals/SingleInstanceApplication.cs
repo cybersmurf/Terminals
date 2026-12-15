@@ -116,9 +116,7 @@ namespace Terminals
             {
                 // wait until the main instance startup/shutdown ends
                 this.startupLock.WaitOne();
-                ICommandLineService client = CommandLineServer.CreateClient();
-                client.ForwardCommand(args);
-                return true;
+                return CommandLineServer.ForwardCommand(args);
             }
             catch
             {

@@ -76,6 +76,7 @@ namespace Terminals.Forms.Controls
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public int FieldIndex
         {
             get
@@ -104,6 +105,7 @@ namespace Terminals.Forms.Controls
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public byte RangeLower
         {
             get
@@ -124,6 +126,7 @@ namespace Terminals.Forms.Controls
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public byte RangeUpper
         {
             get

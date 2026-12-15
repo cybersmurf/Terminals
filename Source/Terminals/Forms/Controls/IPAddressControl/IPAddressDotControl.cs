@@ -83,6 +83,7 @@ namespace Terminals.Forms.Controls
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool ReadOnly
         {
             get

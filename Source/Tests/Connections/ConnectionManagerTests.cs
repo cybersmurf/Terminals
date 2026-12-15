@@ -17,7 +17,7 @@ using Terminals.Plugins.Putty;
 
 namespace Tests.Connections
 {
-    [TestClass]
+    [STATestClass]
     public class ConnectionManagerTests : PluginBasedTests
     {
         private ConnectionManager connectionManager;

@@ -19,6 +19,7 @@ namespace Terminals.Forms.Controls
         /// <summary>
         /// Gets or sets current collection of searched texts used as textbox AutoCompleteSource
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal string[] SearchedTexts
         {
             get

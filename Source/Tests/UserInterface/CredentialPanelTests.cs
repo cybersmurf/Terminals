@@ -5,7 +5,7 @@ using Terminals.Forms.Controls;
 
 namespace Tests.UserInterface
 {
-    [TestClass]
+    [STATestClass]
     public class CredentialPanelTests
     {
         private const string EXPECTED_USER_NAME = "EXPECTED_USER_NAME";

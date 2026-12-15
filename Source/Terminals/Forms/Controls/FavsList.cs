@@ -22,6 +22,7 @@ namespace Terminals
         private readonly Settings settings = Settings.Instance;
         private FavoriteTreeListLoader treeLoader;
         private static readonly string shutdownFailMessage = Program.Resources.GetString("UnableToRemoteShutdown");
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ConnectionsUiFactory ConnectionsUiFactory { private get; set; }
 
         private FavoriteRenameCommand renameCommand;

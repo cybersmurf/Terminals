@@ -18,6 +18,7 @@ namespace Terminals.Network.Servers
             InitializeComponent();
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public String HostName
         {
             get { return this.hostName; }

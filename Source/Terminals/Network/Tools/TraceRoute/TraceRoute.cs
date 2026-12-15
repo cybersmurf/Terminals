@@ -87,6 +87,7 @@ namespace Terminals.Network
         /// <summary>
         /// Gets or sets the address of a host to trace to.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public String Destination { get; set; }
 
         /// <summary>
@@ -98,6 +99,7 @@ namespace Terminals.Network
         /// <summary>
         /// Indicates whether the route tracing is idle.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public Boolean Idle { get; set; }
 
         /// <summary>

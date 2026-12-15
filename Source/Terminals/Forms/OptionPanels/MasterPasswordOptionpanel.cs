@@ -8,6 +8,7 @@ namespace Terminals.Forms
 {
     internal partial class MasterPasswordOptionPanel : UserControl, IOptionPanel
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal PersistenceSecurity Security { get; set; }
 
         private bool PasswordsMatch

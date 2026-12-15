@@ -16,7 +16,7 @@ namespace Tests.UserInterface
     /// <summary>
     /// Setup of roundtrip tests to check, if the favorite is properly loaded and saved by the user control.
     /// </summary>
-    [TestClass]
+    [STATestClass]
     public class FavoritePropertiesControlTests : PluginBasedTests
     {
         private const string EXPECTED_TEXT = "EXPECTED_TEXT";
@@ -62,10 +62,8 @@ namespace Tests.UserInterface
             var optionsPanel = this.propertiesControl.Controls["panelContainer"].Controls["protocolOptionsPanel1"];
             optionsPanel.Show(); // otherwise the panel fires the selection it self.
             TreeNode tsgwNode = treeView.Nodes[4].Nodes[4];
-            var wrapper = new PrivateObject(this.propertiesControl);
             var selection = new TreeViewEventArgs(tsgwNode);
-            var privateFlags = BindingFlags.NonPublic | BindingFlags.Instance;
-            wrapper.Invoke("TreeViewAfterSelect", privateFlags, new object[] { treeView, selection });
+            PrivateAccess.Invoke(this.propertiesControl, "TreeViewAfterSelect", treeView, selection);
         }
 
         [TestMethod]

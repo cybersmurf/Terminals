@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Data.History;
+using Tests.Helpers;
 
 namespace Tests.FilePersisted
 {
@@ -16,12 +17,11 @@ namespace Tests.FilePersisted
         /// </summary>
         internal static void SetTestDateTime()
         {
-            var moment = new PrivateType(typeof(Moment));
             var current = DateTime.UtcNow;
             // reduce precision to seconds, because Ticks may be extracted by SQL server
             DateTime precise = new DateTime(current.Year, current.Month, current.Day, current.Hour, current.Minute, current.Second);
             var customMoment = new InjectionDateTime { UtcNow = precise };
-            moment.SetStaticField("service", customMoment);
+            PrivateAccess.SetStaticField(typeof(Moment), "service", customMoment);
         }
     }
 }

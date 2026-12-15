@@ -12,13 +12,21 @@ namespace Terminals.Forms.Controls
     {
         #region Menu and toolbars
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStrip ToolbarStd { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStripMenuItem StandardToolbarToolStripMenuItem { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStrip FavoriteToolBar { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStripMenuItem ToolStripMenuItemShowHideFavoriteToolbar { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStrip SpecialCommandsToolStrip { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStripMenuItem ShortcutsToolStripMenuItem { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal MenuStrip MenuStrip { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal ToolStrip TsRemoteToolbar { get; set; }
 
         #endregion

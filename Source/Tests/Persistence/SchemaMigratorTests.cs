@@ -1,6 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if NETFRAMEWORK
+using System.Data.SqlClient;
+#else
+using Microsoft.Data.SqlClient;
+#endif
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Data.Sql;
 
@@ -107,7 +112,7 @@ namespace Tests.Persistence
             migrations.Add(new SchemaMigration(failingVersion, "Failing", "CREATE TABLE [Broken] ([Id] int); SELECT 1/0;"));
             var migrator = new SchemaMigrator(this.database, migrations, this.LoadSchemaVersionsScript());
 
-            Assert.ThrowsExactly<System.Data.SqlClient.SqlException>(() => migrator.Migrate());
+            Assert.ThrowsExactly<SqlException>(() => migrator.Migrate());
 
             Assert.AreEqual(failingVersion - 1, migrator.GetCurrentVersion(), "Failed migration can't be recorded.");
             Assert.AreEqual(0, this.Scalar<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Broken'"),

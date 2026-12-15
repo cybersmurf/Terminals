@@ -1,5 +1,9 @@
 using System.Collections.Generic;
+#if NETFRAMEWORK
 using System.Data.SqlClient;
+#else
+using Microsoft.Data.SqlClient;
+#endif
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Data.Sql;
 

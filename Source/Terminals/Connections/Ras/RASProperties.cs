@@ -7,6 +7,7 @@ namespace Terminals.Connections
 {
     internal partial class RASProperties : UserControl
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string LastError { get; set; }
         private RASConnection rASConnection;
         private Timer timer;
@@ -14,6 +15,7 @@ namespace Terminals.Connections
         DateTime connectedTime = DateTime.MinValue;
         string Entry = string.Empty;
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public RASConnection RASConnection
         {
             get
@@ -36,6 +38,7 @@ namespace Terminals.Connections
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool IsTerminalServer
         {
             get
@@ -70,6 +73,7 @@ namespace Terminals.Connections
 
         #region IConnection Members
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IFavorite Favorite
         {
             get

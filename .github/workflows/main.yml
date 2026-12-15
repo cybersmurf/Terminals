@@ -91,15 +91,20 @@ jobs:
           }
           if (-not $vstest) { throw "vstest.console.exe wasn't found." }
           Write-Host "Using $vstest"
-          & $vstest Build\Output\Release\net4.8\Tests.dll /logger:"trx;LogFileName=test_results.trx" /ResultsDirectory:TestResults
-          exit $LASTEXITCODE
+          $failed = $false
+          foreach ($framework in 'net4.8', 'net10.0-windows') {
+            Write-Host "Testing $framework"
+            & $vstest "Build\Output\Release\$framework\Tests.dll" /logger:"trx;LogFileName=test_results_$framework.trx" /ResultsDirectory:TestResults
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
 
       - name: Test report
         uses: dorny/test-reporter@v3
         if: ${{ !cancelled() }}
         with:
           name: MSTests
-          path: TestResults/test_results.trx
+          path: TestResults/test_results_*.trx
           reporter: dotnet-trx
 
       - name: Upload test results

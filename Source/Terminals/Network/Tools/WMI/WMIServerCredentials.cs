@@ -11,6 +11,7 @@ namespace Terminals.Network.WMI
 
 
         }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string SelectedServer
         {
             get
@@ -22,6 +23,7 @@ namespace Terminals.Network.WMI
                 this.comboBox1.Text = value;
             }
         }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string Username
         {
             get
@@ -33,6 +35,7 @@ namespace Terminals.Network.WMI
                 this.UsernameTextbox.Text = value;
             }
         }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string Password
         {
             get

@@ -153,7 +153,7 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 
 ### Fáze 3 – Nové databáze (hotovo 15. 12. 2026)
 - [x] **SQLite** (Microsoft.Data.Sqlite 10.0.16, poslední verze pro netstandard2.0): lokální soubor, schéma se vytvoří samo při startu. Výchozí soubor `Terminals.db` v datové složce aplikace. Nevhodné pro sdílení souboru přes síť.
-- [x] **PostgreSQL** (Npgsql 8.0.9, poslední verze pro netstandard2.0; Npgsql 8 už nemá podporu, aktualizace přijde s přechodem na .NET 8+). Verze řádku je systémový sloupec `xmin`, seznamy v SQL se překládají na `= ANY(@x)`.
+- [x] **PostgreSQL** (Npgsql 8.0.9, poslední verze pro netstandard2.0; Npgsql 8 už nemá podporu; verze pro .NET 10 používá Npgsql 10). Verze řádku je systémový sloupec `xmin`, seznamy v SQL se překládají na `= ANY(@x)`.
 - [x] **MariaDB / MySQL** (MySqlConnector 3.0.0). Verze řádku je `DATETIME(6) ... ON UPDATE CURRENT_TIMESTAMP(6)`, takže nejsou potřeba práva na triggery.
 - [x] Společné změny: `SqlDatabase.OpenUnitOfWork` nahradil `TransactionScope` (jedno spojení, žádná distribuovaná transakce), `Version` je 64bitové číslo (SQL Server přes `CAST`), `DatabaseConnections` a `SqlPersistence` používají nastavený dialekt.
 - [x] UI: v panelu úložiště volba typu databáze; SQL Server má dál svůj editor, ostatní připojovací řetězec (SQLite i výběr souboru). Tlačítko **Create schema** vytvoří nebo aktualizuje tabulky; test připojení a změna hesla databáze pracují s vybraným typem.
@@ -171,8 +171,27 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 - [x] Testy: sdílená sada souběhu a auditu (12 testů) pro SQL Server, SQLite, PostgreSQL, MySQL a MariaDB, kopírování soubor ↔ SQLite s heslem databáze, staré schéma bez auditu, text dialogu. Lokálně 566 testů, 3 přeskočené.
 - Otevřené: konflikty u skupin a uložených přihlašovacích údajů, zobrazení auditu v UI (např. ve vlastnostech spojení), kopírování historie.
 
+### Fáze 5a – Přechod na .NET 10 (rozpracováno, 15. 12. 2026)
+Cílem je .NET 10 (LTS do listopadu 2028), protože podpora .NET 8 skončila v listopadu 2026.
+- [x] Všechny projekty jsou v SDK formátu.
+- [x] Knihovny, pluginy, aplikace i testy se překládají pro `net4.8` i `net10.0-windows` (vlastnost `TerminalsTargetFrameworks` v `Source/Directory.Build.props`). Vydává se dál verze pro .NET 4.8, instalátor se nemění.
+- [x] Náhrady za API, která v .NET nejsou:
+  - předání příkazové řádky běžící instanci: WCF `net.pipe` → named pipe přístupná jen aktuálnímu uživateli;
+  - sdílení spojení po síti: `BinaryFormatter` → XML. Není kompatibilní se staršími verzemi Terminals; zároveň je opravené oříznutí přijatých dat nad 4 KB;
+  - popis pluginu: `ReflectionOnlyLoadFrom` → verze souboru (Comments);
+  - staré `ContextMenu`/`MainMenu` odstraněny (nikde se nepoužívaly a na .NET by při vytvoření spadly);
+  - SQL Server: `System.Data.SqlClient` → `Microsoft.Data.SqlClient` (jen v .NET verzi); PostgreSQL: Npgsql 10 (v .NET verzi).
+- [x] XML vlastností protokolu se do databáze ukládá bez deklarace kódování. SQL Server ji v .NET verzi odmítal („unable to switch the encoding“).
+- [x] Vlastnosti ovládacích prvků mají `DesignerSerializationVisibility` (analyzátor WFO1000): `Visible` u vlastností, které nastavuje designer, jinak `Hidden`.
+- [x] Testy běží na obou platformách, v CI i lokálně: 573 testů, 570 úspěšných, 3 přeskočené (s databázovými servery). Testy UI běží ve vlákně STA, testy upgradu hesel pracují s vlastní kopií souborů.
+- Otevřené:
+  - staré binární knihovny AWSSDK 1.3, FlickrNet, TransPort2006 (RAS) a ZedGraph se na .NET 10 jen přeložily, za běhu nejsou vyzkoušené; rozhodnout o odstranění nebo náhradě;
+  - ruční vyzkoušení .NET 10 verze: spojení RDP, VNC, ICA, VMRC a SSH (ActiveX), WMI a síťové nástroje. Zatím ověřeno jen spuštění aplikace;
+  - zastaralá API, která zatím fungují (`WebClient`, `RijndaelManaged`, konstruktor `Rfc2898DeriveBytes`);
+  - instalátor a balíček pro .NET 10 a rozhodnutí, kdy se výchozí verzí stane .NET 10.
+
 ### Fáze 5 – Další rozvoj (podle priorit)
-- **Platforma:** přechod na .NET 8/10 WinForms; odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.
+- **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.
 - **Bezpečnost:** externí trezory hesel (Windows Credential Manager, KeePass, Bitwarden, Vault, Azure Key Vault), silnější KDF s migrací uložených hesel, DPAPI pro konfiguraci.
 - **Týmové funkce:** soukromé a sdílené složky, role a práva (napojení na skupiny AD/LDAP).
 - **Protokoly:** dokončit integraci PuTTY (#46), RD Gateway, více monitorů.

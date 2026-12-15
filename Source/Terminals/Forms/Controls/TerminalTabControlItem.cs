@@ -10,6 +10,7 @@ namespace Terminals
         /// Gets or sets the associated favorite.
         /// Not all tabs are using it, so it is optional.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IConnection Connection { get; set; }
 
         /// <summary>

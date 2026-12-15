@@ -151,6 +151,7 @@ namespace Terminals.Forms.Controls
         #region Public Properties
 
         [Browsable(true)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool AllowInternalTab
         {
             get
@@ -187,6 +188,7 @@ namespace Terminals.Forms.Controls
         }
 
         [Browsable(true)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool AutoHeight
         {
             get
@@ -241,6 +243,7 @@ namespace Terminals.Forms.Controls
         }
 
         [Browsable(true)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public BorderStyle BorderStyle
         {
             get
@@ -280,6 +283,7 @@ namespace Terminals.Forms.Controls
         }
 
         [Browsable(true)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool ReadOnly
         {
             get

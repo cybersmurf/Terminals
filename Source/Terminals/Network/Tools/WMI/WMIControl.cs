@@ -17,16 +17,7 @@ namespace WMITestClient
         private System.Windows.Forms.ProgressBar progressBar1;
         private System.Windows.Forms.Button StopButton;
         private System.Windows.Forms.ComboBox QueryTextBox;
-        private System.Windows.Forms.MainMenu mainMenu1;
-        private System.Windows.Forms.MenuItem menuItem1;
-        private System.Windows.Forms.MenuItem menuItem2;
-        private System.Windows.Forms.MenuItem LoginMenuItem;
-        private System.Windows.Forms.MenuItem ExitmenuItem;
-        private System.Windows.Forms.MenuItem SavemenuItem;
-        private System.Windows.Forms.MenuItem LoadmenuItem;
-        private System.Windows.Forms.MenuItem ClearmenuItem;
         private System.Windows.Forms.OpenFileDialog openFileDialog1;
-        private System.Windows.Forms.MenuItem BasicTreemenuItem;
         private System.Windows.Forms.TreeView treeView1;
         private System.Windows.Forms.TreeView treeView2;
         private Button ConnectButton;
@@ -39,8 +30,11 @@ namespace WMITestClient
         private System.Collections.ArrayList history = new System.Collections.ArrayList();
         private bool StilRunning = true;
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string Username { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string Password { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string Computer { get; set; }
 
         public static DataTable WMIToDataTable(string query, string computer, string username, string password)
@@ -200,15 +194,6 @@ namespace WMITestClient
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.StopButton = new System.Windows.Forms.Button();
             this.QueryTextBox = new System.Windows.Forms.ComboBox();
-            this.mainMenu1 = new System.Windows.Forms.MainMenu(this.components);
-            this.menuItem1 = new System.Windows.Forms.MenuItem();
-            this.LoginMenuItem = new System.Windows.Forms.MenuItem();
-            this.menuItem2 = new System.Windows.Forms.MenuItem();
-            this.SavemenuItem = new System.Windows.Forms.MenuItem();
-            this.LoadmenuItem = new System.Windows.Forms.MenuItem();
-            this.ClearmenuItem = new System.Windows.Forms.MenuItem();
-            this.BasicTreemenuItem = new System.Windows.Forms.MenuItem();
-            this.ExitmenuItem = new System.Windows.Forms.MenuItem();
             this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
             this.treeView1 = new System.Windows.Forms.TreeView();
             this.treeView2 = new System.Windows.Forms.TreeView();
@@ -266,66 +251,6 @@ namespace WMITestClient
             this.QueryTextBox.TabIndex = 0;
             this.QueryTextBox.Text = "select * from CIM_System";
             this.QueryTextBox.KeyUp += new System.Windows.Forms.KeyEventHandler(this.QueryTextBox_KeyUp);
-            // 
-            // mainMenu1
-            // 
-            this.mainMenu1.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuItem1});
-            // 
-            // menuItem1
-            // 
-            this.menuItem1.Index = 0;
-            this.menuItem1.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.LoginMenuItem,
-            this.menuItem2,
-            this.BasicTreemenuItem,
-            this.ExitmenuItem});
-            this.menuItem1.Text = "&Options";
-            // 
-            // LoginMenuItem
-            // 
-            this.LoginMenuItem.Index = 0;
-            this.LoginMenuItem.Text = "&Login";
-            this.LoginMenuItem.Click += new System.EventHandler(this.LoginMenuItem_Click);
-            // 
-            // menuItem2
-            // 
-            this.menuItem2.Index = 1;
-            this.menuItem2.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.SavemenuItem,
-            this.LoadmenuItem,
-            this.ClearmenuItem});
-            this.menuItem2.Text = "&History";
-            // 
-            // SavemenuItem
-            // 
-            this.SavemenuItem.Index = 0;
-            this.SavemenuItem.Text = "&Save";
-            this.SavemenuItem.Click += new System.EventHandler(this.SavemenuItem_Click);
-            // 
-            // LoadmenuItem
-            // 
-            this.LoadmenuItem.Index = 1;
-            this.LoadmenuItem.Text = "L&oad";
-            this.LoadmenuItem.Click += new System.EventHandler(this.LoadmenuItem_Click);
-            // 
-            // ClearmenuItem
-            // 
-            this.ClearmenuItem.Index = 2;
-            this.ClearmenuItem.Text = "&Clear";
-            this.ClearmenuItem.Click += new System.EventHandler(this.ClearmenuItem_Click);
-            // 
-            // BasicTreemenuItem
-            // 
-            this.BasicTreemenuItem.Index = 2;
-            this.BasicTreemenuItem.Text = "Load Static Class Tree";
-            this.BasicTreemenuItem.Click += new System.EventHandler(this.BasicTreemenuItem_Click);
-            // 
-            // ExitmenuItem
-            // 
-            this.ExitmenuItem.Index = 3;
-            this.ExitmenuItem.Text = "E&xit";
-            this.ExitmenuItem.Click += new System.EventHandler(this.ExitmenuItem_Click);
             // 
             // treeView1
             // 

@@ -46,7 +46,7 @@ namespace Terminals.Connections
         {
             const string MESSAGE_FORMAT = "Plugin for protocol {0} ({1}:{2}) already present.";
             Type pluginType = loaded.GetType();
-            string assemblyPath = pluginType.Assembly.CodeBase;
+            string assemblyPath = pluginType.Assembly.Location;
             string message = string.Format(MESSAGE_FORMAT, loaded.PortName, pluginType, assemblyPath);
             Logging.Warn(message);
         }

@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace Unified
@@ -93,6 +94,26 @@ namespace Unified
             using (MemoryStream stm = SerializeXML(request, serializer))
             {
                 return StreamHelper.StreamToString(stm);
+            }
+        }
+
+        /// <summary>
+        /// Serializes the object to XML text without XML declaration and byte order mark,
+        /// so it can be stored into xml or text database column (SQL Server refuses to switch to declared UTF-8
+        /// encoding in unicode string).
+        /// </summary>
+        public static string SerializeXMLAsText(object request)
+        {
+            var serializer = new XmlSerializer(request.GetType());
+            var settings = new XmlWriterSettings { OmitXmlDeclaration = true };
+            using (var text = new StringWriter())
+            {
+                using (XmlWriter writer = XmlWriter.Create(text, settings))
+                {
+                    serializer.Serialize(writer, request);
+                }
+
+                return text.ToString();
             }
         }
 

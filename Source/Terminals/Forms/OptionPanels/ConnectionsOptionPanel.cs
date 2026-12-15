@@ -8,6 +8,7 @@ namespace Terminals.Forms
     internal partial class ConnectionsOptionPanel : UserControl, IOptionPanel
     {
         private readonly Settings settings = Settings.Instance;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal IConnectionExtra CurrentTerminal { get; set; }
 
         public ConnectionsOptionPanel()

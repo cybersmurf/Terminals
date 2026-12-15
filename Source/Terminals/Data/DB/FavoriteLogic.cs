@@ -365,7 +365,7 @@ namespace Terminals.Data.DB
 
         private object ToParameters(bool withProperties)
         {
-            string properties = withProperties ? Serialize.SerializeXMLAsString(this.protocolProperties) : null;
+            string properties = withProperties ? Serialize.SerializeXMLAsText(this.protocolProperties) : null;
 
             return new
             {

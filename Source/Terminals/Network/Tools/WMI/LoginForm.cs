@@ -161,6 +161,7 @@ namespace WMITestClient
 
         #region Properties
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool Cancelled
         {
             get
@@ -174,6 +175,7 @@ namespace WMITestClient
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string MachineName
         {
             get
@@ -187,6 +189,7 @@ namespace WMITestClient
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string UserName
         {
             get
@@ -200,6 +203,7 @@ namespace WMITestClient
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string Password
         {
             get

@@ -11,6 +11,7 @@ namespace Terminals.Connections
             get { return ras.Connected; }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public Ras ras { get; set; }
 
         public override bool Connect()

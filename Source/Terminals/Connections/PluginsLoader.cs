@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -60,22 +61,14 @@ namespace Terminals.Connections
             return new PluginDefinition(pluginFile, description);
         }
 
+        /// <summary>
+        /// Compiler writes the AssemblyDescriptionAttribute to the file version Comments,
+        /// so the assembly doesn't have to be loaded (reflection only load isn't available in .NET 5+).
+        /// </summary>
         private static string GetAssemblyDescription(string pluginFile)
         {
-            Assembly assembly = Assembly.ReflectionOnlyLoadFrom(pluginFile);
-            CustomAttributeData customData = assembly.GetCustomAttributesData()
-                .FirstOrDefault(IsAssemblyDecriptionAttribute);
-
-            if (customData == null)
-                return string.Empty;
-
-            return customData.ConstructorArguments[0].Value.ToString();
-        }
-
-        private static bool IsAssemblyDecriptionAttribute(CustomAttributeData attribute)
-        {
-            return attribute.Constructor.DeclaringType == typeof(AssemblyDescriptionAttribute) &&
-                   attribute.ConstructorArguments.Count == 1;
+            FileVersionInfo versionInfo = FileVersionInfo.GetVersionInfo(pluginFile);
+            return versionInfo.Comments ?? string.Empty;
         }
 
         private static IEnumerable<string> FindPluginAssemblies()

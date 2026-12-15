@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using System.Data.Common;
+#if NETFRAMEWORK
 using System.Data.SqlClient;
+#else
+using Microsoft.Data.SqlClient;
+#endif
 using System.Threading.Tasks;
 using Terminals.Data.DB;
 

@@ -15,6 +15,21 @@ namespace Tests.UserInterface
         private const int IRELEVANT_KEY = 1;
         private const int IRELEVANT_LEFT = 40;
 
+        /// <summary>
+        /// The tests share one settings file, which may also stay from previous run.
+        /// </summary>
+        [TestInitialize]
+        [TestCleanup]
+        public void DeleteSettingsFile()
+        {
+            string settingsFile = FileLocations.ToolStripsFullFileName;
+            if (!File.Exists(settingsFile))
+                return;
+
+            SetSettingsFileAttributes(settingsFile, FileAttributes.Archive);
+            File.Delete(settingsFile);
+        }
+
         [TestMethod]
         public void NotExistingFile_Load_ReturnsNull()
         {

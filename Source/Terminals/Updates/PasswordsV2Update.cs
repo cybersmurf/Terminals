@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.ServiceModel.Security;
 using System.Xml.Linq;
 using Terminals.Configuration;
 using Terminals.Data;
@@ -34,7 +33,7 @@ namespace Terminals.Updates
             if (!this.isAuthenticated)
             {
                 const string MESSAGE = "Application was not able to upgrade your passwords to version 2, because your master password isn't valid.";
-                throw new SecurityAccessDeniedException(MESSAGE);
+                throw new System.Security.SecurityException(MESSAGE);
             }
 
             this.CheckEmptyMasterPassword();

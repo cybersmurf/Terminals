@@ -403,6 +403,7 @@ namespace NetworkManagement
 		/// <summary>
 		/// Server Type to search.  Can be one or more.
 		/// </summary>
+		[System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
 		public ServerType ServerType
 		{
 			get { return servers.Type; }
@@ -417,6 +418,7 @@ namespace NetworkManagement
 		/// <summary>
 		/// Domain name to search.  Set to <code>null</code> for all.
 		/// </summary>
+		[System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
 		public string DomainName
 		{
 			get { return servers.DomainName; }
@@ -432,6 +434,7 @@ namespace NetworkManagement
 		/// If true, any changes to DomainName or ServerType will
 		/// cause the combobox to refresh it's data (default = false);
 		/// </summary>
+		[System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
 		public bool AutoRefresh
 		{
 			get { return autoRefresh; }

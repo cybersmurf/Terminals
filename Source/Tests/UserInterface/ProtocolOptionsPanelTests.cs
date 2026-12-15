@@ -23,7 +23,7 @@ namespace Tests.UserInterface
     /// - RAS: not a real protocol, also it doesnt work now
     /// - Http and Https: they dont have any controls.
     /// </summary>
-    [TestClass]
+    [STATestClass]
     public class ProtocolOptionsPanelTests
     {
         private const int EXPECTED_NUMBER = 5;

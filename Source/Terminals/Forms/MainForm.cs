@@ -68,6 +68,7 @@ namespace Terminals
         /// <summary>
         /// Get or set wether the MainForm window is in fullscreen mode.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool FullScreen
         {
             private get { return this.fullScreenSwitch.FullScreen; }

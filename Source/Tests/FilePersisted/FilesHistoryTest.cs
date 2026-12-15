@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals;
 using Terminals.Data;
 using Terminals.Data.History;
+using Tests.Helpers;
 
 namespace Tests.FilePersisted
 {
@@ -31,8 +32,7 @@ namespace Tests.FilePersisted
 
         private static DateTime GetRecordedDate(IConnectionHistory history)
         {
-            var historyAccesor = new PrivateObject(history);
-            var recordedItems = historyAccesor.Invoke("GetGroupedByDate") as SerializableDictionary<string, SortableList<IHistoryItem>>;
+            var recordedItems = PrivateAccess.Invoke(history, "GetGroupedByDate") as SerializableDictionary<string, SortableList<IHistoryItem>>;
             var foundItem = recordedItems.SelectMany(group => group.Value).First();
             return foundItem.Date.ToUniversalTime();
         }

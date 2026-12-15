@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Configuration;
@@ -123,9 +124,12 @@ namespace Tests.Passwords
         private void UpgradePasswordsTestInitialize(string configFile, string credentialsFile,
             string favoritesFile = FileLocations.FAVORITES_FILENAME)
         {
-            string configFileName = this.CreateFullTestFileName(configFile);
-            string favoritesFileName = this.CreateFullTestFileName(favoritesFile);
-            string credentialsFileName = this.CreateFullTestFileName(credentialsFile);
+            // the upgrade rewrites the files and in .NET the deployment directory is the output directory,
+            // so each test works with its own copy, otherwise next run would start with upgraded files
+            string testDirectory = this.CreateTestDirectory();
+            string configFileName = CopyToTestDirectory(this.CreateFullTestFileName(configFile), testDirectory);
+            string favoritesFileName = Path.Combine(testDirectory, favoritesFile);
+            string credentialsFileName = CopyToTestDirectory(this.CreateFullTestFileName(credentialsFile), testDirectory);
             // remove source control read only attribute
             File.SetAttributes(configFileName, FileAttributes.Normal);
             File.SetAttributes(credentialsFileName, FileAttributes.Normal);
@@ -135,6 +139,21 @@ namespace Tests.Passwords
             settings.FileLocations.AssignCustomFileLocations(configFileName, favoritesFileName, credentialsFileName);
             // when running multiple tests, there is may be already old configuration
             settings.ForceReload();
+        }
+
+        private string CreateTestDirectory()
+        {
+            string directoryName = this.TestContext.TestName + "_" + Guid.NewGuid().ToString("N");
+            string testDirectory = Path.Combine(this.TestContext.DeploymentDirectory, "PasswordUpgrades", directoryName);
+            Directory.CreateDirectory(testDirectory);
+            return testDirectory;
+        }
+
+        private static string CopyToTestDirectory(string sourceFile, string testDirectory)
+        {
+            string targetFile = Path.Combine(testDirectory, Path.GetFileName(sourceFile));
+            File.Copy(sourceFile, targetFile);
+            return targetFile;
         }
 
         private string CreateFullTestFileName(string fileName)

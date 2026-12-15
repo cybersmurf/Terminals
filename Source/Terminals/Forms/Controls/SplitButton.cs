@@ -26,7 +26,6 @@ namespace Terminals.Forms.Controls
         bool isSplitMenuVisible;
 
         ContextMenuStrip m_SplitMenuStrip;
-        ContextMenu m_SplitMenu;
         TextFormatFlags textFormatFlags = TextFormatFlags.Default;
 
         [DebuggerStepThrough()]
@@ -47,31 +46,6 @@ namespace Terminals.Forms.Controls
             set
             {
                 SplitMenuStrip = value;
-            }
-        }
-
-        [DefaultValue(null)]
-        public ContextMenu SplitMenu
-        {
-            get { return m_SplitMenu; }
-            set
-            {
-                //remove the event handlers for the old SplitMenu
-                if (m_SplitMenu != null)
-                {
-                    m_SplitMenu.Popup -= SplitMenu_Popup;
-                }
-
-                //add the event handlers for the new SplitMenu
-                if (value != null)
-                {
-                    ShowSplit = true;
-                    value.Popup += SplitMenu_Popup;
-                }
-                else
-                    ShowSplit = false;
-
-                m_SplitMenu = value;
             }
         }
 
@@ -279,10 +253,6 @@ namespace Terminals.Forms.Controls
                 return;
             }
 
-            //handle ContextMenu re-clicking the drop-down region to close the menu
-            if (m_SplitMenu != null && e.Button == MouseButtons.Left && !isMouseEntered)
-                skipNextOpen = true;
-
             if (dropDownRectangle.Contains(e.Location) && !isSplitMenuVisible && e.Button == MouseButtons.Left)
             {
                 ShowContextMenuStrip();
@@ -306,7 +276,7 @@ namespace Terminals.Forms.Controls
             {
                 ShowContextMenuStrip();
             }
-            else if (m_SplitMenuStrip == null && m_SplitMenu == null || !isSplitMenuVisible)
+            else if (m_SplitMenuStrip == null || !isSplitMenuVisible)
             {
                 SetButtonDrawState();
 
@@ -777,11 +747,7 @@ namespace Terminals.Forms.Controls
 
             State = PushButtonState.Pressed;
 
-            if (m_SplitMenu != null)
-            {
-                m_SplitMenu.Show(this, new Point(0, Height));
-            }
-            else if (m_SplitMenuStrip != null)
+            if (m_SplitMenuStrip != null)
             {
                 m_SplitMenuStrip.Show(this, new Point(0, Height), ToolStripDropDownDirection.BelowRight);
             }
@@ -802,11 +768,6 @@ namespace Terminals.Forms.Controls
             {
                 skipNextOpen = (dropDownRectangle.Contains(PointToClient(Cursor.Position))) && MouseButtons == MouseButtons.Left;
             }
-        }
-
-        void SplitMenu_Popup(object sender, EventArgs e)
-        {
-            isSplitMenuVisible = true;
         }
 
         private void SetButtonDrawState()

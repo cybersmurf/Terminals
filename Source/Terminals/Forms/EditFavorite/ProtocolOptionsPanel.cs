@@ -10,6 +10,7 @@ namespace Terminals.Forms.EditFavorite
     {
         private NewTerminalFormValidator validator;
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IGuardedCredentialFactory CredentialsFactory { get; set; }
 
         private readonly Settings settings = Settings.Instance;

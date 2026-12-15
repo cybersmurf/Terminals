@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Security;
+using Tests.Helpers;
 
 namespace Tests.Passwords
 {
@@ -81,17 +82,15 @@ namespace Tests.Passwords
             string key2 = CalculateNewMasterPasswordKey(MASTERPASSWORD);
             Assert.AreNotEqual(key1, key2, "generated master password key always equals.");
 
-            var accessor = new PrivateType(typeof(PasswordFunctions2));
-            byte[] keySalt = (byte[])accessor.InvokeStatic("CreateRandomKeySalt", new Object[] {});
-            key1 = CalculateV2Key(accessor, keySalt);
-            key2 = CalculateV2Key(accessor, keySalt);
+            byte[] keySalt = (byte[])PrivateAccess.InvokeStatic(typeof(PasswordFunctions2), "CreateRandomKeySalt");
+            key1 = CalculateV2Key(keySalt);
+            key2 = CalculateV2Key(keySalt);
             Assert.AreEqual(key1, key2, "generated master password doesn't equal.");
         }
 
-        private static string CalculateV2Key(PrivateType accessor, byte[] keySalt)
+        private static string CalculateV2Key(byte[] keySalt)
         {
-            object[] parameters = new object[] {MASTERPASSWORD, keySalt};
-            return accessor.InvokeStatic("CalculateMasterPasswordKey", parameters).ToString();
+            return PrivateAccess.InvokeStatic(typeof(PasswordFunctions2), "CalculateMasterPasswordKey", MASTERPASSWORD, keySalt).ToString();
         }
 
         [TestMethod]

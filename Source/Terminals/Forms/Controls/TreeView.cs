@@ -20,6 +20,7 @@ namespace Terminals.Forms.Controls
         /// Gets or sets collection of expanded tree node names as one text.
         /// This allowes load or save the expanded state.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal string ExpandedNodes
         {
             get { return this.GetExpandedFavoriteNodes(); }

@@ -1,7 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+#if NETFRAMEWORK
 using System.Data.Sql;
+#else
+using Microsoft.Data.Sql;
+#endif
 using System.Linq;
 using System.Threading.Tasks;
 

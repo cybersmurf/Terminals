@@ -1,4 +1,8 @@
-﻿using System.Data.SqlClient;
+﻿#if NETFRAMEWORK
+using System.Data.SqlClient;
+#else
+using Microsoft.Data.SqlClient;
+#endif
 using System.Windows.Forms;
 
 namespace Terminals.Forms
@@ -9,6 +13,7 @@ namespace Terminals.Forms
     /// </summary>
     internal partial class SqlConnectionForm : Form
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal SqlConnectionStringBuilder DataSource
         {
             get
