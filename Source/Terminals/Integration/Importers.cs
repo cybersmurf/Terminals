@@ -6,6 +6,7 @@ using System.Text;
 using Terminals.Data;
 using Terminals.Integration.Import.MRemoteNG;
 using Terminals.Integration.Import.RdcMan;
+using Terminals.Integration.Import.RoyalTs;
 
 namespace Terminals.Integration.Import
 {
@@ -98,6 +99,7 @@ namespace Terminals.Integration.Import
                 providers.Add(ImportvRD.FILE_EXTENSION, new ImportvRD(this.persistence));
                 providers.Add(ImportMuRD.FILE_EXTENSION, new ImportMuRD());
                 providers.Add(ImportRdcMan.FILE_EXTENSION, new ImportRdcMan(this.persistence));
+                providers.Add(ImportRoyalJson.FILE_EXTENSION, new ImportRoyalJson(this.persistence));
             }
         }
 

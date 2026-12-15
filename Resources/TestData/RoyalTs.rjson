@@ -1,0 +1,65 @@
+{
+  "Name": "Royal TS test document",
+  "Objects": [
+    {
+      "Type": "Credential",
+      "Name": "Domain admin",
+      "ID": "admin-credential",
+      "Username": "EXAMPLE\\Administrator",
+      "Password": "Test-Password-1"
+    },
+    {
+      "Type": "Folder",
+      "Name": "Servers",
+      "CredentialID": "admin-credential",
+      "Objects": [
+        {
+          "Type": "RemoteDesktopConnection",
+          "Name": "Database server",
+          "ComputerName": "db01.example.local",
+          "Port": 3390,
+          "Description": "Primary database",
+          "ConsoleSession": true,
+          "CredentialsFromParent": true
+        },
+        {
+          "type": "terminalconnection",
+          "terminalConnectionType": "SSH",
+          "name": "Linux box",
+          "computerName": "linux01.example.local",
+          "username": "root"
+        },
+        {
+          "Type": "TerminalConnection",
+          "TerminalConnectionType": "Telnet",
+          "Name": "Switch",
+          "ComputerName": "switch01.example.local",
+          "Path": "Network/Switches",
+          "CredentialName": "Domain admin"
+        },
+        {
+          "Type": "TerminalConnection",
+          "TerminalConnectionType": "SerialPort",
+          "Name": "Console cable",
+          "ComputerName": "COM1"
+        }
+      ]
+    },
+    {
+      "Type": "VNCConnection",
+      "Name": "Kiosk",
+      "ComputerName": "kiosk.example.local"
+    },
+    {
+      "Type": "WebConnection",
+      "Name": "Intranet",
+      "URL": "https://intranet.example.local:8443/portal",
+      "Notes": "Company portal"
+    },
+    {
+      "Type": "TeamViewerConnection",
+      "Name": "Remote support",
+      "ComputerName": "123456789"
+    }
+  ]
+}
