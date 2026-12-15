@@ -296,6 +296,7 @@ namespace TabControl
             this.CloseTab(selectedTab);
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool ShowToolTipOnTitle
         {
             get { return showToolTipOnTitle; }

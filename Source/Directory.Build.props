@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- .NET Framework 4.8 is still the shipped version, .NET 10 is prepared side by side -->
+    <TerminalsTargetFrameworks>net4.8;net10.0-windows</TerminalsTargetFrameworks>
+  </PropertyGroup>
+</Project>

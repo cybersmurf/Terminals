@@ -1,11 +1,10 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
-using Unified;
 
 namespace Terminals.Network
 {
@@ -53,17 +52,12 @@ namespace Terminals.Network
 
         private static void ReceiveData(NetworkStream networkStream)
         {
-            while (networkStream.CanRead)
-            {
-                if (networkStream.DataAvailable)
-                {
-                    byte[] received = new byte[4096];
-                    int dataLength = networkStream.Read(received, 0, received.Length);
-                    MemoryStream memoryStream = new MemoryStream(received, 0, dataLength);
-                    networkStream.Close();
-                    FireDataReceived(memoryStream);
-                }
-            }
+            // the server closes the connection after all favorites are sent
+            var memoryStream = new MemoryStream();
+            networkStream.CopyTo(memoryStream);
+            networkStream.Close();
+            memoryStream.Position = 0;
+            FireDataReceived(memoryStream);
         }
 
         private static void FireDataReceived(MemoryStream stream)
@@ -89,19 +83,18 @@ namespace Terminals.Network
         {
             if (Response.Length != 0)
             {
-                ArrayList favorites = (ArrayList)Serialize.DeSerializeBinary(Response);
+                List<SharedFavorite> favorites = SharedFavoritesSerializer.Deserialize(Response);
                 return GetReceivedFavorites(favorites);
             }
 
             return new SortableList<FavoriteConfigurationElement>();
         }
 
-        private static SortableList<FavoriteConfigurationElement> GetReceivedFavorites(ArrayList favorites)
+        private static SortableList<FavoriteConfigurationElement> GetReceivedFavorites(List<SharedFavorite> favorites)
         {
             var importedFavorites = new SortableList<FavoriteConfigurationElement>();
-            foreach (object item in favorites)
+            foreach (SharedFavorite favorite in favorites)
             {
-                SharedFavorite favorite = item as SharedFavorite;
                 if (favorite != null)
                     importedFavorites.Add(ImportSharedFavorite(favorite));
             }

@@ -17,6 +17,7 @@ namespace Terminals.Forms.Controls
         /// <summary>
         /// Gets or sets the state of the "Reconnect when ready" checkbox.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool Reconnect 
         {
             get { return this.reconnectCheckBox.Checked; }

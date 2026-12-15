@@ -3083,6 +3083,7 @@ namespace Be.Windows.Forms
 		/// Default alpha = 100
 		/// </remarks>
 		[Category("Hex"), Description("Gets or sets the color of the shadow selection.")]
+		[System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
 		public Color ShadowSelectionColor
 		{
 			get { return _shadowSelectionColor; }

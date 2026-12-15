@@ -70,6 +70,7 @@ namespace Terminals.Connections
             }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool ViewOnlyMode
         {
             get

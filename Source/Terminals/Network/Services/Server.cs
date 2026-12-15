@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -7,7 +7,6 @@ using System.Text;
 using System.Threading;
 using Terminals.Connections;
 using Terminals.Data;
-using Unified;
 
 namespace Terminals.Network
 {
@@ -66,40 +65,23 @@ namespace Terminals.Network
 
         private void SendFavorites(Socket incomingSocket)
         {
-            ArrayList list = FavoritesToSharedList();
-            Byte[] data = SharedListToBinaryData(list);
+            List<SharedFavorite> list = FavoritesToSharedList();
+            Byte[] data = SharedFavoritesSerializer.Serialize(list);
             incomingSocket.Send(data);
             FinishDisconnect(incomingSocket);
         }
 
-        private ArrayList FavoritesToSharedList()
+        private List<SharedFavorite> FavoritesToSharedList()
         {
             IFavorites favoritesToShare = this.persistence.Favorites;
-            ArrayList list = new ArrayList();
-            
+            var list = new List<SharedFavorite>();
+
             foreach (IFavorite favorite in favoritesToShare)
             {
                 FavoriteConfigurationElement configFavorite = ModelConverterV2ToV1.ConvertToFavorite(favorite, persistence, this.connectionManager);
                 list.Add(SharedFavorite.ConvertFromFavorite(this.persistence, configFavorite));
             }
             return list;
-        }
-
-        private static Byte[] SharedListToBinaryData(ArrayList favorites)
-        {
-            MemoryStream favs = Serialize.SerializeBinary(favorites);
-
-            if (favs != null && favs.Length > 0)
-            {
-                if (favs.CanRead && favs.Position > 0)
-                    favs.Position = 0;
-                Byte[] data = favs.ToArray();
-                favs.Close();
-                favs.Dispose();
-                return data;
-            }
-
-            return new byte[0];
         }
     }
 }

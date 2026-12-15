@@ -1,0 +1,7 @@
+<Project>
+  <!-- GenerateAssemblyInfo is off in all projects (they keep their AssemblyInfo.cs),
+       so the platform attribute the SDK would generate for net*-windows is added here -->
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+    <Compile Include="$(MSBuildThisFileDirectory)SupportedOSPlatform.cs" Link="Properties\SupportedOSPlatform.cs" />
+  </ItemGroup>
+</Project>

@@ -9,8 +9,10 @@ namespace Terminals.Forms.EditFavorite
     internal partial class RdpTsGatewayControl : UserControl, IProtocolOptionsControl,
         ISupportsSecurityControl, IRequiresMRUSettings
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IGuardedCredentialFactory CredentialFactory { get; set; }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IMRUSettings Settings
         {
             get { return this.credentialsPanel1.Settings; }

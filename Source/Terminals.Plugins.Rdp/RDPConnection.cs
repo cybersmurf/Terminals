@@ -38,8 +38,10 @@ namespace Terminals.Connections
 
         public bool IsTerminalServer { get { return this.service.IsTerminalServer; } }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IConnectionSettings Settings { get; set; }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool GrabInput { get; set; }
 
         #region IConnectionExtra

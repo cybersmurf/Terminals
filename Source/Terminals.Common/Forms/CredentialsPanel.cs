@@ -7,6 +7,7 @@ namespace Terminals.Forms.Controls
 {
     public partial class CredentialsPanel : UserControl
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IMRUSettings Settings { get; set; }
 
         private String favoritePassword = string.Empty;
@@ -21,6 +22,7 @@ namespace Terminals.Forms.Controls
             remove { this.txtPassword.TextChanged -= value; }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int TextEditsLeft
         {
             get

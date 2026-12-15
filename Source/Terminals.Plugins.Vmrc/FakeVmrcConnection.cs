@@ -9,6 +9,7 @@ namespace Terminals.Connections
     {
         public override bool Connected { get { return true; } }
         
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool ViewOnlyMode { get; set; }
 
         public FakeVmrcConnection()

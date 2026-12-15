@@ -1382,15 +1382,15 @@ namespace Terminals.CommandLine
 
                             builder.Append(":{");
                             bool first = true;
-                            foreach (FieldInfo field in valueType.GetFields())
+                            foreach (FieldInfo enumField in valueType.GetFields())
                             {
-                                if (field.IsStatic)
+                                if (enumField.IsStatic)
                                 {
                                     if (first)
                                         first = false;
                                     else
                                         builder.Append('|');
-                                    builder.Append(field.Name);
+                                    builder.Append(enumField.Name);
                                 }
                             }
                             builder.Append('}');
@@ -1423,7 +1423,7 @@ namespace Terminals.CommandLine
             
             public Type Type
             {
-                get { return field.FieldType; }
+                get { return this.field.FieldType; }
             }
             
             public bool IsCollection

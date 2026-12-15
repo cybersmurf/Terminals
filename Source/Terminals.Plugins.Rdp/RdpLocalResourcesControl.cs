@@ -8,8 +8,10 @@ namespace Terminals.Forms.EditFavorite
     internal partial class RdpLocalResourcesControl : UserControl,
         IRdpLocalResourcesControl, IProtocolObserver, IProtocolOptionsControl
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public List<string> RedirectedDrives { get; set; }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool RedirectDevices { get; set; }
 
         private string serverName;

@@ -66,6 +66,7 @@ namespace TabControl
             set { canClose = value; }
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public RectangleF StripRect
         {
             get { return stripRect; }

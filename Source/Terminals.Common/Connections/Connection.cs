@@ -18,6 +18,7 @@ namespace Terminals.Connections
 
         public event Disconnected OnDisconnected;
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string LastError { get; protected set; }
 
         public virtual bool Connected 
@@ -29,17 +30,21 @@ namespace Terminals.Connections
         /// Gets or sets the associated favorite.
         /// If the connection is virtual, it doesnt have any favorite, so it can be null.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IFavorite Favorite { get; set; }
 
         /// <summary>
         /// Gets or sets the original Favorite used create this connection.
         /// It can be null in case Adhoc connection, which user doesnt want to save.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IFavorite OriginFavorite { get; set; }
 
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IConnectionMainView ParentForm { get; set; }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IGuardedCredentialFactory CredentialFactory { get; set; }
         
         /// <summary>
