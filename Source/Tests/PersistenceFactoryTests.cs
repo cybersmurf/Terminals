@@ -1,4 +1,7 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.IO;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Terminals;
 using Terminals.Configuration;
@@ -110,6 +113,35 @@ namespace Tests
             this.settings.DatabaseProvider = SqlServerDialect.ID;
             IPersistence persistence = this.factory.CreatePersistence();
             Assert.IsInstanceOfType(persistence, typeof(SqlPersistence));
+        }
+
+        [TestMethod]
+        [DeploymentItem(SqlitePersistenceTestStore.NATIVE_X64, SqlitePersistenceTestStore.NATIVE_X64_DIRECTORY)]
+        [DeploymentItem(SqlitePersistenceTestStore.NATIVE_X86, SqlitePersistenceTestStore.NATIVE_X86_DIRECTORY)]
+        public void NewSqliteFile_Authenticate_CreatesSchemaAndStarts()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "TerminalsStartupTest_" + Path.GetRandomFileName() + ".db");
+            try
+            {
+                // no application master password, the file persistence is configured by test initialization
+                this.SetupMasterPassword(string.Empty);
+                this.settings.PersistenceType = SqlPersistence.TYPE_ID;
+                this.settings.DatabaseProvider = SqliteDialect.ID;
+                this.settings.PersistenceSecurity = new SqlPersistenceSecurity();
+                this.settings.ConnectionString = new SqliteConnectionStringBuilder { DataSource = file }.ToString();
+
+                IPersistence persistence = this.factory.CreatePersistence();
+                IPersistence started = this.factory.AuthenticateByMasterPassword(persistence, this.SetupStartupUi(false).Object);
+
+                Assert.IsTrue(!this.exitCalled && !this.fallbackRequested, "Empty SQLite file has to be initialized on startup.");
+                Assert.AreSame(persistence, started);
+                Assert.AreEqual(0, started.Favorites.Count());
+            }
+            finally
+            {
+                SqliteConnection.ClearAllPools();
+                File.Delete(file);
+            }
         }
 
         [TestMethod]

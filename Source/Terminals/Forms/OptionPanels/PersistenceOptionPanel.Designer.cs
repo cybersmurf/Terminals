@@ -58,10 +58,16 @@ namespace Terminals.Forms
             this.lblRestart = new System.Windows.Forms.Label();
             this.rbtnSqlPersistence = new System.Windows.Forms.RadioButton();
             this.rbtnFilePersistence = new System.Windows.Forms.RadioButton();
+            this.providerComboBox = new System.Windows.Forms.ComboBox();
+            this.genericConnectionPanel = new System.Windows.Forms.Panel();
+            this.lblConnectionString = new System.Windows.Forms.Label();
+            this.txtConnectionString = new System.Windows.Forms.TextBox();
+            this.btnBrowseDatabaseFile = new System.Windows.Forms.Button();
             this.mainPanel.SuspendLayout();
             this.groupBoxPersistenceType.SuspendLayout();
             this.sqlServerOptionsPanel.SuspendLayout();
             this.sqlServerAuthPanel.SuspendLayout();
+            this.genericConnectionPanel.SuspendLayout();
             this.SuspendLayout();
             // 
             // mainPanel
@@ -76,6 +82,7 @@ namespace Terminals.Forms
             // 
             // groupBoxPersistenceType
             // 
+            this.groupBoxPersistenceType.Controls.Add(this.providerComboBox);
             this.groupBoxPersistenceType.Controls.Add(this.sqlServerOptionsPanel);
             this.groupBoxPersistenceType.Controls.Add(this.lblRestart);
             this.groupBoxPersistenceType.Controls.Add(this.rbtnSqlPersistence);
@@ -89,6 +96,7 @@ namespace Terminals.Forms
             // 
             // sqlServerOptionsPanel
             // 
+            this.sqlServerOptionsPanel.Controls.Add(this.genericConnectionPanel);
             this.sqlServerOptionsPanel.Controls.Add(this.lblDbMasterPassword);
             this.sqlServerOptionsPanel.Controls.Add(this.txtDbPassword);
             this.sqlServerOptionsPanel.Controls.Add(this.btnSetDatabasePassword);
@@ -233,9 +241,8 @@ namespace Terminals.Forms
             this.btnCreateNew.Name = "btnCreateNew";
             this.btnCreateNew.Size = new System.Drawing.Size(155, 25);
             this.btnCreateNew.TabIndex = 9;
-            this.btnCreateNew.Text = "Create new DB";
+            this.btnCreateNew.Text = "Create schema";
             this.btnCreateNew.UseVisualStyleBackColor = true;
-            this.btnCreateNew.Visible = false;
             this.btnCreateNew.Click += new System.EventHandler(this.ButtonCreateNewDatabaseClick);
             // 
             // lblServerName
@@ -344,9 +351,9 @@ namespace Terminals.Forms
             this.rbtnSqlPersistence.AutoSize = true;
             this.rbtnSqlPersistence.Location = new System.Drawing.Point(25, 51);
             this.rbtnSqlPersistence.Name = "rbtnSqlPersistence";
-            this.rbtnSqlPersistence.Size = new System.Drawing.Size(229, 21);
+            this.rbtnSqlPersistence.Size = new System.Drawing.Size(88, 21);
             this.rbtnSqlPersistence.TabIndex = 1;
-            this.rbtnSqlPersistence.Text = "Microsoft SQL database server:";
+            this.rbtnSqlPersistence.Text = "Database:";
             this.rbtnSqlPersistence.UseVisualStyleBackColor = true;
             this.rbtnSqlPersistence.CheckedChanged += new System.EventHandler(this.RbtnSqlPersistenceCheckedChanged);
             // 
@@ -363,6 +370,55 @@ namespace Terminals.Forms
             this.rbtnFilePersistence.UseVisualStyleBackColor = true;
             this.rbtnFilePersistence.CheckedChanged += new System.EventHandler(this.OnRbtnFilePersistenceCheckedChanged);
             // 
+            // providerComboBox
+            // 
+            this.providerComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.providerComboBox.FormattingEnabled = true;
+            this.providerComboBox.Location = new System.Drawing.Point(173, 49);
+            this.providerComboBox.Name = "providerComboBox";
+            this.providerComboBox.Size = new System.Drawing.Size(208, 24);
+            this.providerComboBox.TabIndex = 2;
+            this.providerComboBox.SelectedIndexChanged += new System.EventHandler(this.OnProviderComboBoxSelectedIndexChanged);
+            // 
+            // genericConnectionPanel
+            // 
+            this.genericConnectionPanel.Controls.Add(this.lblConnectionString);
+            this.genericConnectionPanel.Controls.Add(this.txtConnectionString);
+            this.genericConnectionPanel.Controls.Add(this.btnBrowseDatabaseFile);
+            this.genericConnectionPanel.Location = new System.Drawing.Point(3, 3);
+            this.genericConnectionPanel.Name = "genericConnectionPanel";
+            this.genericConnectionPanel.Size = new System.Drawing.Size(460, 141);
+            this.genericConnectionPanel.TabIndex = 1;
+            this.genericConnectionPanel.Visible = false;
+            // 
+            // lblConnectionString
+            // 
+            this.lblConnectionString.AutoSize = true;
+            this.lblConnectionString.Location = new System.Drawing.Point(0, 4);
+            this.lblConnectionString.Name = "lblConnectionString";
+            this.lblConnectionString.Size = new System.Drawing.Size(124, 17);
+            this.lblConnectionString.TabIndex = 0;
+            this.lblConnectionString.Text = "Connection string:";
+            // 
+            // txtConnectionString
+            // 
+            this.txtConnectionString.Location = new System.Drawing.Point(0, 24);
+            this.txtConnectionString.Multiline = true;
+            this.txtConnectionString.Name = "txtConnectionString";
+            this.txtConnectionString.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txtConnectionString.Size = new System.Drawing.Size(457, 82);
+            this.txtConnectionString.TabIndex = 1;
+            // 
+            // btnBrowseDatabaseFile
+            // 
+            this.btnBrowseDatabaseFile.Location = new System.Drawing.Point(324, 112);
+            this.btnBrowseDatabaseFile.Name = "btnBrowseDatabaseFile";
+            this.btnBrowseDatabaseFile.Size = new System.Drawing.Size(133, 25);
+            this.btnBrowseDatabaseFile.TabIndex = 2;
+            this.btnBrowseDatabaseFile.Text = "Database file...";
+            this.btnBrowseDatabaseFile.UseVisualStyleBackColor = true;
+            this.btnBrowseDatabaseFile.Click += new System.EventHandler(this.OnBtnBrowseDatabaseFileClick);
+            // 
             // PersistenceOptionPanel
             // 
             this.Controls.Add(this.mainPanel);
@@ -375,6 +431,8 @@ namespace Terminals.Forms
             this.sqlServerOptionsPanel.PerformLayout();
             this.sqlServerAuthPanel.ResumeLayout(false);
             this.sqlServerAuthPanel.PerformLayout();
+            this.genericConnectionPanel.ResumeLayout(false);
+            this.genericConnectionPanel.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -409,5 +467,10 @@ namespace Terminals.Forms
         private Label lblDbMasterPassword;
         private TextBox txtDbPassword;
         private Button btnSetDatabasePassword;
+        private ComboBox providerComboBox;
+        private Panel genericConnectionPanel;
+        private Label lblConnectionString;
+        private TextBox txtConnectionString;
+        private Button btnBrowseDatabaseFile;
     }
 }

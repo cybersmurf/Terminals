@@ -41,22 +41,30 @@ namespace Terminals.Data.DB
         {
         }
 
+        /// <summary>
+        /// Changes the database password in database of the dialect configured in application settings.
+        /// </summary>
         internal static TestConnectionResult UpdateMastrerPassord(string connectionString, string oldPassword, string newPassword)
         {
-            TestConnectionResult oldPasswordCheck = DatabaseConnections.TestConnection(DatabaseConnections.CreateDatabase(connectionString), oldPassword);
+            return UpdateMastrerPassord(DatabaseConnections.CreateDatabase(connectionString), oldPassword, newPassword);
+        }
+
+        internal static TestConnectionResult UpdateMastrerPassord(SqlDatabase database, string oldPassword, string newPassword)
+        {
+            TestConnectionResult oldPasswordCheck = DatabaseConnections.TestConnection(database, oldPassword);
             if (!oldPasswordCheck.Successful)
                 return oldPasswordCheck;
 
             var update = new DatabasePasswordUpdate();
-            return update.Run(connectionString, oldPassword, newPassword);
+            return update.Run(database, oldPassword, newPassword);
         }
 
-        private TestConnectionResult Run(string connectionString, string oldPassword, string newPassword)
+        private TestConnectionResult Run(SqlDatabase database, string oldPassword, string newPassword)
         {
             try
             {
-                this.Configure(connectionString, oldPassword, newPassword);
-                this.CommitMasterPasswordInTransaction(connectionString);
+                this.Configure(database, oldPassword, newPassword);
+                this.CommitMasterPasswordInTransaction(database);
                 return new TestConnectionResult();
             }
             catch (Exception ex)
@@ -66,9 +74,9 @@ namespace Terminals.Data.DB
             }
         }
 
-        private void CommitMasterPasswordInTransaction(string connectionString)
+        private void CommitMasterPasswordInTransaction(SqlDatabase database)
         {
-            using (this.session = DatabaseConnections.CreateDatabase(connectionString).OpenTransaction())
+            using (this.session = database.OpenTransaction())
             {
                 // dangerous operation, which may break all stored passwords or database access
                 this.UpdateStoredPasswords();
@@ -79,11 +87,11 @@ namespace Terminals.Data.DB
             this.session = null;
         }
 
-        private void Configure(string connectionString, string oldPassword, string newPassword)
+        private void Configure(SqlDatabase database, string oldPassword, string newPassword)
         {
             // persistence doesn't have to be fully configured, we need only the persistence passwords part
             this.persistenceSecurity = new SqlPersistenceSecurity();
-            this.persistenceSecurity.UpdateDatabaseKey(connectionString, oldPassword);
+            this.persistenceSecurity.UpdateDatabaseKey(database, oldPassword);
 
             if (!string.IsNullOrEmpty(newPassword))
                 this.newStoredKey = PasswordFunctions2.CalculateStoredMasterPasswordKey(newPassword);

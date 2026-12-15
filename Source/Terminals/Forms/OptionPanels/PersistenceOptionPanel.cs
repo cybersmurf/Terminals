@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Data.SqlClient;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -23,20 +24,37 @@ namespace Terminals.Forms
 
         private readonly Settings settings = Settings.Instance;
 
+        private readonly DbDialects dialects = new DbDialects();
+
         /// <summary>
-        /// The panel edits only MS SQL Server connection properties.
+        /// Gets the dialect selected by the user. SQL Server has its own editor,
+        /// other databases are configured by connection string.
         /// </summary>
-        private readonly IDbDialect dialect = new DbDialects().Find(SqlServerDialect.ID);
+        private IDbDialect dialect = new SqlServerDialect();
+
+        private bool IsSqlServer
+        {
+            get { return this.dialect is SqlServerDialect; }
+        }
 
         private string ConnectionString
         {
             get
             {
+                if (!this.IsSqlServer)
+                    return this.txtConnectionString.Text.Trim();
+
                 this.FillSqlConnectionStringBuilder();
                 return this.connectionStringBuilder.ToString();
             }
             set
             {
+                if (!this.IsSqlServer)
+                {
+                    this.txtConnectionString.Text = value;
+                    return;
+                }
+
                 var newConnectionStringBuilder = new SqlConnectionStringBuilder(value);
                 this.FillSqlControlsFromConnecitonBuilder(newConnectionStringBuilder);
             }
@@ -62,12 +80,65 @@ namespace Terminals.Forms
         public PersistenceOptionPanel()
         {
             InitializeComponent();
+            this.providerComboBox.DisplayMember = "DisplayName";
+            this.providerComboBox.Items.AddRange(this.dialects.All.Cast<object>().ToArray());
         }
 
         public void LoadSettings()
         {
             this.ActivateCheckBoxes();
+            IDbDialect configured = this.dialects.Find(settings.DatabaseProvider) ?? this.dialects.Default;
+            this.SelectDialect(configured);
             this.FillSqlUserControls();
+        }
+
+        private void SelectDialect(IDbDialect toSelect)
+        {
+            this.dialect = this.dialects.All.First(candidate => candidate.Id == toSelect.Id);
+            this.providerComboBox.SelectedItem = this.dialect;
+            this.UpdateProviderControls();
+        }
+
+        private void OnProviderComboBoxSelectedIndexChanged(object sender, EventArgs e)
+        {
+            var selected = this.providerComboBox.SelectedItem as IDbDialect;
+            if (selected == null || selected == this.dialect)
+                return;
+
+            this.dialect = selected;
+            this.UpdateProviderControls();
+            // the configured connection string belongs to another database type, offer an example
+            this.ConnectionString = this.GetConnectionStringToEdit();
+        }
+
+        private string GetConnectionStringToEdit()
+        {
+            bool configuredDialect = this.dialect == (this.dialects.Find(settings.DatabaseProvider) ?? this.dialects.Default);
+            if (configuredDialect && !String.IsNullOrEmpty(settings.ConnectionString))
+                return settings.ConnectionString;
+
+            return this.dialect.DefaultConnectionString;
+        }
+
+        private void UpdateProviderControls()
+        {
+            bool sqlServer = this.IsSqlServer;
+            Control[] sqlServerControls =
+            {
+                this.lblServerName, this.serversComboBox, this.btnSearch, this.queryLabel, this.lblAuthentication,
+                this.sqlServerAuthenticationComboBox, this.sqlServerAuthPanel, this.lblDatabase, this.databaseCombobox,
+                this.btnDatabases, this.btnAdvanced
+            };
+
+            foreach (Control control in sqlServerControls)
+            {
+                control.Visible = sqlServer;
+            }
+
+            this.queryLabel.Visible = false;
+            this.tableQueryLabel.Visible = false;
+            this.genericConnectionPanel.Visible = !sqlServer;
+            this.btnBrowseDatabaseFile.Visible = this.dialect is SqliteDialect;
         }
 
         private void ActivateCheckBoxes()
@@ -80,10 +151,7 @@ namespace Terminals.Forms
 
         private void FillSqlUserControls()
         {
-            if (String.IsNullOrEmpty(settings.ConnectionString))
-                this.ConnectionString = this.dialect.DefaultConnectionString;
-            else
-                this.ConnectionString = settings.ConnectionString;
+            this.ConnectionString = this.GetConnectionStringToEdit();
 
             if (!string.IsNullOrEmpty(settings.DatabaseMasterPassword))
                 this.txtDbPassword.Text = CredentialsPanel.HIDDEN_PASSWORD;
@@ -112,6 +180,7 @@ namespace Terminals.Forms
         {
             bool enableSqlControls = !this.rbtnFilePersistence.Checked;
             this.sqlServerOptionsPanel.Enabled = rbtnSqlPersistence.Checked;
+            this.providerComboBox.Enabled = enableSqlControls;
             this.btnTestSqlConnection.Enabled = enableSqlControls;
             this.txtDbPassword.Enabled = enableSqlControls;
         }
@@ -120,7 +189,7 @@ namespace Terminals.Forms
         {
             this.testLabel.Visible = true;
             string databasePassword = this.GetFilledDatabasePassword();
-            var connectionProperties = new Tuple<string, string>(this.ConnectionString, databasePassword);
+            var connectionProperties = new Tuple<IDbDialect, string, string>(this.dialect, this.ConnectionString, databasePassword);
             var t = Task<TestConnectionResult>.Factory.StartNew(TryTestDatabaseConnection, connectionProperties);
             t.ContinueWith(this.ShowConnectionTestResult, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -135,8 +204,8 @@ namespace Terminals.Forms
 
         private TestConnectionResult TryTestDatabaseConnection(object objectState)
         {
-            var connectionParams = objectState as Tuple<string, string>;
-            return DatabaseConnections.ValidateDatabaseConnection(this.dialect, connectionParams.Item1, connectionParams.Item2);
+            var connectionParams = objectState as Tuple<IDbDialect, string, string>;
+            return DatabaseConnections.ValidateDatabaseConnection(connectionParams.Item1, connectionParams.Item2, connectionParams.Item3);
         }
 
         private void ShowConnectionTestResult(Task<TestConnectionResult> antecedent)
@@ -160,14 +229,8 @@ namespace Terminals.Forms
 
         private static void ShowFailedConnectionTestMessage(TestConnectionResult connectionResult)
         {
-            string message = string.Format("Test database failed.\r\nReason:{0}", connectionResult.ErroMessage);
-
-            //if (connectionResult.IsMinimalVersion)
-            //{
-            //    message += "\r\n\r\nThe specified database does include a versions table.\r\n" +
-            //               "Change the name of the database and click 'Create New' to create a new database on the server, " +
-            //               "or just hit 'Create New' to deploy into this existing database.";
-            //}
+            string message = string.Format("Test database failed.\r\nReason: {0}\r\n\r\n" +
+                "If the database is empty, use 'Create schema' to create the tables.", connectionResult.ErroMessage);
             MessageBox.Show(message, MESSAGE_HEADER, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
@@ -292,14 +355,15 @@ namespace Terminals.Forms
                 return;
 
             this.Cursor = Cursors.WaitCursor;
-            var connectionProperties = new Tuple<string, string, string>(this.ConnectionString, passwordPrompt.Item2, passwordPrompt.Item3);
+            SqlDatabase database = DatabaseConnections.CreateDatabase(this.dialect, this.ConnectionString);
+            var connectionProperties = new Tuple<SqlDatabase, string, string>(database, passwordPrompt.Item2, passwordPrompt.Item3);
             Task<TestConnectionResult> t = Task<TestConnectionResult>.Factory.StartNew(TrySetNewDatabasePassword, connectionProperties);
             t.ContinueWith(this.ShowPasswordSetResult, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         private TestConnectionResult TrySetNewDatabasePassword(object state)
         {
-            var connectionProperties = state as Tuple<string, string, string>;
+            var connectionProperties = state as Tuple<SqlDatabase, string, string>;
             return DatabasePasswordUpdate.UpdateMastrerPassord(connectionProperties.Item1,
                 connectionProperties.Item2, connectionProperties.Item3);
         }
@@ -331,9 +395,65 @@ namespace Terminals.Forms
             return new Tuple<bool, string, string>(false, string.Empty, string.Empty);
         }
 
+        private void OnBtnBrowseDatabaseFileClick(object sender, EventArgs e)
+        {
+            var builder = this.dialect.CreateConnectionStringBuilder(this.ConnectionString);
+            object currentFile;
+            builder.TryGetValue("Data Source", out currentFile);
+
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Select SQLite database file";
+                dialog.Filter = "SQLite database (*.db;*.sqlite)|*.db;*.sqlite|All files (*.*)|*.*";
+                dialog.OverwritePrompt = false;
+                dialog.FileName = currentFile as string ?? SqliteDialect.DEFAULT_FILE_NAME;
+                if (!string.IsNullOrEmpty(dialog.FileName) && Path.IsPathRooted(dialog.FileName))
+                    dialog.InitialDirectory = Path.GetDirectoryName(dialog.FileName);
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                builder["Data Source"] = dialog.FileName;
+                this.ConnectionString = builder.ToString();
+            }
+        }
+
         private void ButtonCreateNewDatabaseClick(object sender, EventArgs e)
         {
-            // create new database, when configuring connection
+            const string header = "Create database schema";
+            string question = string.Format("Create or upgrade the Terminals tables in selected {0} database?\r\n" +
+                "The database has to exist and the user needs rights to create tables.", this.dialect.DisplayName);
+            if (MessageBox.Show(question, header, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            this.Cursor = Cursors.WaitCursor;
+            SqlDatabase database = DatabaseConnections.CreateDatabase(this.dialect, this.ConnectionString);
+            Task<TestConnectionResult> t = Task<TestConnectionResult>.Factory.StartNew(() => MigrateSchema(database));
+            t.ContinueWith(antecedent =>
+                {
+                    this.Cursor = Cursors.Default;
+                    TestConnectionResult result = antecedent.Result;
+                    if (result.Successful)
+                        MessageBox.Show("Database schema is ready.", header, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    else
+                        MessageBox.Show("Unable to create or upgrade the database schema:\r\n" + result.ErroMessage,
+                            header, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private static TestConnectionResult MigrateSchema(SqlDatabase database)
+        {
+            try
+            {
+                new SchemaMigrator(database).Migrate();
+                return new TestConnectionResult();
+            }
+            catch (Exception exception)
+            {
+                // log only the message, the stack trace doesn't help and some provider exceptions contain connection details
+                Logging.Error("Unable to create or upgrade the database schema: " + exception.GetType().Name + ": " + exception.Message);
+                return new TestConnectionResult(exception.Message);
+            }
         }
     }
 }
