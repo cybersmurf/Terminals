@@ -32,6 +32,16 @@ namespace Terminals.Integration.Import.JumpDesktop
         private const int VNC_PROTOCOL = 1;
         private const string VNC = "VNC";
 
+        private const string TAGS = "Tags";
+
+        private const int MAX_TAGS = 100;
+
+        private static readonly HashSet<string> USED_PROPERTIES = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "TypeCode", "UniqueId", "ProtocolTypeCode", "TcpHostName", "DisplayName", "TcpPort",
+            "Domain", "Username", "UseAllMonitors", "RDGatewayUniqueId", "SshServerUniqueId"
+        };
+
         /// <summary>
         /// Single entry is small JSON, larger archive entries are ignored.
         /// </summary>
@@ -308,18 +318,69 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         /// <summary>
         /// Examples in Jump Desktop documentation contain trailing commas, Json.NET accepts them.
+        /// Only the properties used by the import are kept, other values are skipped without creating
+        /// objects, so a large archive can't fill the memory by deeply nested or long JSON arrays.
         /// </summary>
         internal static JObject ParseEntry(string json)
         {
             using (var reader = new JsonTextReader(new StringReader(json)))
             {
                 reader.DateParseHandling = DateParseHandling.None;
-                var entry = JToken.ReadFrom(reader) as JObject;
-                if (entry == null)
+                if (!reader.Read() || reader.TokenType != JsonToken.StartObject)
                     throw new JsonReaderException("Jump Desktop entry has to be JSON object.");
+
+                var entry = new JObject();
+                while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
+                {
+                    string name = (string)reader.Value;
+                    if (!reader.Read())
+                        break;
+
+                    JToken value = null;
+                    if (string.Equals(name, TAGS, StringComparison.OrdinalIgnoreCase))
+                        value = ReadTags(reader);
+                    else if (USED_PROPERTIES.Contains(name))
+                        value = ReadScalar(reader);
+                    else
+                        reader.Skip();
+
+                    if (value != null)
+                        entry[name] = value;
+                }
+
+                if (reader.TokenType != JsonToken.EndObject)
+                    throw new JsonReaderException("Jump Desktop entry isn't complete JSON object.");
 
                 return entry;
             }
+        }
+
+        private static JToken ReadScalar(JsonTextReader reader)
+        {
+            if (reader.TokenType == JsonToken.StartObject || reader.TokenType == JsonToken.StartArray)
+            {
+                reader.Skip();
+                return null;
+            }
+
+            return new JValue(reader.Value);
+        }
+
+        private static JToken ReadTags(JsonTextReader reader)
+        {
+            if (reader.TokenType != JsonToken.StartArray)
+                return ReadScalar(reader) == null ? null : new JArray();
+
+            var tags = new JArray();
+            while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+            {
+                if (reader.TokenType == JsonToken.StartObject || reader.TokenType == JsonToken.StartArray)
+                    reader.Skip();
+                else if (tags.Count < MAX_TAGS)
+                    tags.Add(new JValue(reader.Value));
+            }
+
+            return tags;
         }
 
         private List<FavoriteConfigurationElement> ImportEntries(List<JObject> entries)
@@ -398,7 +459,7 @@ namespace Terminals.Integration.Import.JumpDesktop
         /// </summary>
         private static string ConvertTags(JObject entry)
         {
-            var tags = entry.GetValue("Tags", StringComparison.OrdinalIgnoreCase) as JArray;
+            var tags = entry.GetValue(TAGS, StringComparison.OrdinalIgnoreCase) as JArray;
             if (tags == null)
                 return string.Empty;
 

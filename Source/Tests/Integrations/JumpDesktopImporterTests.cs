@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals;
@@ -171,6 +172,26 @@ namespace Tests.Integrations
             var entries = ImportJumpDesktop.LoadArchive(this.fileName, ImportJumpDesktop.MAX_ENTRIES, 2 * entrySize + 10);
 
             Assert.AreEqual(2, entries.Count);
+        }
+
+        [TestMethod]
+        public void EntryWithUnusedValues_ParseEntry_KeepsOnlyUsedProperties()
+        {
+            string json = @"{ ""Unknown"": [[1, 2], {""a"": [3]}], ""TcpHostName"": {""nested"": 1}, ""DisplayName"": ""PC"",
+                ""Tags"": [""A"", [""skipped""], {""b"": 1}, ""B""], ""TcpPort"": 3390, }";
+
+            var entry = ImportJumpDesktop.ParseEntry(json);
+
+            CollectionAssert.AreEquivalent(new[] { "DisplayName", "Tags", "TcpPort" }, entry.Properties().Select(p => p.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "A", "B" }, entry["Tags"].Select(t => (string)t).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow("[1, 2]")]
+        [DataRow("{ \"DisplayName\": \"PC\"")]
+        public void NotCompleteObject_ParseEntry_Throws(string json)
+        {
+            Assert.Throws<Newtonsoft.Json.JsonException>(() => ImportJumpDesktop.ParseEntry(json));
         }
 
         [TestMethod]
