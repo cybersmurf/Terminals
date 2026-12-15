@@ -1,0 +1,35 @@
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+  <!--
+    Package of the .NET 10 version (framework dependent, x64). It collects all files published by Build\PackNet10.ps1.
+    The upgrade code is the same as in the .NET Framework 4.8 package, so the packages replace each other.
+  -->
+  <Package Name="Terminals (.NET 10)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="Robert Chartier" UpgradeCode="DD0D31A2-2E86-4F3F-98CE-6AED37FF24CD" InstallerVersion="500">
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Terminals is already installed." />
+
+    <netfx:DotNetCompatibilityCheck Property="DOTNETDESKTOPRUNTIME" RuntimeType="desktop" Platform="x64" Version="10.0.0" RollForward="minor" />
+    <Launch Condition="Installed OR ACTION=&quot;ADMIN&quot; OR DOTNETDESKTOPRUNTIME=&quot;0&quot;"
+            Message="Terminals needs Microsoft .NET 10 Desktop Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run the setup again." />
+
+    <UIRef Id="WixUI_InstallDirCustom" />
+    <Media Id="1" Cabinet="TerminalsInstall.cab" EmbedCab="yes" />
+
+    <Feature Id="ProductFeature" Title="Terminals" Level="1">
+      <ComponentGroupRef Id="Net10Components" />
+      <ComponentRef Id="ApplicationShortcut" />
+    </Feature>
+
+    <CustomActionRef Id="FinalizeCustomAction" />
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Terminals" />
+    </StandardDirectory>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="Net10Components" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Terminals.TargetDir)**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

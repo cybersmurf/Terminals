@@ -80,7 +80,10 @@ jobs:
           dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release -nologo -verbosity:minimal
           if ($LASTEXITCODE -ne 0) { throw "The installer wasn't built." }
           Copy-Item Build\Output\Release\TerminalsSetup.msi "Build\Output\Terminals_v$($env:RELEASE_VERSION).msi"
-          $packages = "Build\Output\Terminals_v$($env:RELEASE_VERSION).zip", "Build\Output\Terminals_v$($env:RELEASE_VERSION)_net10.zip", "Build\Output\Terminals_v$($env:RELEASE_VERSION).msi"
+          dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release -nologo -verbosity:minimal -p:TerminalsFramework=net10.0-windows
+          if ($LASTEXITCODE -ne 0) { throw "The .NET 10 installer wasn't built." }
+          Copy-Item Build\Output\Release\TerminalsSetup_net10.msi "Build\Output\Terminals_v$($env:RELEASE_VERSION)_net10.msi"
+          $packages = "Build\Output\Terminals_v$($env:RELEASE_VERSION).zip", "Build\Output\Terminals_v$($env:RELEASE_VERSION)_net10.zip", "Build\Output\Terminals_v$($env:RELEASE_VERSION).msi", "Build\Output\Terminals_v$($env:RELEASE_VERSION)_net10.msi"
           $lines = foreach ($package in $packages) {
             if (-not (Test-Path $package)) { throw "Package $package wasn't created." }
             $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -111,6 +114,7 @@ jobs:
           $files = "Build/Output/Terminals_v$($env:RELEASE_VERSION).zip",
                    "Build/Output/Terminals_v$($env:RELEASE_VERSION)_net10.zip",
                    "Build/Output/Terminals_v$($env:RELEASE_VERSION).msi",
+                   "Build/Output/Terminals_v$($env:RELEASE_VERSION)_net10.msi",
                    "Build/Output/SHA256SUMS.txt"
           gh release view $env:RELEASE_TAG *> $null
           if ($LASTEXITCODE -eq 0) {

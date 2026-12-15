@@ -11,6 +11,13 @@ namespace Terminals
     /// </summary>
     internal static class UpgradeConfigFiles
     {
+        internal const string FRAMEWORK_CONFIG_FILE = "Terminals.exe.config";
+
+        /// <summary>
+        /// Application configuration of the .NET version, Terminals.exe is only its native host.
+        /// </summary>
+        internal const string NET_CONFIG_FILE = "Terminals.dll.config";
+
         internal static void CheckPortableInstallType(string targetDir, bool installToUserProfile)
         {
             if (!installToUserProfile)
@@ -22,13 +29,19 @@ namespace Terminals
 
         private static void UpdateConfigFile(string targetDir)
         {
-            string configFilePath = Path.Combine(targetDir, "Terminals.exe.config");
+            string configFilePath = ResolveConfigFilePath(targetDir);
             XDocument configFile = XDocument.Load(configFilePath);
             XElement portalbeElement = SelectPortableElement(configFile);
             if (portalbeElement != null)
                 portalbeElement.Value = false.ToString();
 
             configFile.Save(configFilePath);
+        }
+
+        internal static string ResolveConfigFilePath(string targetDir)
+        {
+            string netConfig = Path.Combine(targetDir, NET_CONFIG_FILE);
+            return File.Exists(netConfig) ? netConfig : Path.Combine(targetDir, FRAMEWORK_CONFIG_FILE);
         }
 
         private static XElement SelectPortableElement(XDocument config)

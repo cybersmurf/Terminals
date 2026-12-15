@@ -136,3 +136,14 @@ jobs:
           name: terminals-msi
           path: Build/Output/Release/TerminalsSetup.msi
           if-no-files-found: error
+
+      # Installer of the .NET 10 version, collects the output of PackNet10.ps1
+      - name: Build .NET 10 installer
+        run: dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release -nologo -verbosity:minimal -p:TerminalsFramework=net10.0-windows
+
+      - name: Upload .NET 10 installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: terminals-msi-net10
+          path: Build/Output/Release/TerminalsSetup_net10.msi
+          if-no-files-found: error

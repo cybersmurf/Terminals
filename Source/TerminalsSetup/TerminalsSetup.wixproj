@@ -4,17 +4,35 @@
     Build the solution first (Release), then:
       dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release
     The package is written to Build\Output\<Configuration>\TerminalsSetup.msi.
+    Installer of the .NET 10 build (x64, framework dependent) collects the output of Build\PackNet10.ps1:
+      dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release -p:TerminalsFramework=net10.0-windows
+    The package is written to Build\Output\<Configuration>\TerminalsSetup_net10.msi.
   -->
+  <PropertyGroup>
+    <TerminalsFramework Condition=" '$(TerminalsFramework)' == '' ">net4.8</TerminalsFramework>
+    <IsNet10Package>false</IsNet10Package>
+    <IsNet10Package Condition=" '$(TerminalsFramework)' == 'net10.0-windows' ">true</IsNet10Package>
+    <!-- Each package has its own list of sources, see the items below. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(IsNet10Package)' == 'true' ">
+    <Platform Condition=" '$(Platform)' == '' OR '$(Platform)' == 'Mixed Platforms' OR '$(Platform)' == 'AnyCPU' ">x64</Platform>
+    <TerminalsBinDir Condition=" '$(TerminalsBinDir)' == '' ">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\Build\Output\net10-publish\'))</TerminalsBinDir>
+  </PropertyGroup>
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
     <Platform Condition=" '$(Platform)' == '' OR '$(Platform)' == 'Mixed Platforms' OR '$(Platform)' == 'AnyCPU' ">x86</Platform>
     <InstallerPlatform>x86</InstallerPlatform>
+    <InstallerPlatform Condition=" '$(IsNet10Package)' == 'true' ">x64</InstallerPlatform>
     <OutputName>TerminalsSetup</OutputName>
+    <OutputName Condition=" '$(IsNet10Package)' == 'true' ">TerminalsSetup_net10</OutputName>
     <OutputPath>..\..\Build\Output\$(Configuration)\</OutputPath>
     <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <IntermediateOutputPath Condition=" '$(IsNet10Package)' == 'true' ">obj\$(Configuration)\net10\</IntermediateOutputPath>
     <SuppressPdbOutput>true</SuppressPdbOutput>
-    <!-- e_sqlite3.dll carries a version without a language; harmless for a major-upgrade-only package. -->
-    <SuppressIces>ICE60</SuppressIces>
+    <!-- ICE60: e_sqlite3.dll carries a version without a language; harmless for a major-upgrade-only package.
+         ICE61: same version upgrade is intended, the .NET Framework and .NET 10 packages replace each other. -->
+    <SuppressIces>ICE60;ICE61</SuppressIces>
     <!-- Output of the application build, which the package collects. -->
     <TerminalsBinDir Condition=" '$(TerminalsBinDir)' == '' ">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\Build\Output\$(Configuration)\net4.8\'))</TerminalsBinDir>
     <TerminalsPluginsDir>$(TerminalsBinDir)Plugins\</TerminalsPluginsDir>
@@ -41,13 +59,27 @@
     </DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Common.wxs" />
+    <Compile Include="InstallTypeDlg.wxs" />
+    <Compile Include="UI.wxs" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(IsNet10Package)' != 'true' ">
+    <Compile Include="Product.wxs" />
+    <Compile Include="Components.wxs" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(IsNet10Package)' == 'true' ">
+    <Compile Include="ProductNet10.wxs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" />
+    <PackageReference Include="WixToolset.Netfx.wixext" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CustomSetupAction\CustomSetupAction.csproj" />
   </ItemGroup>
   <Target Name="CheckTerminalsBuild" BeforeTargets="Build">
     <Error Condition=" '$(TerminalsVersion)' == '' " Text="The version wasn't found in Common.AssemblyInfo.cs." />
-    <Error Condition="!Exists('$(TerminalsBinDir)Terminals.exe')" Text="Build the solution ($(Configuration)) first: $(TerminalsBinDir)Terminals.exe is missing." />
+    <Error Condition="!Exists('$(TerminalsBinDir)Terminals.exe') AND '$(IsNet10Package)' != 'true'" Text="Build the solution ($(Configuration)) first: $(TerminalsBinDir)Terminals.exe is missing." />
+    <Error Condition="!Exists('$(TerminalsBinDir)Terminals.dll') AND '$(IsNet10Package)' == 'true'" Text="Publish the .NET 10 version first (Build\PackNet10.ps1): $(TerminalsBinDir)Terminals.dll is missing." />
   </Target>
 </Project>

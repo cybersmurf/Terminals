@@ -112,6 +112,18 @@ namespace Tests
         }
 
         [TestMethod]
+        public void UserProfileVersion_NetConfig_IsUpgraded()
+        {
+            string netConfigFile = Path.Combine(this.targetDir, UpgradeConfigFiles.NET_CONFIG_FILE);
+            File.Move(this.appConfigFile, netConfigFile);
+
+            UpgradeConfigFiles.CheckPortableInstallType(targetDir, true);
+
+            Assert.AreEqual(netConfigFile, UpgradeConfigFiles.ResolveConfigFilePath(this.targetDir));
+            Assert.IsTrue(File.ReadAllText(netConfigFile).Contains("<value>False</value>"), ".NET version config doesn't contain user profile flag");
+        }
+
+        [TestMethod]
         public void UserProfileVersionLog4NetTest()
         {
             UpgradeConfigFiles.CheckPortableInstallType(targetDir, true);
