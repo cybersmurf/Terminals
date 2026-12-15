@@ -1015,6 +1015,23 @@ namespace Terminals
             }
         }
 
+        /// <summary>
+        /// Identifier of the database dialect. Empty for configurations created before
+        /// more database providers were supported, which means MS SQL Server.
+        /// </summary>
+        [ConfigurationProperty("databaseProvider", DefaultValue = "")]
+        public string DatabaseProvider
+        {
+            get
+            {
+                return (string)this["databaseProvider"];
+            }
+            set
+            {
+                this["databaseProvider"] = value;
+            }
+        }
+
         [ConfigurationProperty("encryptedConnectionString", DefaultValue = "")]
         public string EncryptedConnectionString
         {

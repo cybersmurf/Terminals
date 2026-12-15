@@ -2,6 +2,7 @@
 using Terminals.Configuration;
 using Terminals.Connections;
 using Terminals.Data.DB;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data
 {
@@ -13,11 +14,20 @@ namespace Terminals.Data
 
         private readonly ConnectionManager connectionManager;
 
+        private readonly DbDialects dialects;
+
         public PersistenceFactory(Settings settings, ConnectionManager connectionManager, FavoriteIcons favoriteIcons)
+            : this(settings, connectionManager, favoriteIcons, new DbDialects())
+        {
+        }
+
+        internal PersistenceFactory(Settings settings, ConnectionManager connectionManager,
+            FavoriteIcons favoriteIcons, DbDialects dialects)
         {
             this.settings = settings;
             this.favoriteIcons = favoriteIcons;
             this.connectionManager = connectionManager;
+            this.dialects = dialects;
         }
 
         internal IPersistence CreatePersistence()
@@ -38,9 +48,21 @@ namespace Terminals.Data
         private IPersistence CreateNewInstance()
         {
             if (this.settings.PersistenceType == FilePersistence.TYPE_ID)
-                return new FilePersistence(new PersistenceSecurity(), this.favoriteIcons, this.connectionManager);
+                return this.CreateFilePersistence();
 
-            return new SqlPersistence(this.favoriteIcons, this.connectionManager);
+            IDbDialect dialect = this.dialects.Find(this.settings.DatabaseProvider);
+            if (dialect is SqlServerDialect)
+                return new SqlPersistence(this.favoriteIcons, this.connectionManager);
+
+            // e.g. configuration created by newer version, behave like the database isn't available
+            Logging.Error(string.Format("Database provider '{0}' isn't supported. Fall back to File persistence",
+                this.settings.DatabaseProvider));
+            return this.CreateFilePersistence();
+        }
+
+        private FilePersistence CreateFilePersistence()
+        {
+            return new FilePersistence(new PersistenceSecurity(), this.favoriteIcons, this.connectionManager);
         }
 
         internal IPersistence AuthenticateByMasterPassword(IPersistence persistence, IStartupUi startupUi)

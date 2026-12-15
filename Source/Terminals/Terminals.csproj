@@ -224,6 +224,11 @@
     <Compile Include="Data\Interfaces\IGroups.cs" />
     <Compile Include="Data\Interfaces\IPersistence.cs" />
     <Compile Include="Data\PersistenceFactory.cs" />
+    <Compile Include="Data\Sql\DbCommands.cs" />
+    <Compile Include="Data\Sql\DbDialectExtensions.cs" />
+    <Compile Include="Data\Sql\DbDialects.cs" />
+    <Compile Include="Data\Sql\IDbDialect.cs" />
+    <Compile Include="Data\Sql\SqlServerDialect.cs" />
     <Compile Include="Data\FilePersisted\Groups.cs" />
     <Compile Include="Data\FilePersisted\Favorites.cs" />
     <Compile Include="Data\DataFileWatcher.cs" />

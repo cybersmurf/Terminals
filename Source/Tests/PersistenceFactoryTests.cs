@@ -4,6 +4,7 @@ using Terminals;
 using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Data.DB;
+using Terminals.Data.Sql;
 using Tests.Connections;
 using Tests.FilePersisted;
 
@@ -34,6 +35,7 @@ namespace Tests
             FilePersistedTestLab.SetDefaultFileLocations();
             this.settings = Settings.Instance;
             this.settings.PersistenceType = FilePersistence.TYPE_ID;
+            this.settings.DatabaseProvider = string.Empty;
             this.passwordRequested = false;
             this.exitCalled = false;
             this.fallbackRequested = false;
@@ -87,6 +89,32 @@ namespace Tests
         {
             this.settings.PersistenceType = SqlPersistence.TYPE_ID;
             SqlPersisted.TestsLab.AssignDeploymentDirConnectionString(this.settings, databaseDirecotry);
+        }
+
+        [TestMethod]
+        public void NoDatabaseProvider_CreatePersistence_CreatesSqlPersistence()
+        {
+            this.settings.PersistenceType = SqlPersistence.TYPE_ID;
+            IPersistence persistence = this.factory.CreatePersistence();
+            Assert.IsInstanceOfType(persistence, typeof(SqlPersistence), "Configurations without provider have to use MS SQL Server.");
+        }
+
+        [TestMethod]
+        public void SqlServerProvider_CreatePersistence_CreatesSqlPersistence()
+        {
+            this.settings.PersistenceType = SqlPersistence.TYPE_ID;
+            this.settings.DatabaseProvider = SqlServerDialect.ID;
+            IPersistence persistence = this.factory.CreatePersistence();
+            Assert.IsInstanceOfType(persistence, typeof(SqlPersistence));
+        }
+
+        [TestMethod]
+        public void UnknownProvider_CreatePersistence_FallsBackToFilePersistence()
+        {
+            this.settings.PersistenceType = SqlPersistence.TYPE_ID;
+            this.settings.DatabaseProvider = "UnknownDatabase";
+            IPersistence persistence = this.factory.CreatePersistence();
+            Assert.IsInstanceOfType(persistence, typeof(FilePersistence), "Not supported provider has to behave like not available database.");
         }
 
         [TestMethod]

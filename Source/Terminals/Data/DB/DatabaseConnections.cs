@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Data.EntityClient;
-using System.Linq;
 using Terminals.Configuration;
 using Terminals.Security;
 
@@ -16,8 +14,6 @@ namespace Terminals.Data.DB
         /// Load all the EF metadata from current assembly
         /// </summary>
         private const string METADATA = @"res://Terminals/Data.DB.SQLPersistence.csdl|res://Terminals/Data.DB.SQLPersistence.ssdl|res://Terminals/Data.DB.SQLPersistence.msl";
-
-        internal const string DEFAULT_CONNECTION_STRING = @"Data Source=.\SQLEXPRESS;AttachDbFilename=|DataDirectory|\Data\Terminals.mdf;Integrated Security=True;User Instance=False";
 
         internal static Database CreateInstance()
         {
@@ -93,29 +89,6 @@ namespace Terminals.Data.DB
             using (Database database = CreateInstance(connectionString))
             {
                 return database.GetMasterPasswordHash();
-            }
-        }
-
-        internal static List<string> FindDatabasesOnServer(string connectionString)
-        {
-            try
-            {
-                return TryFindDatabases(connectionString);
-            }
-            catch
-            {
-                // don't log an exception, because some SqlExceptions contain connection string information
-                return new List<string>();
-            }
-        }
-
-        private static List<string> TryFindDatabases(string connectionString)
-        {
-            using (Database database = CreateInstance(connectionString))
-            {
-                const string COMMAND_TEXT = "SELECT name FROM sys.databases WHERE name NOT IN ('master', 'tempdb', 'model', 'msdb');";
-                return database.Database.SqlQuery<string>(COMMAND_TEXT)
-                    .ToList();
             }
         }
 

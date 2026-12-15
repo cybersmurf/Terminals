@@ -137,9 +137,10 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
   - skupina založená přes `UpdateFavorite` chyběla v mezipaměti, takže další změna skupin položku z ní neodebrala.
 
 ### Fáze 1 – Abstrakce databáze (2 týdny)
-- [ ] `IDbDialect`, `DbProviderRegistry`, nastavení `DatabaseProvider` se zpětnou kompatibilitou.
-- [ ] Přesunout kód svázaný se SQL Serverem (`DatabaseConnections`, `ServerInstancesSearcher`, části UI) do `SqlServerDialect`.
-- [ ] `PersistenceFactory` vybírá úložiště podle typu a provideru.
+- [x] `IDbDialect` a registr `DbDialects` v `Source/Terminals/Data/Sql`, nové nastavení `databaseProvider`. Prázdná hodnota znamená SQL Server, takže stávající konfigurace fungují beze změny.
+- [x] Hledání serverů a databází a výchozí připojovací řetězec přesunuty do `SqlServerDialect`. Seznam databází se načítá přes ADO.NET místo EF. Panel nastavení je používá a při uložení zapisuje provider. V `DatabaseConnections` zůstal jen kód pro EF, ten zmizí ve fázi 2.
+- [x] `PersistenceFactory` vybírá úložiště podle typu a provideru. Neznámý provider (např. z konfigurace novější verze) znamená návrat k souborovému úložišti a zápis do logu.
+- [x] Testy: registr dialektů, `SqlServerDialect` nad LocalDB, výběr úložiště (16 nových testů).
 
 ### Fáze 2 – Nová datová vrstva (4–6 týdnů)
 - [ ] `SchemaMigrator` + skripty v2 pro SQL Server (upgrade z 1.0.0 i čistá instalace).

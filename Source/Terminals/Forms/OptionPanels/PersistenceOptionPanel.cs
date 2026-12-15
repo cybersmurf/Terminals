@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Data.DB;
+using Terminals.Data.Sql;
 using System.Collections.Generic;
 using Terminals.Forms.Controls;
 
@@ -21,6 +22,11 @@ namespace Terminals.Forms
         private SqlConnectionStringBuilder connectionStringBuilder;
 
         private readonly Settings settings = Settings.Instance;
+
+        /// <summary>
+        /// The panel edits only MS SQL Server connection properties.
+        /// </summary>
+        private readonly IDbDialect dialect = new DbDialects().Find(SqlServerDialect.ID);
 
         private string ConnectionString
         {
@@ -75,7 +81,7 @@ namespace Terminals.Forms
         private void FillSqlUserControls()
         {
             if (String.IsNullOrEmpty(settings.ConnectionString))
-                this.ConnectionString = DatabaseConnections.DEFAULT_CONNECTION_STRING;
+                this.ConnectionString = this.dialect.DefaultConnectionString;
             else
                 this.ConnectionString = settings.ConnectionString;
 
@@ -88,6 +94,7 @@ namespace Terminals.Forms
             if (this.rbtnSqlPersistence.Checked)
             {
                 settings.PersistenceType = SqlPersistence.TYPE_ID;
+                settings.DatabaseProvider = this.dialect.Id;
                 settings.ConnectionString = this.ConnectionString;
                 if (this.txtDbPassword.Text != CredentialsPanel.HIDDEN_PASSWORD)
                     settings.DatabaseMasterPassword = this.txtDbPassword.Text;
@@ -95,6 +102,7 @@ namespace Terminals.Forms
             else
             {
                 settings.PersistenceType = FilePersistence.TYPE_ID;
+                settings.DatabaseProvider = string.Empty;
                 settings.ConnectionString = string.Empty;
                 settings.DatabaseMasterPassword = string.Empty;
             }
@@ -176,8 +184,7 @@ namespace Terminals.Forms
         private void SearchServersButtonClick(object sender, EventArgs e)
         {
             this.queryLabel.Visible = true;
-            var searcher = new ServerInstancesSearcher();
-            var t = searcher.FindSqlServerInstancesAsync();
+            var t = this.dialect.FindServersAsync();
 
             t.ContinueWith((antecedent) =>
                 {
@@ -199,7 +206,7 @@ namespace Terminals.Forms
         {
             tableQueryLabel.Visible = true;
             string connectionString = FillNewGeneralConnectionString();
-            var t = Task<List<string>>.Factory.StartNew((cs) => DatabaseConnections.FindDatabasesOnServer(cs.ToString()), connectionString);
+            var t = Task<List<string>>.Factory.StartNew((cs) => this.dialect.TryFindDatabases(cs.ToString()), connectionString);
             t.ContinueWith(this.FinishDatabasesReload, TaskScheduler.FromCurrentSynchronizationContext());
         }
 

@@ -957,6 +957,24 @@ namespace Terminals.Configuration
         }
 
         /// <summary>
+        /// Gets or sets identifier of the database dialect used by SQL database persistence.
+        /// Empty value means the default dialect (MS SQL Server).
+        /// </summary>
+        internal string DatabaseProvider
+        {
+            get
+            {
+                return GetSection().DatabaseProvider;
+            }
+
+            set
+            {
+                GetSection().DatabaseProvider = value ?? string.Empty;
+                SaveImmediatelyIfRequested();
+            }
+        }
+
+        /// <summary>
         /// Gets or sets the value identifying the persistence.
         /// 0 by default - file persisted data, 1 - SQL database
         /// </summary>
