@@ -85,6 +85,7 @@ User name, domain and password of a private connection or credential are encrypt
 * A connection in more folders gets the highest permission of them. The author of a connection, which isn't in any folder yet, can still change it.
 * Shared credentials are visible to everybody, because connections in any folder may use them; changing them needs Edit on the whole database.
 * Terminals doesn't let you remove your own Manage permission, so the database can't lose its last administrator by mistake.
+* To add an account, type `DOMAIN\user`, `DOMAIN\group` or a security identifier and click "Add". Any other text searches users and groups in Active Directory of your domain (by account name, display name, first or last name); if more of them match, select them in the list.
 * Changes of permissions apply to other users at the next refresh (within 30 seconds).
 
 **Limits.** All clients connect to the database with the same login from the connection string, so the permissions are enforced by Terminals, not by the database. Anybody who knows the database login can read and change the rows directly with other tools; only the values of private items stay confidential. Older Terminals versions ignore owners and permissions, so don't let them use a database with permissions. Copying data to another store copies only the items visible to you.

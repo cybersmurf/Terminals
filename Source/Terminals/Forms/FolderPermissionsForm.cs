@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using Terminals.Data;
 using Terminals.Data.DB;
 using Terminals.Data.DB.Access;
+using Terminals.Network;
 
 namespace Terminals.Forms
 {
@@ -265,7 +266,7 @@ namespace Terminals.Forms
             var hint = new Label
             {
                 AutoSize = true,
-                Text = "Enter DOMAIN\\user, DOMAIN\\group or a security identifier. Members of the group get its permission.\r\n" +
+                Text = "Enter DOMAIN\\user, DOMAIN\\group, a security identifier or a part of the name to search Active Directory.\r\nMembers of the group get its permission.\r\n" +
                        "Read: connect. Edit: change connections. Manage: also folders and permissions."
             };
             layout.Controls.Add(hint, 0, 4);
@@ -362,18 +363,114 @@ namespace Terminals.Forms
             entry.Permission = index + 1;
         }
 
+        /// <summary>
+        /// Searches users and groups in Active Directory, replaceable in tests.
+        /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal Func<string, List<DirectoryAccount>> DirectorySearch { get; set; } = ActiveDirectoryAccounts.Search;
+
+        /// <summary>
+        /// Lets the user choose from more found accounts, replaceable in tests.
+        /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal Func<List<DirectoryAccount>, List<DirectoryAccount>> SelectAccounts { get; set; }
+
         private void AddButton_Click(object sender, EventArgs e)
         {
-            GroupPermission resolved = ResolveAccount(this.accountTextBox.Text);
-            if (resolved == null)
+            Cursor previous = this.Cursor;
+            this.Cursor = Cursors.WaitCursor;
+            string error;
+            try
             {
-                MessageBox.Show(this, "The account wasn't found.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                error = this.AddAccount(this.accountTextBox.Text);
+            }
+            finally
+            {
+                this.Cursor = previous;
             }
 
-            resolved.Permission = (int)PermissionLevel.Read;
-            this.AddEntry(resolved);
+            if (error != null)
+                MessageBox.Show(this, error, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        /// <summary>
+        /// Adds account entered exactly (DOMAIN\name or SID), otherwise found in Active Directory.
+        /// Returns message for the user, if no account was added, otherwise null.
+        /// </summary>
+        internal string AddAccount(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return "Enter the account or a part of its name.";
+
+            GroupPermission resolved = ResolveAccount(text);
+            if (resolved != null)
+            {
+                this.AddReadEntry(resolved);
+                return null;
+            }
+
+            List<DirectoryAccount> found;
+            try
+            {
+                found = this.DirectorySearch(text);
+            }
+            catch (InvalidOperationException exception)
+            {
+                return "The account wasn't found. " + exception.Message;
+            }
+
+            if (found.Count > 1)
+                found = (this.SelectAccounts ?? this.ShowAccountsSelection)(found);
+            else if (found.Count == 0)
+                return string.Format("No user or group matching '{0}' was found.", text.Trim());
+
+            foreach (DirectoryAccount account in found)
+            {
+                this.AddReadEntry(new GroupPermission { PrincipalSid = account.Sid, PrincipalName = account.Name });
+            }
+
+            return null;
+        }
+
+        private void AddReadEntry(GroupPermission entry)
+        {
+            entry.Permission = (int)PermissionLevel.Read;
+            this.AddEntry(entry);
             this.accountTextBox.Clear();
+        }
+
+        private List<DirectoryAccount> ShowAccountsSelection(List<DirectoryAccount> accounts)
+        {
+            using (var form = new Form())
+            using (var list = new ListBox())
+            {
+                form.Text = "Select users or groups";
+                form.Font = this.Font;
+                form.AutoScaleMode = AutoScaleMode.Font;
+                form.StartPosition = FormStartPosition.CenterParent;
+                form.ShowInTaskbar = false;
+                form.MinimizeBox = false;
+                form.MaximizeBox = false;
+                form.ClientSize = new Size(420, 300);
+                list.Dock = DockStyle.Fill;
+                list.SelectionMode = SelectionMode.MultiExtended;
+                list.Items.AddRange(accounts.Cast<object>().ToArray());
+                var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, AutoSize = true };
+                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK };
+                buttons.Controls.Add(cancel);
+                buttons.Controls.Add(ok);
+                list.DoubleClick += (sender, args) => form.DialogResult = DialogResult.OK;
+                form.Controls.Add(list);
+                form.Controls.Add(buttons);
+                form.AcceptButton = ok;
+                form.CancelButton = cancel;
+
+                if (form.ShowDialog(this) != DialogResult.OK)
+                    return new List<DirectoryAccount>();
+
+                return list.SelectedItems.Cast<DirectoryAccount>().ToList();
+            }
         }
 
         private void RemoveButton_Click(object sender, EventArgs e)
