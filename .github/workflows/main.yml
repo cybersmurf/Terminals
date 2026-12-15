@@ -125,3 +125,14 @@ jobs:
           name: terminals-net10
           path: Build/Output/Terminals_v*_net10.zip
           if-no-files-found: error
+
+      # WiX 5 installer of the .NET Framework 4.8 version
+      - name: Build installer
+        run: dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release -nologo -verbosity:minimal
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: terminals-msi
+          path: Build/Output/Release/TerminalsSetup.msi
+          if-no-files-found: error

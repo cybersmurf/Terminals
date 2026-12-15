@@ -1,222 +1,221 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Fragment>
     <ComponentGroup Id="MainComponents" Directory="INSTALLFOLDER">
       <Component Id="TerminalsExe" Guid="31F8007A-749F-4A74-AB3B-1F80813CEA32">
-        <File Source="$(var.Terminals.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetPath_" Source="$(var.Terminals.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="TerminalsExternal" Guid="79CE7381-21AF-4D69-8B2D-1773943ACFE7">
-        <File Source="$(var.Terminals.External.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.External.TargetPath_" Source="$(var.Terminals.External.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="TerminalsCommon" Guid="E00CC8C9-011E-4627-9ECC-4A842F2511DC">
-        <File Source="$(var.Terminals.Common.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Common.TargetPath_" Source="$(var.Terminals.Common.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="HexEditorDll" Guid="A280B61A-9FA2-469C-9DC0-1D356FA35603">
-        <File Source="$(var.HexEditor.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.HexEditor.TargetPath_" Source="$(var.HexEditor.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MetroDll" Guid="8737AA17-03D4-4E4E-81F9-734029698ECF">
-        <File Source="$(var.Metro.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Metro.TargetPath_" Source="$(var.Metro.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SharpPcapDll" Guid="29188BD1-307E-4CD0-9750-BF294FD0E902">
-        <File Source="$(var.Terminals.TargetDir)SharpPcap.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_SharpPcap.dll" Source="$(var.Terminals.TargetDir)SharpPcap.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PacketDotNetDll" Guid="AF64D172-BEF1-4419-9A8A-5499BA58EC4C">
-        <File Source="$(var.Terminals.TargetDir)PacketDotNet.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_PacketDotNet.dll" Source="$(var.Terminals.TargetDir)PacketDotNet.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemTextEncodingCodePagesDll" Guid="0602C511-F2B5-4E95-B929-9B0CC6EE4F14">
-        <File Source="$(var.Terminals.TargetDir)System.Text.Encoding.CodePages.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_System.Text.Encoding.CodePages.dll" Source="$(var.Terminals.TargetDir)System.Text.Encoding.CodePages.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="TabControlDll" Guid="97B4B57A-C0D8-49D2-B75F-9B2B8F253A65">
-        <File Source="$(var.TabControl.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.TabControl.TargetPath_" Source="$(var.TabControl.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="ZedGraphDll" Guid="AA750DC1-73E6-4EEE-9BA4-E4CE495FA721">
-        <File Source="$(var.Terminals.TargetDir)ZedGraph.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_ZedGraph.dll" Source="$(var.Terminals.TargetDir)ZedGraph.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="Dapperdll" Guid="AFA6FA18-9692-4D1C-A011-53E189BDD388">
-        <File Source="$(var.Terminals.TargetDir)\Dapper.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Dapper.dll" Source="$(var.Terminals.TargetDir)\Dapper.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="BclAsyncInterfacesdll" Guid="08409636-5196-4A03-A84F-D518DD003764">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Bcl.AsyncInterfaces.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MicrosoftBclHashCodedll" Guid="526447FB-37AE-4639-9A19-59B6B0639302">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.HashCode.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Bcl.HashCode.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.HashCode.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MicrosoftBclMemorydll" Guid="B6DA3AE0-DB7D-41F9-96DE-11B370FE39AE">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.Memory.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Bcl.Memory.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.Memory.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MicrosoftExtensionsDependencyInjectionAbstractionsdll" Guid="1AE034A8-0FC4-4B67-BE43-93F5E8C77E28">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.DependencyInjection.Abstractions.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Extensions.DependencyInjection.Abstractions.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.DependencyInjection.Abstractions.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MicrosoftExtensionsLoggingAbstractionsdll" Guid="65163C2F-37BF-4FCC-AE78-6C898C6F738F">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.Logging.Abstractions.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Extensions.Logging.Abstractions.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.Logging.Abstractions.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MySqlConnectordll" Guid="AD0333C2-BDF4-4B59-8BA1-9C8583979C59">
-        <File Source="$(var.Terminals.TargetDir)\MySqlConnector.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="MySqlConnector.dll" Source="$(var.Terminals.TargetDir)\MySqlConnector.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="Npgsqldll" Guid="E09F6F7C-2070-4969-94A6-D8BE21075FDA">
-        <File Source="$(var.Terminals.TargetDir)\Npgsql.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Npgsql.dll" Source="$(var.Terminals.TargetDir)\Npgsql.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemCollectionsImmutabledll" Guid="6F11345D-C9AC-45AF-AD44-C1C740BD37C8">
-        <File Source="$(var.Terminals.TargetDir)\System.Collections.Immutable.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Collections.Immutable.dll" Source="$(var.Terminals.TargetDir)\System.Collections.Immutable.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemDiagnosticsDiagnosticSourcedll" Guid="FDDC1E99-3DAC-4DA2-8E1D-1E00ABFF7AAD">
-        <File Source="$(var.Terminals.TargetDir)\System.Diagnostics.DiagnosticSource.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Diagnostics.DiagnosticSource.dll" Source="$(var.Terminals.TargetDir)\System.Diagnostics.DiagnosticSource.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemTextEncodingsWebdll" Guid="7C335C9F-31BA-4EB6-8A49-DC5CEEC4737F">
-        <File Source="$(var.Terminals.TargetDir)\System.Text.Encodings.Web.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Text.Encodings.Web.dll" Source="$(var.Terminals.TargetDir)\System.Text.Encodings.Web.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemTextJsondll" Guid="2DCD0D35-67C4-4F7C-B10B-3200D6E8E2C9">
-        <File Source="$(var.Terminals.TargetDir)\System.Text.Json.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Text.Json.dll" Source="$(var.Terminals.TargetDir)\System.Text.Json.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemThreadingChannelsdll" Guid="88C4DD55-0715-4B27-A1EF-A62A48BF0B96">
-        <File Source="$(var.Terminals.TargetDir)\System.Threading.Channels.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Threading.Channels.dll" Source="$(var.Terminals.TargetDir)\System.Threading.Channels.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MicrosoftDataSqlitedll" Guid="49D37105-560E-4A47-AA38-DB15D2EE1AA7">
-        <File Source="$(var.Terminals.TargetDir)\Microsoft.Data.Sqlite.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Data.Sqlite.dll" Source="$(var.Terminals.TargetDir)\Microsoft.Data.Sqlite.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SQLitePCLRawbatteriesdll" Guid="4CB4FEF8-7FDC-401E-98FD-45D3BE6CB058">
-        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.batteries_v2.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="SQLitePCLRaw.batteries_v2.dll" Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.batteries_v2.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SQLitePCLRawcoredll" Guid="6EB31320-C720-4F08-BA43-D92ADC463FAE">
-        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.core.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="SQLitePCLRaw.core.dll" Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.core.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SQLitePCLRawproviderdll" Guid="5C86D0C3-ACB0-4A63-9FE6-07D93426B7E5">
-        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.provider.dynamic_cdecl.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="SQLitePCLRaw.provider.dynamic_cdecl.dll" Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.provider.dynamic_cdecl.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemBuffersdll" Guid="4C1C8A73-5225-40D0-93D7-7C63A5DEC608">
-        <File Source="$(var.Terminals.TargetDir)\System.Buffers.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Buffers.dll" Source="$(var.Terminals.TargetDir)\System.Buffers.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemMemorydll" Guid="BAC3979B-293D-4875-9254-064ADDC0916C">
-        <File Source="$(var.Terminals.TargetDir)\System.Memory.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Memory.dll" Source="$(var.Terminals.TargetDir)\System.Memory.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemNumericsVectorsdll" Guid="FD35BC05-2DE8-4B15-9D68-69BC7531A3D8">
-        <File Source="$(var.Terminals.TargetDir)\System.Numerics.Vectors.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Numerics.Vectors.dll" Source="$(var.Terminals.TargetDir)\System.Numerics.Vectors.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SystemRuntimeCompilerServicesUnsafedll" Guid="83A1E2D6-6DF3-4CA3-BEBB-66A2F2ED08FF">
-        <File Source="$(var.Terminals.TargetDir)\System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Runtime.CompilerServices.Unsafe.dll" Source="$(var.Terminals.TargetDir)\System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="SharpZipLibdll" Guid="97DB6873-E7A3-4010-8EEB-F82D37472275">
-        <File Source="$(var.Terminals.TargetDir)\ICSharpCode.SharpZipLib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="ICSharpCode.SharpZipLib.dll" Source="$(var.Terminals.TargetDir)\ICSharpCode.SharpZipLib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="log4netdll" Guid="B2F1F15C-34C3-453E-9521-A8F3949D99C2">
-        <File Source="$(var.Terminals.TargetDir)\log4net.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="log4net.dll" Source="$(var.Terminals.TargetDir)\log4net.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="log4netxml" Guid="4BDE5756-0063-42E7-8971-C46573017B2C">
-        <File Source="$(var.Terminals.TargetDir)log4net.xml" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_log4net.xml" Source="$(var.Terminals.TargetDir)log4net.xml" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="FluentValidation" Guid="7AB26D60-C019-42F5-ADCA-F425A64D617A">
-        <File Source="$(var.Terminals.TargetDir)\FluentValidation.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="FluentValidation.dll" Source="$(var.Terminals.TargetDir)\FluentValidation.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="FluentValidationXml" Guid="42B671CD-1F35-441B-A23F-9CA352284FAA">
-        <File Source="$(var.Terminals.TargetDir)FluentValidation.XML" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_FluentValidation.XML" Source="$(var.Terminals.TargetDir)FluentValidation.XML" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="Terminalslog4netConfig" Guid="EA925B16-4657-44BC-8ED8-895D2098CFA9">
-        <File Source="..\Terminals\Terminals.log4net.config" KeyPath="yes"/>
+        <File Id="Terminals.log4net.config" Source="..\Terminals\Terminals.log4net.config" KeyPath="yes" />
       </Component>
       <!--Cant pickup from project dir, because the name is changed in target dir-->
       <Component Id="TerminalsExeConfig" Guid="417C609C-A07B-4CCB-8E2E-BADA86CA8341">
-        <File Source="$(var.Terminals.TargetDir)Terminals.exe.config" KeyPath="yes"/>
+        <File Id="___var.Terminals.TargetDir_Terminals.exe.config" Source="$(var.Terminals.TargetDir)Terminals.exe.config" KeyPath="yes" />
       </Component>
       <Component Id="ToolStripSettingsConfig" Guid="B36A15AF-40C3-49ED-9CAB-15529527468B">
-        <File Source="..\Terminals\ToolStrip.settings.config" KeyPath="yes"/>
+        <File Id="ToolStrip.settings.config" Source="..\Terminals\ToolStrip.settings.config" KeyPath="yes" />
       </Component>
       <Component Id="MainIcon" Guid="77AAEF17-7034-441B-B853-879DA390251C">
-        <File Source="..\Terminals\terminalsicon.ico" KeyPath="yes"/>
+        <File Id="terminalsicon.ico" Source="..\Terminals\terminalsicon.ico" KeyPath="yes" />
       </Component>
       <Component Id="NewtonsoftJsondll" Guid="CFB96E07-01CB-42DE-949F-8CA36DA08E2C">
-        <File Source="$(var.Terminals.TargetDir)\Newtonsoft.Json.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Newtonsoft.Json.dll" Source="$(var.Terminals.TargetDir)\Newtonsoft.Json.dll" KeyPath="yes" Checksum="yes" />
       </Component> 
       <Component Id="NewtonsoftJsonxml" Guid="2D006559-AE17-439A-A379-7876483CEB25">
-        <File Source="$(var.Terminals.TargetDir)\Newtonsoft.Json.xml" KeyPath="yes" Checksum="yes"/>
+        <File Id="Newtonsoft.Json.xml" Source="$(var.Terminals.TargetDir)\Newtonsoft.Json.xml" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="Threading.Extensions" Guid="A95FC395-272E-4C67-A783-9EB980FFE31C">
-        <File Source="$(var.Terminals.TargetDir)\System.Threading.Tasks.Extensions.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="System.Threading.Tasks.Extensions.dll" Source="$(var.Terminals.TargetDir)\System.Threading.Tasks.Extensions.dll" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="SqliteNativeComponents">
       <Component Id="esqlite3x64dll" Guid="C274830F-A338-4BA6-B4A4-1040E631EFD6" Directory="SQLITEX64FOLDER">
-        <File Id="esqlite3x64" Source="$(var.Terminals.TargetDir)\runtimes\win-x64\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="esqlite3x64" Source="$(var.Terminals.TargetDir)\runtimes\win-x64\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="esqlite3x86dll" Guid="779EF3E4-B7DB-43DE-B990-60279B12D553" Directory="SQLITEX86FOLDER">
-        <File Id="esqlite3x86" Source="$(var.Terminals.TargetDir)\runtimes\win-x86\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="esqlite3x86" Source="$(var.Terminals.TargetDir)\runtimes\win-x86\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="IcaComponents" Directory="ICAFOLDER">
       <Component Id="AxWFICALibDll" Guid="E3A4BF7F-538C-40F3-A5D0-736E2478E9AE">
-        <File Source="..\..\Resources\Libraries\Citrix\AxWFICALib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="AxWFICALib.dll" Source="..\..\Resources\Libraries\Citrix\AxWFICALib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WFICALibDll" Guid="3329874C-3276-4FCF-953D-67FB490F0BAF">
-        <File Source="..\..\Resources\Libraries\Citrix\WFICALib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="WFICALib.dll" Source="..\..\Resources\Libraries\Citrix\WFICALib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PluginIca" Guid="04AEC5C0-91DB-4FF4-9FBB-215ADE7AAFC6">
-        <File Source="$(var.Terminals.Plugins.Ica.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Ica.TargetPath_" Source="$(var.Terminals.Plugins.Ica.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="RdpComponents" Directory="RDPFOLDER">
       <Component Id="AxMSTSCLibDll" Guid="6449EDAA-0362-45BC-859D-6EFFAC7FC328">
-        <File Source="$(var.Terminals.TargetDir)AxInterop.MSTSCLib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_AxInterop.MSTSCLib.dll" Source="$(var.Terminals.TargetDir)AxInterop.MSTSCLib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="MSTSCLibDll" Guid="E3D11298-2D80-4650-8139-3350BB646B2C">
-        <File Source="$(var.Terminals.TargetDir)MSTSCLib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.TargetDir_MSTSCLib.dll" Source="$(var.Terminals.TargetDir)MSTSCLib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PluginRdp" Guid="E33BF837-A732-41A7-81C4-8F90282DCBC1">
-        <File Source="$(var.Terminals.Plugins.Rdp.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Rdp.TargetPath_" Source="$(var.Terminals.Plugins.Rdp.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="VmrcComponents" Directory="VMRCFOLDER">
       <Component Id="VMRCLibDll" Guid="F9944517-DA84-4846-BF81-606494EA96FA">
-        <File Source="..\..\Resources\Libraries\VMRC\AxInterop.VMRCClientControlLib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="AxInterop.VMRCClientControlLib.dll" Source="..\..\Resources\Libraries\VMRC\AxInterop.VMRCClientControlLib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="VMRCInterOpDll" Guid="5631D23A-0599-40FA-8937-39BC422A9377">
-        <File Source="..\..\Resources\Libraries\VMRC\Interop.VMRCClientControlLib.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Interop.VMRCClientControlLib.dll" Source="..\..\Resources\Libraries\VMRC\Interop.VMRCClientControlLib.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PluginVmrc" Guid="5486A465-AB4D-42D6-B1ED-B6C56F281429">
-        <File Source="$(var.Terminals.Plugins.Vmrc.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Vmrc.TargetPath_" Source="$(var.Terminals.Plugins.Vmrc.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="VncComponents" Directory="VNCFOLDER">
       <Component Id="VncSharpDll" Guid="C15DFED3-F776-43BE-90BE-483DE2D2E86E">
-        <File Source="$(var.VncSharp.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.VncSharp.TargetPath_" Source="$(var.VncSharp.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PluginVnc" Guid="81889492-DDE0-4E9A-9F9F-08352410992D">
-        <File Source="$(var.Terminals.Plugins.Vnc.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Vnc.TargetPath_" Source="$(var.Terminals.Plugins.Vnc.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="zlibNetDll" Guid="3D6ADB9B-B6B1-4D4D-964D-6EE4B261720A">
-        <File Source="$(var.zlib.net.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.zlib.net.TargetPath_" Source="$(var.zlib.net.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="WebComponents" Directory="WEBFOLDER">
       <Component Id="PluginWeb" Guid="5AB65AB2-1CD3-4A65-8021-BF758CC7725A">
-        <File Source="$(var.Terminals.Plugins.Web.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Web.TargetPath_" Source="$(var.Terminals.Plugins.Web.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WebView2CoreDll" Guid="6E4C63B8-8620-4A71-8746-C158D7750160">
-        <File Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.Core.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Web.WebView2.Core.dll" Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.Core.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WebView2WinFormsDll" Guid="CD2BE7B5-E19D-4183-87E5-A20D227ECFC4">
-        <File Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.WinForms.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="Microsoft.Web.WebView2.WinForms.dll" Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.WinForms.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WebView2LoaderArm64" Guid="A911941D-4163-4DE3-AF3A-B37665A937BA" Directory="WEBARM64FOLDER">
-        <File Id="WebView2LoaderArm64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-arm64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="WebView2LoaderArm64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-arm64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WebView2LoaderX64" Guid="D01778A1-F89B-4B41-81BB-B9FAC277B59E" Directory="WEBX64FOLDER">
-        <File Id="WebView2LoaderX64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="WebView2LoaderX64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="WebView2LoaderX86" Guid="504849FE-042D-4C3C-81E0-BD5D11FE0F40" Directory="WEBX86FOLDER">
-        <File Id="WebView2LoaderX86Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x86\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+        <File Id="WebView2LoaderX86Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x86\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="PuttyComponents">
       <Component Id="puttyexe" Guid="3944DCB6-AF12-47DC-B929-90BAFAF87518" Directory="PUTTYRESOURCESFOLDER">
-        <File Source="..\..\Resources\Libraries\Putty\putty.exe" KeyPath="yes" Checksum="yes"/>
+        <File Id="putty.exe" Source="..\..\Resources\Libraries\Putty\putty.exe" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="puttygenexe" Guid="1902333C-37A1-454E-A01D-3785C7F6DFBA" Directory="PUTTYRESOURCESFOLDER">
-        <File Source="..\..\Resources\Libraries\Putty\puttygen.exe" KeyPath="yes" Checksum="yes"/>
+        <File Id="puttygen.exe" Source="..\..\Resources\Libraries\Putty\puttygen.exe" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="pageantexe" Guid="0C4ACBB2-9BAD-4752-9DBE-9345F89843BE" Directory="PUTTYRESOURCESFOLDER">
-        <File Source="..\..\Resources\Libraries\Putty\pageant.exe" KeyPath="yes" Checksum="yes"/>
+        <File Id="pageant.exe" Source="..\..\Resources\Libraries\Putty\pageant.exe" KeyPath="yes" Checksum="yes" />
       </Component>
       <Component Id="PluginTerminal" Guid="EBACB294-80C3-4EA5-804E-62AB738BFAA9" Directory="PUTTYFOLDER">
-        <File Source="$(var.Terminals.Plugins.Putty.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Id="___var.Terminals.Plugins.Putty.TargetPath_" Source="$(var.Terminals.Plugins.Putty.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>

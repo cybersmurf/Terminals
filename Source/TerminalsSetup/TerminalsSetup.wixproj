@@ -1,170 +1,55 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
-    <ProductVersion>3.7</ProductVersion>
-    <ProjectGuid>{d775e5fd-ddd7-46aa-8bef-cc18ba0bb702}</ProjectGuid>
-    <SchemaVersion>2.0</SchemaVersion>
-    <OutputName>TerminalsSetup</OutputName>
-    <OutputType>Package</OutputType>
-    <WixTargetsPath Condition=" '$(WixTargetsPath)' == '' AND '$(MSBuildExtensionsPath32)' != '' ">$(MSBuildExtensionsPath32)\Microsoft\WiX\v3.x\Wix.targets</WixTargetsPath>
-    <WixTargetsPath Condition=" '$(WixTargetsPath)' == '' ">$(MSBuildExtensionsPath)\Microsoft\WiX\v3.x\Wix.targets</WixTargetsPath>
-    <SccProjectName>SAK</SccProjectName>
-    <SccProvider>SAK</SccProvider>
-    <SccAuxPath>SAK</SccAuxPath>
-    <SccLocalPath>SAK</SccLocalPath>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
-    <OutputPath>..\..\Build\Output\$(Configuration)\</OutputPath>
-    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
-    <DefineConstants>Debug</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
-    <OutputPath>..\..\Build\Output\$(Configuration)\</OutputPath>
-    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
-  </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="Components.wxs" />
-    <Compile Include="InstallTypeDlg.wxs" />
-    <Compile Include="Product.wxs" />
-    <Compile Include="UI.wxs" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\CustomSetupAction\CustomSetupAction.csproj">
-      <Name>CustomSetupAction</Name>
-      <Project>{a74a4fe1-d67a-4c9d-847a-5e3708b61ba8}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\HexEditor\HexEditor.csproj">
-      <Name>HexEditor</Name>
-      <Project>{405e4f74-ce98-4bdc-8b78-f3293f4f7bbf}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Metro\Metro.csproj">
-      <Name>Metro</Name>
-      <Project>{4f3a4024-5a19-4f08-823a-b75d6afe5cd8}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\TabControl\TabControl.csproj">
-      <Name>TabControl</Name>
-      <Project>{3d54db4b-dc8a-44aa-8ee0-4edf58ce1331}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Common\Terminals.Common.csproj">
-      <Name>Terminals.Common</Name>
-      <Project>{1f720fd0-21a5-4bed-90f6-02cdabb8854d}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.External\Terminals.External.csproj">
-      <Name>Terminals.External</Name>
-      <Project>{fcd4beca-9923-4bb0-bf57-8e8bcd0f784c}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Ica\Terminals.Plugins.Ica.csproj">
-      <Name>Terminals.Plugins.Ica</Name>
-      <Project>{bb4a4cc7-c449-4f81-8395-7806cc1bdfa8}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Putty\Terminals.Plugins.Putty.csproj">
-      <Name>Terminals.Plugins.Putty</Name>
-      <Project>{449dc14a-7c3f-4be5-ba39-4afd1c5404e6}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Rdp\Terminals.Plugins.Rdp.csproj">
-      <Name>Terminals.Plugins.Rdp</Name>
-      <Project>{f0c60ed2-9a47-4364-af57-505bc3e953d5}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Vmrc\Terminals.Plugins.Vmrc.csproj">
-      <Name>Terminals.Plugins.Vmrc</Name>
-      <Project>{c841ccf6-4793-41b7-835e-f749e2525963}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Vnc\Terminals.Plugins.Vnc.csproj">
-      <Name>Terminals.Plugins.Vnc</Name>
-      <Project>{123562c5-8d66-4e30-9676-d47b4c03ee7f}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals.Plugins.Web\Terminals.Plugins.Web.csproj">
-      <Name>Terminals.Plugins.Web</Name>
-      <Project>{278face8-1579-4c13-ae59-1b24a7091cfc}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\Terminals\Terminals.csproj">
-      <Name>Terminals</Name>
-      <Project>{9ecb9fef-89d1-4144-bad4-5f3218545b2b}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\VncSharp\VncSharp.csproj">
-      <Name>VncSharp</Name>
-      <Project>{e0695f0f-0faf-44bc-ae55-a1fcbfe70271}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\zlib.net\zlib.net.csproj">
-      <Name>zlib.net</Name>
-      <Project>{0c89b7a2-a218-49e4-b545-5b044a45f977}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-  </ItemGroup>
-  <ItemGroup>
-    <WixExtension Include="WixUIExtension">
-      <HintPath>$(WixExtDir)\WixUIExtension.dll</HintPath>
-      <Name>WixUIExtension</Name>
-    </WixExtension>
-  </ItemGroup>
-  <Import Project="$(WixTargetsPath)" />
+<Project Sdk="WixToolset.Sdk/5.0.2">
   <!--
-	To modify your build process, add your task inside one of the targets below and uncomment it.
-	Other similar extension points exist, see Wix.targets.
-	<Target Name="BeforeBuild">
-	</Target>
-	<Target Name="AfterBuild">
-	</Target>
-	-->
+    WiX 5 installer of the .NET Framework 4.8 build.
+    Build the solution first (Release), then:
+      dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release
+    The package is written to Build\Output\<Configuration>\TerminalsSetup.msi.
+  -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' OR '$(Platform)' == 'Mixed Platforms' OR '$(Platform)' == 'AnyCPU' ">x86</Platform>
+    <InstallerPlatform>x86</InstallerPlatform>
+    <OutputName>TerminalsSetup</OutputName>
+    <OutputPath>..\..\Build\Output\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <SuppressPdbOutput>true</SuppressPdbOutput>
+    <!-- e_sqlite3.dll carries a version without a language; harmless for a major-upgrade-only package. -->
+    <SuppressIces>ICE60</SuppressIces>
+    <!-- Output of the application build, which the package collects. -->
+    <TerminalsBinDir Condition=" '$(TerminalsBinDir)' == '' ">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\Build\Output\$(Configuration)\net4.8\'))</TerminalsBinDir>
+    <TerminalsPluginsDir>$(TerminalsBinDir)Plugins\</TerminalsPluginsDir>
+    <!-- Package version follows the application version (first three fields of AssemblyVersion). -->
+    <_CommonAssemblyInfo>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\Terminals\Properties\Common.AssemblyInfo.cs'))</_CommonAssemblyInfo>
+    <TerminalsVersion>$([System.Text.RegularExpressions.Regex]::Match($(_CommonAssemblyInfo), 'AssemblyVersion\("\d+\.\d+\.\d+').Value.Replace('AssemblyVersion("', ''))</TerminalsVersion>
+    <DefineConstants>
+      $(DefineConstants);
+      ProductVersion=$(TerminalsVersion);
+      Terminals.TargetDir=$(TerminalsBinDir);
+      Terminals.TargetPath=$(TerminalsBinDir)Terminals.exe;
+      Terminals.Common.TargetPath=$(TerminalsBinDir)Terminals.Common.dll;
+      Terminals.External.TargetPath=$(TerminalsBinDir)Terminals.External.dll;
+      HexEditor.TargetPath=$(TerminalsBinDir)HexEditor.dll;
+      Metro.TargetPath=$(TerminalsBinDir)Metro.dll;
+      TabControl.TargetPath=$(TerminalsBinDir)TabControl.dll;
+      VncSharp.TargetPath=$(TerminalsPluginsDir)Vnc\VncSharp.dll;
+      zlib.net.TargetPath=$(TerminalsPluginsDir)Vnc\zlib.net.dll;
+      Terminals.Plugins.Ica.TargetPath=$(TerminalsPluginsDir)Ica\Terminals.Plugins.Ica.dll;
+      Terminals.Plugins.Putty.TargetPath=$(TerminalsPluginsDir)Putty\Terminals.Plugins.Putty.dll;
+      Terminals.Plugins.Rdp.TargetPath=$(TerminalsPluginsDir)Rdp\Terminals.Plugins.Rdp.dll;
+      Terminals.Plugins.Vmrc.TargetPath=$(TerminalsPluginsDir)Vmrc\Terminals.Plugins.Vmrc.dll;
+      Terminals.Plugins.Vnc.TargetPath=$(TerminalsPluginsDir)Vnc\Terminals.Plugins.Vnc.dll;
+      Terminals.Plugins.Web.TargetDir=$(TerminalsPluginsDir)Web\;
+      Terminals.Plugins.Web.TargetPath=$(TerminalsPluginsDir)Web\Terminals.Plugins.Web.dll
+    </DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CustomSetupAction\CustomSetupAction.csproj" />
+  </ItemGroup>
+  <Target Name="CheckTerminalsBuild" BeforeTargets="Build">
+    <Error Condition=" '$(TerminalsVersion)' == '' " Text="The version wasn't found in Common.AssemblyInfo.cs." />
+    <Error Condition="!Exists('$(TerminalsBinDir)Terminals.exe')" Text="Build the solution ($(Configuration)) first: $(TerminalsBinDir)Terminals.exe is missing." />
+  </Target>
 </Project>

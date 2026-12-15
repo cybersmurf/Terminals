@@ -8,7 +8,7 @@
 
 ## How to configure environment
 
-* Install Visual Studio, With Database tools, Install Wix, Resharper.
+* Install Visual Studio with Database tools and the .NET SDK. The WiX 5 installer is restored from NuGet (WixToolset.Sdk), no WiX installation is needed.
 * Configure the database server to accept the database connection string in test project app.config file, LocalDb is used for testing.
 * Run chocolatey script Build\installprerequisities.ps1 to configure development tools.
 
@@ -22,7 +22,7 @@
 ## Application life cycle
 
 * To publish release version:
-  * the application version should be updated in Setup project and in Common.AsssemblyInfo.cs
+  * the application version should be updated in Common.AsssemblyInfo.cs, the installer takes it from there
   * Use build.ps1 script in build directory and publish both generated files
   * Mark release with tag. If you want to rollback to previous version load selected version release tag
   * Create and publish the Chocolatey package at Chocolatey.org using Build\createChocolateyPackage.ps1 script
@@ -44,7 +44,7 @@
 * The main solution project is configured to target .NET framework 4.8. But there are other external projects, which are still targeting .NET 2.0. Don't change the target framework for them.
 * Terminals solution references libraries and images from Resources directory.
 * For Logging the Log4Net is configured. Log files are stored under application Logs subdirectory.
-* To build the release setup use the "Distribution release" solution configuration. For general development use standard debug and release.
+* To build the release setup use the "Distribution release" solution configuration, or build the solution in Release and then run `dotnet build Source\TerminalsSetup\TerminalsSetup.wixproj -c Release`. The installer is written to Build\Output\Release\TerminalsSetup.msi. For general development use standard debug and release.
 * Output directory is "Build\Output" directory.
 * Put all localize able resources under the Localization directory in resource file stored there.
 * All external components and other resources like images should be stored under "Resources" directory in its branch
@@ -63,7 +63,7 @@ It is also possible to provide new protocol specific connection extension see [W
 * Packet manipulation library [SharpPcap](http://www.tamirgal.com/blog/page/SharpPcap.aspx)
 * ICA Citrix component
 * RDP imported as activeX component
-* Setup WIX toolkit [WIX Toolkit](http://WixToolSet.org)
+* Setup [WiX Toolset 5](https://wixtoolset.org)
 * PowerShell comunity extensions
 * Chocolatey to download external dependecies in build
 

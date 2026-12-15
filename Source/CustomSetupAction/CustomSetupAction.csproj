@@ -3,14 +3,15 @@
     <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <BaseOutputPath>..\..\Build\Output\</BaseOutputPath>
+    <!-- Kept apart from the application output: only the installer consumes it. -->
+    <OutputPath>..\..\Build\Output\$(Configuration)\CustomSetupAction\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Deterministic>false</Deterministic>
     <ProductVersion>8.0.30703</ProductVersion>
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>{A74A4FE1-D67A-4C9D-847A-5E3708B61BA8}</ProjectGuid>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <TargetFramework>net4.8</TargetFramework>
-    <WixCATargetsPath Condition=" '$(WixCATargetsPath)' == '' ">$(MSBuildExtensionsPath)\Microsoft\WiX\v3.x\Wix.CA.targets</WixCATargetsPath>
     <Platforms>AnyCPU;x86</Platforms>
   </PropertyGroup>
   <ItemGroup>
@@ -20,17 +21,14 @@
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Configuration.Install" />
-    <PackageReference Include="WiX" GeneratePathProperty="true"  />
+    <PackageReference Include="WixToolset.Dtf.CustomAction" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="Microsoft.Deployment.WindowsInstaller">
-      <HintPath>$(PkgWiX)\tools\Microsoft.Deployment.WindowsInstaller.dll</HintPath>
-    </Reference>
+    <Content Include="CustomAction.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Terminals\Properties\Common.AssemblyInfo.cs">
       <Link>Properties\Common.AssemblyInfo.cs</Link>
     </Compile>
   </ItemGroup>
-  <Import Project="$(WixCATargetsPath)" />
 </Project>
