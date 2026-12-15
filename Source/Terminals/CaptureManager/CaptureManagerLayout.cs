@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using Terminals.Configuration;
 using Terminals.Forms;
@@ -298,21 +300,84 @@ namespace Terminals.CaptureManager
             }
         }
 
+        private List<Capture> GetSelectedCaptures()
+        {
+            return this.listViewFiles.SelectedItems
+                .Cast<ListViewItem>()
+                .Select(item => item.Tag as Capture)
+                .Where(capture => capture != null)
+                .ToList();
+        }
+
+        private void thumbsContextMenu_Opening(object sender, CancelEventArgs e)
+        {
+            bool hasSelection = this.listViewFiles.SelectedItems.Count > 0;
+            this.deleteToolStripMenuItem.Enabled = hasSelection;
+            this.copyImageToClipboardToolStripMenuItem.Enabled = hasSelection;
+            this.copyImagePathToClipboardToolStripMenuItem.Enabled = hasSelection;
+            this.copyToFolderToolStripMenuItem.Enabled = hasSelection;
+        }
+
+        /// <summary>
+        /// Puts the selected captures as files, so they can be pasted to Explorer, mail or chat.
+        /// Single capture is also put as image for image editors and documents.
+        /// </summary>
         private void copyImageToClipboardToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (this.listViewFiles.SelectedItems != null && this.listViewFiles.SelectedItems.Count > 0)
-            {
-                Capture cap = (this.listViewFiles.SelectedItems[0].Tag as Capture);
-                Clipboard.SetImage(cap.Image);
-            }
+            List<Capture> captures = this.GetSelectedCaptures();
+            if (captures.Count == 0)
+                return;
+
+            var files = new StringCollection();
+            files.AddRange(captures.Select(capture => capture.FilePath).ToArray());
+            var data = new DataObject();
+            data.SetFileDropList(files);
+            if (captures.Count == 1)
+                data.SetImage(captures[0].Image);
+
+            Clipboard.SetDataObject(data, true);
         }
 
         private void copyImagePathToClipboardToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (this.listViewFiles.SelectedItems != null && this.listViewFiles.SelectedItems.Count > 0)
+            List<Capture> captures = this.GetSelectedCaptures();
+            if (captures.Count > 0)
+                Clipboard.SetText(String.Join(Environment.NewLine, captures.Select(capture => capture.FilePath)));
+        }
+
+        /// <summary>
+        /// Copies the selected captures to the folder chosen by the user, e.g. folder synchronized to OneDrive.
+        /// The last used folder is remembered.
+        /// </summary>
+        private void copyToFolderToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            List<Capture> captures = this.GetSelectedCaptures();
+            if (captures.Count == 0)
+                return;
+
+            using (var dialog = new FolderBrowserDialog())
             {
-                Capture cap = (this.listViewFiles.SelectedItems[0].Tag as Capture);
-                Clipboard.SetText(cap.FilePath);
+                dialog.Description = "Select the folder, where to copy the selected captures";
+                dialog.ShowNewFolderButton = true;
+                Settings settings = Settings.Instance;
+                string lastFolder = settings.CaptureExportFolder;
+                if (!String.IsNullOrEmpty(lastFolder) && Directory.Exists(lastFolder))
+                    dialog.SelectedPath = lastFolder;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                try
+                {
+                    CaptureManager.CopyCaptures(captures.Select(capture => capture.FilePath), dialog.SelectedPath);
+                    settings.CaptureExportFolder = dialog.SelectedPath;
+                }
+                catch (Exception exception)
+                {
+                    Logging.Error("Unable to copy captures to " + dialog.SelectedPath, exception);
+                    string message = String.Format("Unable to copy the captures.\r\n{0}", exception.Message);
+                    MessageBox.Show(this, message, "Terminals", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
 

@@ -43,6 +43,7 @@ namespace Terminals.CaptureManager
             this.deleteToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyImageToClipboardToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyImagePathToClipboardToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.copyToFolderToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.imageList1 = new System.Windows.Forms.ImageList(this.components);
             this.panel1 = new System.Windows.Forms.Panel();
             this.viewComboBox = new System.Windows.Forms.ComboBox();
@@ -182,9 +183,11 @@ namespace Terminals.CaptureManager
             this.thumbsContextMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.deleteToolStripMenuItem,
             this.copyImageToClipboardToolStripMenuItem,
-            this.copyImagePathToClipboardToolStripMenuItem});
+            this.copyImagePathToClipboardToolStripMenuItem,
+            this.copyToFolderToolStripMenuItem});
             this.thumbsContextMenu.Name = "thumbsContextMenu";
-            this.thumbsContextMenu.Size = new System.Drawing.Size(233, 70);
+            this.thumbsContextMenu.Size = new System.Drawing.Size(233, 92);
+            this.thumbsContextMenu.Opening += new System.ComponentModel.CancelEventHandler(this.thumbsContextMenu_Opening);
             // 
             // deleteToolStripMenuItem
             // 
@@ -198,15 +201,22 @@ namespace Terminals.CaptureManager
             // 
             this.copyImageToClipboardToolStripMenuItem.Name = "copyImageToClipboardToolStripMenuItem";
             this.copyImageToClipboardToolStripMenuItem.Size = new System.Drawing.Size(232, 22);
-            this.copyImageToClipboardToolStripMenuItem.Text = "Copy Image to clipboard";
+            this.copyImageToClipboardToolStripMenuItem.Text = "Copy to clipboard";
             this.copyImageToClipboardToolStripMenuItem.Click += new System.EventHandler(this.copyImageToClipboardToolStripMenuItem_Click);
             // 
             // copyImagePathToClipboardToolStripMenuItem
             // 
             this.copyImagePathToClipboardToolStripMenuItem.Name = "copyImagePathToClipboardToolStripMenuItem";
             this.copyImagePathToClipboardToolStripMenuItem.Size = new System.Drawing.Size(232, 22);
-            this.copyImagePathToClipboardToolStripMenuItem.Text = "Copy Image path to clipboard";
+            this.copyImagePathToClipboardToolStripMenuItem.Text = "Copy path to clipboard";
             this.copyImagePathToClipboardToolStripMenuItem.Click += new System.EventHandler(this.copyImagePathToClipboardToolStripMenuItem_Click);
+            // 
+            // copyToFolderToolStripMenuItem
+            // 
+            this.copyToFolderToolStripMenuItem.Name = "copyToFolderToolStripMenuItem";
+            this.copyToFolderToolStripMenuItem.Size = new System.Drawing.Size(232, 22);
+            this.copyToFolderToolStripMenuItem.Text = "Copy to folder...";
+            this.copyToFolderToolStripMenuItem.Click += new System.EventHandler(this.copyToFolderToolStripMenuItem_Click);
             // 
             // imageList1
             // 
@@ -403,6 +413,7 @@ namespace Terminals.CaptureManager
         private System.Windows.Forms.ToolStripMenuItem deleteToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copyImageToClipboardToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copyImagePathToClipboardToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem copyToFolderToolStripMenuItem;
         private System.Windows.Forms.GroupBox gBoxComments;
         private System.Windows.Forms.Label lblComments;
         private System.Windows.Forms.PictureBox pictureBox1;

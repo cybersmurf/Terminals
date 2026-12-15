@@ -518,6 +518,62 @@ namespace Terminals
             }
         }
 
+        [ConfigurationProperty("captureExportFolder")]
+        public string CaptureExportFolder
+        {
+            get
+            {
+                return (string)this["captureExportFolder"];
+            }
+            set
+            {
+                this["captureExportFolder"] = value;
+            }
+        }
+
+        #endregion
+
+        #region Backup section
+
+        [ConfigurationProperty("backupEnabled", DefaultValue = false)]
+        public bool BackupEnabled
+        {
+            get
+            {
+                return (bool)this["backupEnabled"];
+            }
+            set
+            {
+                this["backupEnabled"] = value;
+            }
+        }
+
+        [ConfigurationProperty("backupFolder")]
+        public string BackupFolder
+        {
+            get
+            {
+                return (string)this["backupFolder"];
+            }
+            set
+            {
+                this["backupFolder"] = value;
+            }
+        }
+
+        [ConfigurationProperty("backupKeepCount", DefaultValue = 10)]
+        public int BackupKeepCount
+        {
+            get
+            {
+                return (int)this["backupKeepCount"];
+            }
+            set
+            {
+                this["backupKeepCount"] = value;
+            }
+        }
+
         #endregion
 
         #region More section

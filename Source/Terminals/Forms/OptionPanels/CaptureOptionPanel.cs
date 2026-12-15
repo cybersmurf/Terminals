@@ -17,7 +17,7 @@ namespace Terminals.Forms
         {
             this.chkEnableCaptureToClipboard.Checked = settings.EnableCaptureToClipboard;
             this.chkEnableCaptureToFolder.Checked = settings.EnableCaptureToFolder;
-            this.chkAutoSwitchToCaptureCheckbox.Enabled = settings.AutoSwitchOnCapture;
+            this.chkAutoSwitchToCaptureCheckbox.Checked = settings.AutoSwitchOnCapture;
             this.txtScreenCaptureFolder.Text = settings.CaptureRoot;
 
             this.txtScreenCaptureFolder.SelectionStart = this.txtScreenCaptureFolder.Text.Length;

@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Resources;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Terminals.CommandLine;
 using Terminals.Configuration;
@@ -68,6 +69,7 @@ namespace Terminals
             persistence = persistenceFactory.AuthenticateByMasterPassword(persistence, startupUi);
             PersistenceErrorForm.RegisterDataEventHandler(persistence.Dispatcher);
             UpdateConflictDialog.RegisterDataEventHandler(persistence.Dispatcher);
+            StartAutomaticBackup(settings);
 
             RunMainForm(persistence, connectionManager, favoriteIcons, commandLine);
 
@@ -79,6 +81,43 @@ namespace Terminals
         {
             var updateConfig = new UpdateConfig(settings, persistence, connectionManager);
             updateConfig.CheckConfigVersionUpdate();
+        }
+
+        /// <summary>
+        /// Backs up the data files in background once a day, if the user enabled it.
+        /// Settings are read here in the main thread, only the files are archived in background.
+        /// </summary>
+        private static void StartAutomaticBackup(Settings settings)
+        {
+            if (!settings.BackupEnabled)
+                return;
+
+            try
+            {
+                DataBackup backup = DataBackup.FromSettings(settings);
+                Task.Run(() => RunAutomaticBackup(backup));
+            }
+            catch (Exception exception)
+            {
+                Logging.Error("Unable to prepare automatic data backup.", exception);
+            }
+        }
+
+        private static void RunAutomaticBackup(DataBackup backup)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                if (!backup.IsDue(now))
+                    return;
+
+                string archive = backup.Run(now);
+                Logging.Info("Automatic data backup created: " + archive);
+            }
+            catch (Exception exception)
+            {
+                Logging.Error("Automatic data backup failed.", exception);
+            }
         }
 
         private static void SetUnhandledExceptions()

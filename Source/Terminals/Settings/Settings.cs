@@ -492,6 +492,83 @@ namespace Terminals.Configuration
             }
         }
 
+        /// <summary>
+        /// Gets or sets the folder, where the captures were copied last time from capture manager.
+        /// </summary>
+        public string CaptureExportFolder
+        {
+            get
+            {
+                return GetSection().CaptureExportFolder;
+            }
+
+            set
+            {
+                GetSection().CaptureExportFolder = value;
+                SaveImmediatelyIfRequested();
+            }
+        }
+
+        #endregion
+
+        #region Backup tab settings
+
+        /// <summary>
+        /// Gets or sets the flag, if the data files are backed up automatically once a day at startup.
+        /// </summary>
+        public bool BackupEnabled
+        {
+            get
+            {
+                return GetSection().BackupEnabled;
+            }
+
+            set
+            {
+                GetSection().BackupEnabled = value;
+                SaveImmediatelyIfRequested();
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the folder, where the backup archives are stored.
+        /// Never returns empty value, the default is "Terminals Backups" in user documents.
+        /// </summary>
+        public string BackupFolder
+        {
+            get
+            {
+                string folder = GetSection().BackupFolder;
+                if (String.IsNullOrWhiteSpace(folder))
+                    folder = DataBackup.DefaultFolder;
+
+                return folder;
+            }
+
+            set
+            {
+                GetSection().BackupFolder = value;
+                SaveImmediatelyIfRequested();
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the number of the newest backup archives kept in the backup folder.
+        /// </summary>
+        public int BackupKeepCount
+        {
+            get
+            {
+                return DataBackup.NormalizeKeepCount(GetSection().BackupKeepCount);
+            }
+
+            set
+            {
+                GetSection().BackupKeepCount = DataBackup.NormalizeKeepCount(value);
+                SaveImmediatelyIfRequested();
+            }
+        }
+
         #endregion
 
         #region More tab settings

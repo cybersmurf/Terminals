@@ -43,7 +43,9 @@ namespace Terminals.Forms
             treeNode8,
             treeNode9});
             System.Windows.Forms.TreeNode treeNode12 = new System.Windows.Forms.TreeNode("Screen Capture");
-            System.Windows.Forms.TreeNode treeNode13 = new System.Windows.Forms.TreeNode("Data store");
+            System.Windows.Forms.TreeNode treeNode15 = new System.Windows.Forms.TreeNode("Backup");
+            System.Windows.Forms.TreeNode treeNode13 = new System.Windows.Forms.TreeNode("Data store", new System.Windows.Forms.TreeNode[] {
+            treeNode15});
             System.Windows.Forms.TreeNode treeNode14 = new System.Windows.Forms.TreeNode("Plugins");
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(OptionDialog));
             this.btnOk = new System.Windows.Forms.Button();
@@ -63,6 +65,7 @@ namespace Terminals.Forms
             this.tabPageScreenCapture = new System.Windows.Forms.TabPage();
             this.tabPagePersistence = new System.Windows.Forms.TabPage();
             this.tabPagePlugins = new System.Windows.Forms.TabPage();
+            this.tabPageBackup = new System.Windows.Forms.TabPage();
             this.OptionTitelLabel = new System.Windows.Forms.Label();
             this.panelStartupShutdown = new Terminals.Forms.StartShutdownOptionPanel();
             this.panelInterface = new Terminals.Forms.InterfaceOptionPanel();
@@ -75,6 +78,7 @@ namespace Terminals.Forms
             this.panelScreenCapture = new Terminals.Forms.CaptureOptionPanel();
             this.panelPersistence = new Terminals.Forms.PersistenceOptionPanel();
             this.panelPlugins = new Terminals.Forms.OptionPanels.PluginsOptionPanel();
+            this.panelBackup = new Terminals.Forms.BackupOptionPanel();
             this.tabCtrlOptionPanels.SuspendLayout();
             this.tabPageStartupShutdown.SuspendLayout();
             this.tabPageInterface.SuspendLayout();
@@ -87,6 +91,7 @@ namespace Terminals.Forms
             this.tabPageScreenCapture.SuspendLayout();
             this.tabPagePersistence.SuspendLayout();
             this.tabPagePlugins.SuspendLayout();
+            this.tabPageBackup.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnOk
@@ -175,6 +180,9 @@ namespace Terminals.Forms
             treeNode13.Name = "Data store";
             treeNode13.Tag = "Persistence";
             treeNode13.Text = "Data store";
+            treeNode15.Name = "Backup";
+            treeNode15.Tag = "Backup";
+            treeNode15.Text = "Backup";
             treeNode14.Name = "Plugins";
             treeNode14.Tag = "Plugins";
             treeNode14.Text = "Plugins";
@@ -208,6 +216,7 @@ namespace Terminals.Forms
             this.tabCtrlOptionPanels.Controls.Add(this.tabPageScreenCapture);
             this.tabCtrlOptionPanels.Controls.Add(this.tabPagePersistence);
             this.tabCtrlOptionPanels.Controls.Add(this.tabPagePlugins);
+            this.tabCtrlOptionPanels.Controls.Add(this.tabPageBackup);
             this.tabCtrlOptionPanels.ItemSize = new System.Drawing.Size(20, 20);
             this.tabCtrlOptionPanels.Location = new System.Drawing.Point(198, 8);
             this.tabCtrlOptionPanels.Multiline = true;
@@ -340,6 +349,17 @@ namespace Terminals.Forms
             this.tabPagePlugins.Text = "Plugins";
             this.tabPagePlugins.UseVisualStyleBackColor = true;
             // 
+            // tabPageBackup
+            // 
+            this.tabPageBackup.Controls.Add(this.panelBackup);
+            this.tabPageBackup.Location = new System.Drawing.Point(4, 4);
+            this.tabPageBackup.Name = "tabPageBackup";
+            this.tabPageBackup.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageBackup.Size = new System.Drawing.Size(582, 357);
+            this.tabPageBackup.TabIndex = 13;
+            this.tabPageBackup.Text = "Backup";
+            this.tabPageBackup.UseVisualStyleBackColor = true;
+            // 
             // OptionTitelLabel
             // 
             this.OptionTitelLabel.BackColor = System.Drawing.SystemColors.ActiveCaption;
@@ -430,6 +450,13 @@ namespace Terminals.Forms
             this.panelPlugins.Size = new System.Drawing.Size(509, 300);
             this.panelPlugins.TabIndex = 0;
             // 
+            // panelBackup
+            // 
+            this.panelBackup.Location = new System.Drawing.Point(8, 26);
+            this.panelBackup.Name = "panelBackup";
+            this.panelBackup.Size = new System.Drawing.Size(513, 333);
+            this.panelBackup.TabIndex = 0;
+            // 
             // OptionDialog
             // 
             this.AcceptButton = this.btnOk;
@@ -465,6 +492,7 @@ namespace Terminals.Forms
             this.tabPageScreenCapture.ResumeLayout(false);
             this.tabPagePersistence.ResumeLayout(false);
             this.tabPagePlugins.ResumeLayout(false);
+            this.tabPageBackup.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -500,5 +528,7 @@ namespace Terminals.Forms
         private PersistenceOptionPanel panelPersistence;
         private System.Windows.Forms.TabPage tabPagePlugins;
         private OptionPanels.PluginsOptionPanel panelPlugins;
+        private System.Windows.Forms.TabPage tabPageBackup;
+        private BackupOptionPanel panelBackup;
     }
 }
