@@ -49,22 +49,106 @@ namespace Terminals.Security.Vaults
     /// </summary>
     internal class BitwardenVault : IPasswordVault
     {
-        private readonly IVaultEnvironment environment;
+        protected const string BW_SESSION = "BW_SESSION";
+
+        protected readonly IVaultEnvironment environment;
 
         public BitwardenVault(IVaultEnvironment environment)
         {
             this.environment = environment;
         }
 
-        public string Name { get { return "bitwarden"; } }
+        public virtual string Name { get { return "bitwarden"; } }
 
         public string GetSecret(string reference)
         {
-            if (string.IsNullOrEmpty(this.environment.GetVariable("BW_SESSION")))
+            IDictionary<string, string> variables = this.GetCommandVariables();
+            string output = this.environment.RunCommandWithVariables("bw", variables, "get", "password", reference, "--nointeraction");
+            return output.TrimEnd('\r', '\n');
+        }
+
+        /// <summary>
+        /// Returns environment variables for the CLI process. Throws <see cref="VaultException"/>, if the vault is locked.
+        /// </summary>
+        protected virtual IDictionary<string, string> GetCommandVariables()
+        {
+            if (string.IsNullOrEmpty(this.environment.GetVariable(BW_SESSION)))
                 throw new VaultException("Bitwarden vault is locked, unlock it by 'bw unlock' and set BW_SESSION environment variable.");
 
-            string output = this.environment.RunCommand("bw", "get", "password", reference, "--nointeraction");
-            return output.TrimEnd('\r', '\n');
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// "vault:vaultwarden:item" - password of item on self-hosted Vaultwarden (or Bitwarden) server using Bitwarden CLI "bw".
+    /// Optional VAULTWARDEN_APPDATA_DIR is a separate CLI profile directory (BITWARDENCLI_APPDATA_DIR),
+    /// so the server can be used together with Bitwarden cloud. The profile is connected once by "bw config server url".
+    /// Session key is taken from VAULTWARDEN_SESSION, without separate profile also from BW_SESSION.
+    /// If VAULTWARDEN_SERVER is set, the server configured in the CLI profile has to match it.
+    /// </summary>
+    internal class VaultwardenVault : BitwardenVault
+    {
+        internal const string SESSION = "VAULTWARDEN_SESSION";
+
+        internal const string APPDATA_DIR = "VAULTWARDEN_APPDATA_DIR";
+
+        internal const string SERVER = "VAULTWARDEN_SERVER";
+
+        private const string CLI_APPDATA_DIR = "BITWARDENCLI_APPDATA_DIR";
+
+        /// <summary>
+        /// Server and profile already compared with the CLI configuration, to don't run the CLI twice for each password.
+        /// </summary>
+        private string verifiedServer;
+
+        public VaultwardenVault(IVaultEnvironment environment)
+            : base(environment)
+        {
+        }
+
+        public override string Name { get { return "vaultwarden"; } }
+
+        protected override IDictionary<string, string> GetCommandVariables()
+        {
+            var variables = new Dictionary<string, string>();
+            string appDataDir = this.environment.GetVariable(APPDATA_DIR);
+            bool separateProfile = !string.IsNullOrEmpty(appDataDir);
+            if (separateProfile)
+                variables[CLI_APPDATA_DIR] = appDataDir;
+
+            string session = this.environment.GetVariable(SESSION);
+            if (string.IsNullOrEmpty(session) && !separateProfile)
+                session = this.environment.GetVariable(BW_SESSION);
+
+            if (string.IsNullOrEmpty(session))
+                throw new VaultException("Vaultwarden vault is locked, unlock it by 'bw unlock' and set VAULTWARDEN_SESSION environment variable.");
+
+            variables[BW_SESSION] = session;
+            this.VerifyServer(variables, appDataDir);
+            return variables;
+        }
+
+        private void VerifyServer(IDictionary<string, string> variables, string appDataDir)
+        {
+            string expected = NormalizeServer(this.environment.GetVariable(SERVER));
+            if (string.IsNullOrEmpty(expected))
+                return;
+
+            string verified = expected + "|" + appDataDir;
+            if (this.verifiedServer == verified)
+                return;
+
+            string configured = NormalizeServer(this.environment.RunCommandWithVariables("bw", variables, "config", "server"));
+            if (!string.Equals(expected, configured, StringComparison.OrdinalIgnoreCase))
+                throw new VaultException(string.Format("Bitwarden CLI is connected to '{0}' instead of '{1}', connect it by 'bw config server {1}'.",
+                    configured, expected));
+
+            this.verifiedServer = verified;
+        }
+
+        internal static string NormalizeServer(string server)
+        {
+            return server == null ? null : server.Trim().TrimEnd('/');
         }
     }
 

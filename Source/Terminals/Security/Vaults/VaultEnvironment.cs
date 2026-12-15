@@ -28,6 +28,12 @@ namespace Terminals.Security.Vaults
         string RunCommandWithInput(string fileName, string input, params string[] arguments);
 
         /// <summary>
+        /// Like <see cref="RunCommand"/>, but sets additional environment variables of the tool process.
+        /// The variables are visible only to the tool, not to the whole application.
+        /// </summary>
+        string RunCommandWithVariables(string fileName, IDictionary<string, string> variables, params string[] arguments);
+
+        /// <summary>
         /// Returns response body of HTTP GET request, throws <see cref="VaultException"/> on failure.
         /// </summary>
         string HttpGet(Uri uri, IDictionary<string, string> headers);
@@ -54,6 +60,16 @@ namespace Terminals.Security.Vaults
 
         public string RunCommandWithInput(string fileName, string input, params string[] arguments)
         {
+            return Run(fileName, input, null, arguments);
+        }
+
+        public string RunCommandWithVariables(string fileName, IDictionary<string, string> variables, params string[] arguments)
+        {
+            return Run(fileName, null, variables, arguments);
+        }
+
+        private static string Run(string fileName, string input, IDictionary<string, string> variables, string[] arguments)
+        {
             var commandLine = new StringBuilder("/d /c \"").Append(fileName);
             foreach (string argument in arguments)
             {
@@ -72,6 +88,14 @@ namespace Terminals.Security.Vaults
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8
             };
+
+            if (variables != null)
+            {
+                foreach (KeyValuePair<string, string> variable in variables)
+                {
+                    startInfo.EnvironmentVariables[variable.Key] = variable.Value;
+                }
+            }
 
             try
             {

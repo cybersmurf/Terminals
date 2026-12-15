@@ -112,6 +112,18 @@ namespace Tests.Passwords
         }
 
         [TestMethod]
+        public void VaultEnvironment_PassesVariablesOnlyToTool()
+        {
+            const string name = "TERMINALS_VAULT_TEST_VARIABLE";
+            var variables = new Dictionary<string, string> { { name, "tool-only" } };
+
+            string output = new VaultEnvironment().RunCommandWithVariables("set", variables, name);
+
+            Assert.AreEqual(name + "=tool-only", output.Trim());
+            Assert.IsNull(Environment.GetEnvironmentVariable(name), "Application environment isn't changed.");
+        }
+
+        [TestMethod]
         [DataRow("vault:wincred:TERMSRV/server01", "wincred", "TERMSRV/server01")]
         [DataRow("VAULT:HashiCorp: secret/data/db#password ", "HashiCorp", "secret/data/db#password")]
         [DataRow("vault:azurekeyvault:my-vault/db-password", "azurekeyvault", "my-vault/db-password")]
@@ -198,6 +210,90 @@ namespace Tests.Passwords
 
             Assert.AreEqual(SECRET, secret);
             Assert.AreEqual("bw get|password|Database server|--nointeraction", this.environment.Commands[0]);
+        }
+
+        [TestMethod]
+        public void Vaultwarden_Locked_Throws()
+        {
+            Assert.Throws<VaultException>(() => new VaultwardenVault(this.environment).GetSecret("item"));
+            Assert.AreEqual(0, this.environment.Commands.Count, "Locked vault doesn't run the CLI.");
+        }
+
+        [TestMethod]
+        public void Vaultwarden_SeparateProfile_IgnoresBitwardenSession()
+        {
+            this.environment.Variables["BW_SESSION"] = "cloud-session";
+            this.environment.Variables[VaultwardenVault.APPDATA_DIR] = @"C:\Profiles\Vaultwarden";
+
+            Assert.Throws<VaultException>(() => new VaultwardenVault(this.environment).GetSecret("item"));
+            Assert.AreEqual(0, this.environment.Commands.Count);
+        }
+
+        [TestMethod]
+        public void Vaultwarden_SeparateProfile_PassesProfileAndSessionOnlyToCli()
+        {
+            this.environment.Variables[VaultwardenVault.SESSION] = "vw-session";
+            this.environment.Variables[VaultwardenVault.APPDATA_DIR] = @"C:\Profiles\Vaultwarden";
+            this.environment.CommandOutput = SECRET + "\n";
+
+            string secret = new VaultwardenVault(this.environment).GetSecret("Database server");
+
+            Assert.AreEqual(SECRET, secret);
+            Assert.AreEqual("bw get|password|Database server|--nointeraction", this.environment.Commands[0]);
+            Assert.AreEqual(@"C:\Profiles\Vaultwarden", this.environment.LastVariables["BITWARDENCLI_APPDATA_DIR"]);
+            Assert.AreEqual("vw-session", this.environment.LastVariables["BW_SESSION"]);
+        }
+
+        [TestMethod]
+        public void Vaultwarden_WithoutProfile_UsesBitwardenSession()
+        {
+            this.environment.Variables["BW_SESSION"] = "session";
+            this.environment.CommandOutput = SECRET;
+
+            string secret = new VaultwardenVault(this.environment).GetSecret("item");
+
+            Assert.AreEqual(SECRET, secret);
+            Assert.IsFalse(this.environment.LastVariables.ContainsKey("BITWARDENCLI_APPDATA_DIR"));
+            Assert.AreEqual("session", this.environment.LastVariables["BW_SESSION"]);
+        }
+
+        [TestMethod]
+        public void Vaultwarden_ServerMatches_IsVerifiedOnlyOnce()
+        {
+            this.environment.Variables[VaultwardenVault.SESSION] = "vw-session";
+            this.environment.Variables[VaultwardenVault.SERVER] = "https://vault.example.test/";
+            this.environment.CommandOutputs.Enqueue("https://VAULT.example.test\n");
+            this.environment.CommandOutput = SECRET;
+            var vault = new VaultwardenVault(this.environment);
+
+            vault.GetSecret("first");
+            vault.GetSecret("second");
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "bw config|server",
+                "bw get|password|first|--nointeraction",
+                "bw get|password|second|--nointeraction"
+            }, this.environment.Commands);
+        }
+
+        [TestMethod]
+        public void Vaultwarden_OtherServer_ThrowsWithoutReadingPassword()
+        {
+            this.environment.Variables[VaultwardenVault.SESSION] = "vw-session";
+            this.environment.Variables[VaultwardenVault.SERVER] = "https://vault.example.test";
+            this.environment.CommandOutput = "https://vault.bitwarden.com";
+
+            var exception = Assert.Throws<VaultException>(() => new VaultwardenVault(this.environment).GetSecret("item"));
+
+            StringAssert.Contains(exception.Message, "bw config server https://vault.example.test");
+            Assert.AreEqual(1, this.environment.Commands.Count, "Password isn't read from other server.");
+        }
+
+        [TestMethod]
+        public void Vaultwarden_IsRegisteredProvider()
+        {
+            CollectionAssert.Contains(new List<string>(PasswordVaults.Default.ProviderNames), "vaultwarden");
         }
 
         [TestMethod]
@@ -383,6 +479,10 @@ namespace Tests.Passwords
                 return this.RunCommandWithInput(fileName, null, arguments);
             }
 
+            public Queue<string> CommandOutputs { get; } = new Queue<string>();
+
+            public IDictionary<string, string> LastVariables { get; private set; }
+
             public string RunCommandWithInput(string fileName, string input, params string[] arguments)
             {
                 this.Commands.Add(fileName + " " + string.Join("|", arguments));
@@ -390,7 +490,13 @@ namespace Tests.Passwords
                 if (this.FailCommand)
                     throw new VaultException("Command failed");
 
-                return this.CommandOutput;
+                return this.CommandOutputs.Count > 0 ? this.CommandOutputs.Dequeue() : this.CommandOutput;
+            }
+
+            public string RunCommandWithVariables(string fileName, IDictionary<string, string> variables, params string[] arguments)
+            {
+                this.LastVariables = variables ?? new Dictionary<string, string>();
+                return this.RunCommandWithInput(fileName, null, arguments);
             }
 
             public string HttpGet(Uri uri, IDictionary<string, string> headers)
