@@ -4,11 +4,32 @@ using System.Drawing;
 using System.Linq;
 using Terminals.Common.Connections;
 using Terminals.Converters;
+using Terminals.Data.Sql;
+using Unified;
 
 namespace Terminals.Data.DB
 {
     internal partial class DbFavorite : IFavorite, IIntegerKeyEnityty
     {
+        private const string INSERT =
+            @"INSERT INTO [Favorites] ([Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], [ProtocolProperties])
+              VALUES (@Name, @Protocol, @Port, @ServerName, @NewWindow, @DesktopShare, @Notes, @ProtocolProperties)";
+
+        private const string UPDATE =
+            @"UPDATE [Favorites] SET [Name] = @Name, [Protocol] = @Protocol, [Port] = @Port, [ServerName] = @ServerName,
+              [NewWindow] = @NewWindow, [DesktopShare] = @DesktopShare, [Notes] = @Notes
+              WHERE [Id] = @Id";
+
+        private const string UPDATE_WITH_PROPERTIES =
+            @"UPDATE [Favorites] SET [Name] = @Name, [Protocol] = @Protocol, [Port] = @Port, [ServerName] = @ServerName,
+              [NewWindow] = @NewWindow, [DesktopShare] = @DesktopShare, [Notes] = @Notes,
+              [ProtocolProperties] = @ProtocolProperties
+              WHERE [Id] = @Id";
+
+        private const string COUNT = "SELECT COUNT(*) FROM [Favorites] WHERE [Id] = @Id";
+
+        private const string SELECT_VERSION = "SELECT [Version] FROM [Favorites] WHERE [Id] = @Id";
+
         private Groups groups;
 
         private StoredCredentials credentials;
@@ -248,9 +269,75 @@ namespace Terminals.Data.DB
             this.Details.Dispatcher = dispatcher;
         }
 
-        internal void SaveDetails(Database database)
+        /// <summary>
+        /// Gets the database, where the favorite is stored.
+        /// </summary>
+        internal SqlDatabase Database
         {
-            this.Details.Save(database);
+            get { return this.groups.Database; }
+        }
+
+        /// <summary>
+        /// Inserts the favorite including all its details and assigns its new identifier.
+        /// </summary>
+        internal void InsertToDatabase(DbSession session)
+        {
+            this.Id = session.Insert(INSERT, this.ToParameters(true));
+            this.Details.Save(session);
+            this.isNewlyCreated = false;
+        }
+
+        /// <summary>
+        /// Updates the favorite and its loaded details. Protocol properties are stored only,
+        /// if they were loaded or changed. Returns false, if the favorite doesn't exist in database anymore.
+        /// </summary>
+        internal bool UpdateInDatabase(DbSession session)
+        {
+            bool withProperties = this.Details.ProtocolPropertiesLoaded;
+            string sql = withProperties ? UPDATE_WITH_PROPERTIES : UPDATE;
+            if (session.Execute(sql, this.ToParameters(withProperties)) == 0)
+                return false;
+
+            this.Details.Save(session);
+            return true;
+        }
+
+        /// <summary>
+        /// Updates only the loaded details. Returns false, if the favorite doesn't exist in database anymore.
+        /// </summary>
+        internal bool UpdateDetailsInDatabase(DbSession session)
+        {
+            if (session.ExecuteScalar<int>(COUNT, new { this.Id }) == 0)
+                return false;
+
+            this.Details.Save(session);
+            return true;
+        }
+
+        /// <summary>
+        /// Loads the version stamp changed by the database on each change of the favorite row.
+        /// </summary>
+        internal void LoadVersion(DbSession session)
+        {
+            this.Version = session.QueryFirstOrDefault<byte[]>(SELECT_VERSION, new { this.Id });
+        }
+
+        private object ToParameters(bool withProperties)
+        {
+            string properties = withProperties ? Serialize.SerializeXMLAsString(this.protocolProperties) : null;
+
+            return new
+            {
+                this.Id,
+                this.Name,
+                this.Protocol,
+                this.Port,
+                this.ServerName,
+                this.NewWindow,
+                this.DesktopShare,
+                this.Notes,
+                ProtocolProperties = properties
+            };
         }
 
         internal void ReleaseLoadedDetails()

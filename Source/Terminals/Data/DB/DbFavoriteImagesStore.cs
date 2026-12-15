@@ -1,18 +1,28 @@
-using System.Data;
-using System.Data.Entity.Infrastructure;
+﻿using System.Data.Common;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
+    /// <summary>
+    /// Loads and stores favorite icons in the database. Icons are loaded on demand.
+    /// </summary>
     internal class DbFavoriteImagesStore
     {
+        private const string SELECT_ICON = "SELECT [IconData] FROM [Favorites] WHERE [Id] = @Id";
+
+        private const string UPDATE_ICON = "UPDATE [Favorites] SET [IconData] = @IconData WHERE [Id] = @Id";
+
         private readonly DataDispatcher dispatcher;
 
         private readonly FavoriteIcons favoriteIcons;
 
-        internal DbFavoriteImagesStore(DataDispatcher dispatcher, FavoriteIcons favoriteIcons)
+        private readonly SqlDatabase database;
+
+        internal DbFavoriteImagesStore(DataDispatcher dispatcher, FavoriteIcons favoriteIcons, SqlDatabase database)
         {
             this.dispatcher = dispatcher;
             this.favoriteIcons = favoriteIcons;
+            this.database = database;
         }
 
         internal void LoadImageFromDatabase(DbFavorite favorite)
@@ -21,12 +31,7 @@ namespace Terminals.Data.DB
             {
                 this.TryLoadImageFromDatabase(favorite);
             }
-            catch (DbUpdateException)
-            {
-                // assign default image and let fix by next refresh
-                this.AssignImageByLoadedData(favorite, new byte[0]);
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(() => this.LoadImageFromDatabase(favorite), favorite, exception,
                     "Unable to load favorite icon from database.\r\nDatabase connection lost.");
@@ -35,9 +40,11 @@ namespace Terminals.Data.DB
 
         private void TryLoadImageFromDatabase(DbFavorite favorite)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.Open())
             {
-                byte[] imageData = database.GetFavoriteIcon(favorite.Id);
+                // missing favorite or icon results in default image, let fix it by next refresh
+                byte[] imageData = session.QueryFirstOrDefault<byte[]>(SELECT_ICON, new { favorite.Id }) ??
+                                   FavoriteIcons.EmptyImageData;
                 this.AssignImageByLoadedData(favorite, imageData);
             }
         }
@@ -47,32 +54,18 @@ namespace Terminals.Data.DB
             favorite.ToolBarIconImage = this.favoriteIcons.LoadImage(imageData, favorite);
         }
 
-        internal void UpdateImageInDatabase(DbFavorite favorite, Database database)
-        {
-            try
-            {
-                this.TryUpdateImageInDatabase(favorite, database);
-            }
-            catch (DbUpdateException)
-            {
-                // recovery will be done by next update
-                Logging.Error("Unable to update favorite image in database because of concurrency exception");
-            }
-            catch (EntityException exception)
-            {
-                this.dispatcher.ReportActionError(db => this.UpdateImageInDatabase(favorite, db), database, favorite, exception,
-                    "Unable to Save favorite icon to database.\r\nDatabase connection lost.");
-            }
-        }
-
-        private void TryUpdateImageInDatabase(DbFavorite favorite, Database database)
+        /// <summary>
+        /// Stores the icon of already stored favorite as part of the session,
+        /// so the caller is responsible for the error handling.
+        /// </summary>
+        internal void UpdateImageInDatabase(DbFavorite favorite, DbSession session)
         {
             if (this.ShouldSaveIcon(favorite))
             {
                 byte[] imageData = this.favoriteIcons.ImageToBinary(favorite.ToolBarIconImage);
                 if (imageData.Length > 0)
                 {
-                    database.SetFavoriteIcon(favorite.Id, imageData);
+                    session.Execute(UPDATE_ICON, new { favorite.Id, IconData = imageData });
                 }
             }
         }

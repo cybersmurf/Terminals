@@ -160,11 +160,24 @@ namespace Terminals.Data.DB
             }
         }
 
-        internal void LoadReferences(Database database)
+        /// <summary>
+        /// Gets the identifier of the referenced credential set, if it still exists in the credentials store.
+        /// </summary>
+        internal int? StoredCredentialSetId
         {
-            var securityEntry = database.Entry(this);
-            securityEntry.Reference(so => so.CredentialBase).Load();
-            securityEntry.Reference(so => so.CredentialSet).Load();
+            get
+            {
+                DbCredentialSet resolved = this.ResolveCredentailFromStore();
+                return resolved != null ? resolved.Id : (int?)null;
+            }
+        }
+
+        internal void LoadFromDatabase(int? storedCredentialId, DbCredentialBase credentialBase)
+        {
+            this.credentialId = storedCredentialId;
+            this.CachedCredentials = credentialBase;
+            this.CredentialBase = credentialBase;
+            this.NewCachedCredentials = false;
         }
 
         internal void LoadFieldsFromReferences()

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -98,6 +99,48 @@ namespace Tests.Persistence
             var loadedOptions = loaded.ProtocolProperties as IForceConsoleOptions;
             Assert.IsNotNull(loadedOptions, "Rdp protocol properties weren't persisted.");
             Assert.IsTrue(loadedOptions.ConnectToConsole, "Rdp protocol property wasn't persisted.");
+        }
+
+        [TestMethod]
+        public void UpdateWithoutLoadedOptions_NewInstanceLoadsOriginalProtocolProperties()
+        {
+            Guid favoriteId = this.AddFavoriteConnectedToConsole();
+            IPersistence secondWriter = this.Reload();
+            IFavorite notLoaded = secondWriter.Favorites[favoriteId];
+            notLoaded.Notes = NOTES;
+            secondWriter.Favorites.Update(notLoaded);
+
+            this.AssertConnectsToConsole(favoriteId);
+        }
+
+        [TestMethod]
+        public void ApplyCredentialsWithoutLoadedOptions_NewInstanceLoadsOriginalProtocolProperties()
+        {
+            Guid favoriteId = this.AddFavoriteConnectedToConsole();
+            IPersistence secondWriter = this.Reload();
+            ICredentialSet credential = secondWriter.Factory.CreateCredentialSet();
+            credential.Name = "ContractCredential";
+            secondWriter.Credentials.Add(credential);
+            var notLoaded = new List<IFavorite>() { secondWriter.Favorites[favoriteId] };
+            secondWriter.Favorites.ApplyCredentialsToAllFavorites(notLoaded, credential);
+
+            this.AssertConnectsToConsole(favoriteId);
+        }
+
+        private Guid AddFavoriteConnectedToConsole()
+        {
+            IFavorite favorite = this.AddFavorite();
+            ((IForceConsoleOptions)favorite.ProtocolProperties).ConnectToConsole = true;
+            this.Writer.Favorites.Update(favorite);
+            return favorite.Id;
+        }
+
+        private void AssertConnectsToConsole(Guid favoriteId)
+        {
+            IFavorite loaded = this.Reload().Favorites[favoriteId];
+            var loadedOptions = loaded.ProtocolProperties as IForceConsoleOptions;
+            Assert.IsNotNull(loadedOptions, "Rdp protocol properties weren't persisted.");
+            Assert.IsTrue(loadedOptions.ConnectToConsole, "Not loaded protocol properties were overwritten.");
         }
 
         [TestMethod]

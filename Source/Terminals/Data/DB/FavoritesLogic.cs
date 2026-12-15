@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
 using System.Data.Common;
-using System.Data.Entity.Infrastructure;
 using System.Drawing;
 using System.Linq;
 using System.Transactions;
 using Terminals.Connections;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
@@ -16,11 +15,42 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class Favorites : IFavorites, IEnumerable<DbFavorite>
     {
+        private const string SELECT_BY_PROTOCOLS =
+            @"SELECT [Id], [Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], [Version]
+              FROM [Favorites] WHERE [Protocol] IN @Protocols";
+
+        private const string SELECT_CREDENTIAL_BASES =
+            @"SELECT [CredentialBaseId] FROM [Security]
+              WHERE [FavoriteId] IN @Ids AND [CredentialBaseId] IS NOT NULL";
+
+        private const string DELETE_HISTORY = "DELETE FROM [History] WHERE [FavoriteId] IN @Ids";
+
+        private const string DELETE_MEMBERSHIP = "DELETE FROM [FavoritesInGroup] WHERE [FavoriteId] IN @Ids";
+
+        private const string DELETE_SECURITY = "DELETE FROM [Security] WHERE [FavoriteId] IN @Ids";
+
+        private const string DELETE_DISPLAY = "DELETE FROM [DisplayOptions] WHERE [FavoriteId] IN @Ids";
+
+        private const string DELETE_EXECUTE = "DELETE FROM [BeforeConnectExecute] WHERE [FavoriteId] IN @Ids";
+
+        private const string DELETE_FAVORITES = "DELETE FROM [Favorites] WHERE [Id] IN @Ids";
+
+        // only the credentials owned by favorites, never stored credential sets
+        private const string DELETE_CREDENTIAL_BASES =
+            @"DELETE FROM [CredentialBase] WHERE [Id] IN @Ids
+              AND [Id] NOT IN (SELECT [Id] FROM [Credentials])";
+
+        /// <summary>
+        /// Keeps the number of parameters in one command far bellow limits of all supported databases.
+        /// </summary>
+        private const int DELETE_BATCH_SIZE = 500;
+
         private readonly Groups groups;
 
         private readonly StoredCredentials credentials;
 
         private readonly DataDispatcher dispatcher;
+
         private readonly EntitiesCache<DbFavorite> cache = new EntitiesCache<DbFavorite>();
 
         private List<DbFavorite> Cached
@@ -36,6 +66,11 @@ namespace Terminals.Data.DB
 
         private readonly DbFavoriteImagesStore favoriteIcons;
 
+        private SqlDatabase Database
+        {
+            get { return this.groups.Database; }
+        }
+
         internal Favorites(SqlPersistence persistence, Groups groups, StoredCredentials credentials,
             ConnectionManager connectionManager, FavoriteIcons favoriteIcons)
         {
@@ -43,7 +78,7 @@ namespace Terminals.Data.DB
             this.credentials = credentials;
             this.dispatcher = persistence.Dispatcher;
             this.connectionManager = connectionManager;
-            this.favoriteIcons = new DbFavoriteImagesStore(this.dispatcher, favoriteIcons);
+            this.favoriteIcons = new DbFavoriteImagesStore(this.dispatcher, favoriteIcons, groups.Database);
             this.batchActions = new FavoritesBatchActions(this, this.cache, persistence);
         }
 
@@ -78,7 +113,7 @@ namespace Terminals.Data.DB
             {
                 this.TryAdd(favorites);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Add, favorites, this, exception,
                     "Unable to add favorite to database.");
@@ -87,25 +122,22 @@ namespace Terminals.Data.DB
 
         private void TryAdd(List<IFavorite> favorites)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                List<DbFavorite> toAdd = favorites.Cast<DbFavorite>().ToList();
-                database.Cache.AttachCredentialSets(toAdd);
-                database.AddAll(toAdd);
-                this.UpdateIconInDatabase(database, toAdd);
-                database.SaveImmediatelyIfRequested();
-                database.Cache.DetachAll(toAdd);
-                this.cache.Add(toAdd);
-                this.dispatcher.ReportFavoritesAdded(favorites);
-            }
-        }
+            List<DbFavorite> toAdd = favorites.Cast<DbFavorite>().ToList();
 
-        private void UpdateIconInDatabase(Database database, List<DbFavorite> favorites)
-        {
-            foreach (DbFavorite toUpdate in favorites)
+            using (DbSession session = this.Database.OpenTransaction())
             {
-                this.favoriteIcons.UpdateImageInDatabase(toUpdate, database);
+                foreach (DbFavorite favorite in toAdd)
+                {
+                    favorite.InsertToDatabase(session);
+                    this.favoriteIcons.UpdateImageInDatabase(favorite, session);
+                    favorite.LoadVersion(session);
+                }
+
+                session.Commit();
             }
+
+            this.cache.Add(toAdd);
+            this.dispatcher.ReportFavoritesAdded(favorites);
         }
 
         public void Update(IFavorite favorite)
@@ -114,7 +146,7 @@ namespace Terminals.Data.DB
             {
                 this.TryUpdateFavorite(favorite);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Update, favorite, this, exception,
                     "Unable to update favorite in database");
@@ -123,11 +155,36 @@ namespace Terminals.Data.DB
 
         private void TryUpdateFavorite(IFavorite favorite)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            var toUpdate = favorite as DbFavorite;
+            bool updated = this.UpdateInDatabase(toUpdate);
+            this.ReportFavoriteUpdate(toUpdate, updated);
+        }
+
+        private bool UpdateInDatabase(DbFavorite toUpdate)
+        {
+            using (DbSession session = this.Database.OpenTransaction())
             {
-                var toUpdate = favorite as DbFavorite;
-                database.Cache.AttachFavorite(toUpdate);
-                this.TrySaveAndReportFavoriteUpdate(toUpdate, database);
+                if (!toUpdate.UpdateInDatabase(session))
+                    return false;
+
+                this.favoriteIcons.UpdateImageInDatabase(toUpdate, session);
+                toUpdate.LoadVersion(session);
+                session.Commit();
+                return true;
+            }
+        }
+
+        private void ReportFavoriteUpdate(DbFavorite toUpdate, bool updated)
+        {
+            if (updated)
+            {
+                this.cache.Update(toUpdate);
+                this.dispatcher.ReportFavoriteUpdated(toUpdate);
+            }
+            else // item already removed by someone else
+            {
+                this.cache.Delete(toUpdate);
+                this.dispatcher.ReportFavoriteDeleted(toUpdate);
             }
         }
 
@@ -142,20 +199,11 @@ namespace Terminals.Data.DB
                     transaction.Complete();
                 }
             }
-            catch (EntityException exception)
-            {
-                this.ReportUpdateFavoriteError(favorite, newGroups, exception);
-            }
             catch (DbException exception)
             {
-                this.ReportUpdateFavoriteError(favorite, newGroups, exception);
+                this.dispatcher.ReportActionError(UpdateFavorite, favorite, newGroups, this, exception,
+                    "Unable to update favorite and its groups in database.");
             }
-        }
-
-        private void ReportUpdateFavoriteError(IFavorite favorite, List<IGroup> newGroups, Exception exception)
-        {
-            this.dispatcher.ReportActionError(UpdateFavorite, favorite, newGroups, this, exception,
-                "Unable to update favorite and its groups in database.");
         }
 
         private void TryUpdateFavorite(IFavorite favorite, List<IGroup> newGroups)
@@ -163,15 +211,11 @@ namespace Terminals.Data.DB
             // commit newly created groups first, otherwise we cant add into them
             List<IGroup> addedGroups = this.groups.AddToDatabase(newGroups);
             UpdateGroupsMembership(favorite, newGroups);
+            this.dispatcher.ReportGroupsAdded(addedGroups);
 
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                var toUpdate = favorite as DbFavorite;
-                database.Cache.AttachFavorite(toUpdate);
-
-                this.dispatcher.ReportGroupsAdded(addedGroups);
-                this.TrySaveAndReportFavoriteUpdate(toUpdate, database);
-            }
+            var toUpdate = favorite as DbFavorite;
+            bool updated = this.UpdateInDatabase(toUpdate);
+            this.ReportFavoriteUpdate(toUpdate, updated);
         }
 
         private void UpdateGroupsMembership(IFavorite favorite, List<IGroup> newGroups)
@@ -180,42 +224,6 @@ namespace Terminals.Data.DB
             List<IGroup> missingGroups = ListsHelper.GetMissingSourcesInTarget(newGroups, favorite.Groups);
             Data.Favorites.AddIntoMissingGroups(this.groups, favorite, missingGroups);
             Data.Groups.RemoveFavoritesFromGroups(new List<IFavorite> { favorite }, redundantGroups);
-        }
-
-        private void TrySaveAndReportFavoriteUpdate(DbFavorite toUpdate, Database database)
-        {
-            try
-            {
-                this.SaveAndReportFavoriteUpdated(database, toUpdate);
-            }
-            catch (DbUpdateException)
-            {
-                this.TryToRefreshUpdatedFavorite(toUpdate, database);
-            }
-        }
-
-        private void TryToRefreshUpdatedFavorite(DbFavorite toUpdate, Database database)
-        {
-            try
-            {
-                database.RefreshEntity(toUpdate);
-                this.SaveAndReportFavoriteUpdated(database, toUpdate);
-            }
-            catch (InvalidOperationException)
-            {
-                this.cache.Delete(toUpdate);
-                this.dispatcher.ReportFavoriteDeleted(toUpdate);
-            }
-        }
-
-        private void SaveAndReportFavoriteUpdated(Database database, DbFavorite favorite)
-        {
-            database.Cache.MarkFavoriteAsModified(favorite);
-            database.SaveImmediatelyIfRequested();
-            this.favoriteIcons.UpdateImageInDatabase(favorite, database);
-            database.Cache.DetachFavorite(favorite);
-            this.cache.Update(favorite);
-            this.dispatcher.ReportFavoriteUpdated(favorite);
         }
 
         public void Delete(IFavorite favorite)
@@ -228,62 +236,55 @@ namespace Terminals.Data.DB
         {
             try
             {
-                this.TryDeleteInTransaction(favorites);
+                this.TryDelete(favorites);
             }
-            catch (DbUpdateException) // item already removed
-            {
-                var toRemove = favorites.Cast<DbFavorite>().ToList();
-                this.FinishRemove(favorites, toRemove);
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Delete, favorites, this, exception,
                                                   "Unable to delete favorites from database");
             }
         }
 
-        private void TryDeleteInTransaction(List<IFavorite> favorites)
-        {
-            using (var transaction = new TransactionScope())
-            {
-                this.TryDelete(favorites);
-                transaction.Complete();
-            }
-        }
-
         private void TryDelete(List<IFavorite> favorites)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            List<DbFavorite> favoritesToDelete = favorites.Cast<DbFavorite>().ToList();
+            List<int> ids = favoritesToDelete.Select(favorite => favorite.Id).ToList();
+
+            // favorites already removed by someone else are removed only from the cache
+            using (DbSession session = this.Database.OpenTransaction())
             {
-                List<DbFavorite> favoritesToDelete = favorites.Cast<DbFavorite>().ToList();
-                List<DbCredentialBase> redundantCredentialBase = SelectRedundantCredentialBase(favoritesToDelete);
-                this.DeleteFavoritesFromDatabase(database, favoritesToDelete);
-                database.SaveImmediatelyIfRequested();
-                database.RemoveRedundantCredentialBase(redundantCredentialBase);
-                database.SaveImmediatelyIfRequested();
-                this.groups.RefreshCache();
-                this.FinishRemove(favorites, favoritesToDelete);
+                for (int index = 0; index < ids.Count; index += DELETE_BATCH_SIZE)
+                {
+                    List<int> batch = ids.Skip(index).Take(DELETE_BATCH_SIZE).ToList();
+                    DeleteFromDatabase(session, batch);
+                }
+
+                session.Commit();
             }
+
+            this.groups.RefreshCache();
+            this.FinishRemove(favorites, favoritesToDelete);
         }
 
-        private static List<DbCredentialBase> SelectRedundantCredentialBase(IEnumerable<DbFavorite> favorites)
+        private static void DeleteFromDatabase(DbSession session, List<int> ids)
         {
-            return favorites.Where(f => f.Details.CredentialBaseToRemove != null)
-                            .Select(f => f.Details.CredentialBaseToRemove)
-                            .ToList();
+            var parameters = new { Ids = ids };
+            List<int> credentialBases = session.Query<int>(SELECT_CREDENTIAL_BASES, parameters);
+            session.Execute(DELETE_HISTORY, parameters);
+            session.Execute(DELETE_MEMBERSHIP, parameters);
+            session.Execute(DELETE_SECURITY, parameters);
+            session.Execute(DELETE_DISPLAY, parameters);
+            session.Execute(DELETE_EXECUTE, parameters);
+            session.Execute(DELETE_FAVORITES, parameters);
+
+            if (credentialBases.Count > 0)
+                session.Execute(DELETE_CREDENTIAL_BASES, new { Ids = credentialBases });
         }
 
         private void FinishRemove(List<IFavorite> favorites, List<DbFavorite> favoritesToDelete)
         {
             this.cache.Delete(favoritesToDelete);
             this.dispatcher.ReportFavoritesDeleted(favorites);
-        }
-
-        private void DeleteFavoritesFromDatabase(Database database, List<DbFavorite> favorites)
-        {
-            // we don't have to attach the details, because they will be deleted by reference constraints
-            database.Cache.AttachAll(favorites);
-            database.DeleteAll(favorites);
         }
 
         public SortableList<IFavorite> ToListOrderedByDefaultSorting()
@@ -297,7 +298,7 @@ namespace Terminals.Data.DB
             {
                 this.TryApplyCredentials(selectedFavorites, credential);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(ApplyCredentialsToAllFavorites, selectedFavorites, credential,
                      this, exception, "Unable to set credentials on favorites.");
@@ -306,16 +307,8 @@ namespace Terminals.Data.DB
 
         private void TryApplyCredentials(List<IFavorite> selectedFavorites, ICredentialSet credential)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                var dbFavorites = selectedFavorites.Cast<DbFavorite>().ToList();
-                Data.Favorites.ApplyCredentialsToFavorites(selectedFavorites, credential);
-                database.Cache.AttachAll(dbFavorites);
-                // here we have to mark it modified, because caching detail properties
-                // sets proper credential set reference
-                database.Cache.MarkAsModified(dbFavorites);
-                this.batchActions.SaveAndReportFavoritesUpdated(database, dbFavorites, selectedFavorites);
-            }
+            Data.Favorites.ApplyCredentialsToFavorites(selectedFavorites, credential);
+            this.batchActions.SaveAndReportFavoritesUpdated(selectedFavorites);
         }
 
         public void SetPasswordToAllFavorites(List<IFavorite> selectedFavorites, string newPassword)
@@ -363,6 +356,7 @@ namespace Terminals.Data.DB
         {
             List<DbFavorite> newlyLoaded = LoadFromDatabase();
             List<DbFavorite> oldFavorites = this.Cached;
+
             List<DbFavorite> missing = ListsHelper.GetMissingSourcesInTarget(newlyLoaded, oldFavorites, new ByIdComparer<DbFavorite>());
             List<DbFavorite> redundant = ListsHelper.GetMissingSourcesInTarget(oldFavorites, newlyLoaded, new ByIdComparer<DbFavorite>());
             List<DbFavorite> toUpdate = newlyLoaded.Intersect(oldFavorites, new ChangedVersionComparer()).ToList();
@@ -395,7 +389,7 @@ namespace Terminals.Data.DB
             {
                 return this.TryLoadFromDatabase();
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 return this.dispatcher.ReportFunctionError(LoadFromDatabase, this, exception,
                     "Unable to load favorites from database.");
@@ -405,14 +399,10 @@ namespace Terminals.Data.DB
         private List<DbFavorite> TryLoadFromDatabase()
         {
             string[] knownProtocols = this.connectionManager.GetAvailableProtocols();
-            using (Database database = DatabaseConnections.CreateInstance())
+
+            using (DbSession session = this.Database.Open())
             {
-                // to list because Linq to entities allows only cast to primitive types.
-                // cant use connectionManager.IsKnownProtocol because it cant be translated to serverside query.
-                List<DbFavorite> favorites = database.Favorites
-                    .Where(f => knownProtocols.Contains(f.Protocol))
-                    .ToList();
-                database.Cache.DetachAll(favorites);
+                List<DbFavorite> favorites = session.Query<DbFavorite>(SELECT_BY_PROTOCOLS, new { Protocols = knownProtocols });
                 favorites.ForEach(this.PrepareFavorite);
                 return favorites;
             }
@@ -423,7 +413,7 @@ namespace Terminals.Data.DB
             favorite.AssignStores(this.groups, this.credentials, this.dispatcher);
             // not real change, but synchronizing loaded properties to empty state, before details are loaded from DB.
             var correctOptions = this.connectionManager.UpdateProtocolPropertiesByProtocol(favorite.Protocol, new EmptyOptions());
-            favorite.ChangeProtocol(favorite.Protocol, correctOptions);
+            favorite.AssignProtocol(favorite.Protocol, correctOptions);
         }
 
         #region IEnumerable members

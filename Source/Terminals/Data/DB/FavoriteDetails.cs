@@ -1,6 +1,6 @@
 ﻿using System;
-using System.Data;
-using System.Data.Entity.Infrastructure;
+using System.Data.Common;
+using Terminals.Data.Sql;
 using Unified;
 
 namespace Terminals.Data.DB
@@ -8,21 +8,92 @@ namespace Terminals.Data.DB
     internal partial class DbFavorite : IFavorite
     {
         /// <summary>
-        /// Manages lazy loading and caching of the favorite extended properties, which are modeled
-        /// as referenced entities. Also handles manual loading/saving of icon and favorite protocol properties.
+        /// Lazy loading for favorite details (security, display options, execute before connect
+        /// and protocol properties). Details are stored in separate tables.
         /// </summary>
         internal class FavoriteDetails
         {
+            private const string SELECT_SECURITY =
+                "SELECT [CredentialId], [CredentialBaseId] FROM [Security] WHERE [FavoriteId] = @FavoriteId";
+
+            private const string SELECT_CREDENTIAL_BASE =
+                @"SELECT [Id], [EncryptedUserName], [EncryptedDomain], [EncryptedPassword]
+                  FROM [CredentialBase] WHERE [Id] = @Id";
+
+            private const string SELECT_DISPLAY =
+                @"SELECT [FavoriteId], [Height], [Width], [Size], [Colors]
+                  FROM [DisplayOptions] WHERE [FavoriteId] = @FavoriteId";
+
+            private const string SELECT_EXECUTE =
+                @"SELECT [FavoriteId], [Enabled] AS [Execute], [Command], [CommandArguments], [InitialDirectory], [WaitForExit]
+                  FROM [BeforeConnectExecute] WHERE [FavoriteId] = @FavoriteId";
+
+            private const string SELECT_PROTOCOL_PROPERTIES =
+                "SELECT [ProtocolProperties] FROM [Favorites] WHERE [Id] = @Id";
+
+            private const string INSERT_CREDENTIAL_BASE =
+                @"INSERT INTO [CredentialBase] ([EncryptedUserName], [EncryptedDomain], [EncryptedPassword])
+                  VALUES (@EncryptedUserName, @EncryptedDomain, @EncryptedPassword)";
+
+            private const string UPDATE_CREDENTIAL_BASE =
+                @"UPDATE [CredentialBase] SET [EncryptedUserName] = @EncryptedUserName,
+                  [EncryptedDomain] = @EncryptedDomain, [EncryptedPassword] = @EncryptedPassword
+                  WHERE [Id] = @Id";
+
+            private const string UPDATE_SECURITY =
+                @"UPDATE [Security] SET [CredentialId] = @CredentialId, [CredentialBaseId] = @CredentialBaseId
+                  WHERE [FavoriteId] = @FavoriteId";
+
+            private const string INSERT_SECURITY =
+                @"INSERT INTO [Security] ([FavoriteId], [CredentialId], [CredentialBaseId])
+                  VALUES (@FavoriteId, @CredentialId, @CredentialBaseId)";
+
+            private const string UPDATE_DISPLAY =
+                @"UPDATE [DisplayOptions] SET [Height] = @Height, [Width] = @Width, [Size] = @Size, [Colors] = @Colors
+                  WHERE [FavoriteId] = @FavoriteId";
+
+            private const string INSERT_DISPLAY =
+                @"INSERT INTO [DisplayOptions] ([FavoriteId], [Height], [Width], [Size], [Colors])
+                  VALUES (@FavoriteId, @Height, @Width, @Size, @Colors)";
+
+            private const string UPDATE_EXECUTE =
+                @"UPDATE [BeforeConnectExecute] SET [Enabled] = @Enabled, [Command] = @Command,
+                  [CommandArguments] = @CommandArguments, [InitialDirectory] = @InitialDirectory,
+                  [WaitForExit] = @WaitForExit
+                  WHERE [FavoriteId] = @FavoriteId";
+
+            private const string INSERT_EXECUTE =
+                @"INSERT INTO [BeforeConnectExecute] ([FavoriteId], [Enabled], [Command], [CommandArguments],
+                  [InitialDirectory], [WaitForExit])
+                  VALUES (@FavoriteId, @Enabled, @Command, @CommandArguments, @InitialDirectory, @WaitForExit)";
+
             private readonly DbFavorite favorite;
 
-            // cached copies of reference properties
             internal DataDispatcher Dispatcher { get; set; }
+
             internal DbSecurityOptions Security { get; private set; }
+
             internal DbBeforeConnectExecute ExecuteBeforeConnect { get; private set; }
+
             internal DbDisplayOptions Display { get; private set; }
 
             private bool protocolPropertiesLoaded;
 
+            /// <summary>
+            /// Gets the flag, if the protocol properties in memory are the actual value,
+            /// which has to be stored. Otherwise they weren't loaded from database yet.
+            /// </summary>
+            internal bool ProtocolPropertiesLoaded
+            {
+                get
+                {
+                    return this.favorite.isNewlyCreated || this.protocolPropertiesLoaded;
+                }
+            }
+
+            /// <summary>
+            /// Gets the flag indicating, if the details are loaded (all of them are loaded at once).
+            /// </summary>
             internal bool Loaded
             {
                 get
@@ -31,26 +102,11 @@ namespace Terminals.Data.DB
                 }
             }
 
-            public DbCredentialBase CredentialBaseToRemove
-            {
-                get
-                {
-                    // dont return credential base, if if wasnt saved yet
-                    if (this.Loaded && !this.Security.NewCachedCredentials)
-                        return this.Security.CachedCredentials;
-                    return null;
-                }
-            }
-
             internal FavoriteDetails(DbFavorite favorite)
             {
                 this.favorite = favorite;
             }
 
-            /// <summary>
-            /// Loads security, Execute and display options from database.
-            /// Doesnt load protocol properties or icon
-            /// </summary>
             internal void Load()
             {
                 if (!this.Loaded && !this.favorite.isNewlyCreated)
@@ -63,8 +119,7 @@ namespace Terminals.Data.DB
                 {
                     this.TryLoadDetailsFromDatabase();
                 }
-                // concurrency: no idea how to solve favorite details loading
-                catch (EntityException exception)
+                catch (DbException exception)
                 {
                     ReleaseReferences(); // rollback loading
                     this.Dispatcher.ReportActionError(LoadDetailsFromDatabase, this.favorite, exception,
@@ -74,12 +129,35 @@ namespace Terminals.Data.DB
 
             private void TryLoadDetailsFromDatabase()
             {
-                using (Database database = DatabaseConnections.CreateInstance())
+                int favoriteId = this.favorite.Id;
+                var favoriteParameter = new { FavoriteId = favoriteId };
+
+                using (DbSession session = this.favorite.Database.Open())
                 {
-                    database.Favorites.Attach(this.favorite);
-                    this.LoadReferences(database);
-                    this.LoadFieldsFromReferences();
-                    database.Cache.DetachFavorite(this.favorite);
+                    SecurityRow securityRow = session.QueryFirstOrDefault<SecurityRow>(SELECT_SECURITY, favoriteParameter);
+                    DbCredentialBase credentialBase = null;
+                    if (securityRow != null && securityRow.CredentialBaseId.HasValue)
+                        credentialBase = session.QueryFirstOrDefault<DbCredentialBase>(SELECT_CREDENTIAL_BASE,
+                            new { Id = securityRow.CredentialBaseId.Value });
+
+                    DbDisplayOptions display = session.QueryFirstOrDefault<DbDisplayOptions>(SELECT_DISPLAY, favoriteParameter) ??
+                        new DbDisplayOptions { FavoriteId = favoriteId };
+
+                    DbBeforeConnectExecute execute = session.QueryFirstOrDefault<DbBeforeConnectExecute>(SELECT_EXECUTE, favoriteParameter) ??
+                        new DbBeforeConnectExecute { FavoriteId = favoriteId };
+
+                    var security = new DbSecurityOptions { FavoriteId = favoriteId };
+                    security.AssignStores(this.favorite.credentials);
+                    int? credentialId = securityRow != null ? securityRow.CredentialId : null;
+                    security.LoadFromDatabase(credentialId, credentialBase);
+
+                    this.favorite.Security = security;
+                    this.favorite.Display = display;
+                    this.favorite.ExecuteBeforeConnect = execute;
+
+                    this.Security = security;
+                    this.Display = display;
+                    this.ExecuteBeforeConnect = execute;
                 }
             }
 
@@ -92,63 +170,85 @@ namespace Terminals.Data.DB
                 this.ExecuteBeforeConnect = this.favorite.ExecuteBeforeConnect;
             }
 
-            private void LoadReferences(Database database)
-            {
-                DbEntityEntry<DbFavorite> favoriteEntry = database.Entry(this.favorite);
-                favoriteEntry.Reference(f => f.Security).Load();
-                // we have to load security references after the parent references is loaded
-                this.favorite.Security.LoadReferences(database);
-                favoriteEntry.Reference(f => f.Display).Load();
-                favoriteEntry.Reference(f => f.ExecuteBeforeConnect).Load();
-            }
-
-            internal void Save(Database database)
-            {
-                // partial save possible of of next methods, try to save as much as possible
-                if (this.Loaded)
-                    this.Security.Save();
-                
-                this.SaveProtocolProperties(database);
-            }
-
             /// <summary>
-            /// Using given database context commits changes of protocol properties into the database
+            /// Stores the details, if they are loaded. The favorite has to be already stored in database.
             /// </summary>
-            private void SaveProtocolProperties(Database database)
+            internal void Save(DbSession session)
             {
-                try
+                if (!this.Loaded)
+                    return;
+
+                int favoriteId = this.favorite.Id;
+                this.SaveSecurity(session, favoriteId);
+
+                DbDisplayOptions display = this.Display;
+                Upsert(session, UPDATE_DISPLAY, INSERT_DISPLAY, new
                 {
-                    string serializedProperties = Serialize.SerializeXMLAsString(this.favorite.protocolProperties);
-                    database.UpdateFavoriteProtocolProperties(this.favorite.Id, serializedProperties);
-                    this.favorite.isNewlyCreated = false;
-                }
-                catch (DbUpdateException)
+                    FavoriteId = favoriteId,
+                    display.Height,
+                    display.Width,
+                    display.Size,
+                    display.Colors
+                });
+
+                DbBeforeConnectExecute execute = this.ExecuteBeforeConnect;
+                Upsert(session, UPDATE_EXECUTE, INSERT_EXECUTE, new
                 {
-                    // recovery will be done by next update
-                    Logging.Error("Unable to update favorite protocol properties in database because of concurrency exception");
-                }
-                catch (EntityException exception)
-                {
-                    this.Dispatcher.ReportActionError(SaveProtocolProperties, database, this.favorite,
-                                                      exception, "Unable to Save favorite protocol properties to database.\r\nDatabase connection lost.");
-                }
+                    FavoriteId = favoriteId,
+                    Enabled = execute.Execute,
+                    execute.Command,
+                    execute.CommandArguments,
+                    execute.InitialDirectory,
+                    execute.WaitForExit
+                });
             }
 
-            /// <summary>
-            /// Realization of expensive property lazy loading
-            /// </summary>
+            private void SaveSecurity(DbSession session, int favoriteId)
+            {
+                DbCredentialBase credentials = this.Security.CachedCredentials;
+                int? credentialBaseId = null;
+
+                if (credentials != null)
+                {
+                    var credentialParameters = new
+                    {
+                        credentials.Id,
+                        credentials.EncryptedUserName,
+                        credentials.EncryptedDomain,
+                        credentials.EncryptedPassword
+                    };
+
+                    if (this.Security.NewCachedCredentials || credentials.Id == 0)
+                        credentials.Id = session.Insert(INSERT_CREDENTIAL_BASE, credentialParameters);
+                    else
+                        session.Execute(UPDATE_CREDENTIAL_BASE, credentialParameters);
+
+                    credentialBaseId = credentials.Id;
+                }
+
+                Upsert(session, UPDATE_SECURITY, INSERT_SECURITY, new
+                {
+                    FavoriteId = favoriteId,
+                    CredentialId = this.Security.StoredCredentialSetId,
+                    CredentialBaseId = credentialBaseId
+                });
+
+                this.Security.Save();
+            }
+
+            private static void Upsert(DbSession session, string updateSql, string insertSql, object parameters)
+            {
+                if (session.Execute(updateSql, parameters) == 0)
+                    session.Execute(insertSql, parameters);
+            }
+
             internal void LoadProtocolProperties()
             {
                 try
                 {
                     this.TryLoadPotocolProperties();
                 }
-                catch (DbUpdateException)
-                {
-                    // load default values, because have load something, the favorite will be removed by next refresh
-                    this.favorite.protocolProperties = new EmptyOptions();
-                }
-                catch (EntityException exception)
+                catch (DbException exception)
                 {
                     this.Dispatcher.ReportActionError(LoadProtocolProperties, this.favorite, exception,
                         "Unable to load favorite protocol properties from database.\r\nDatabase connection lost.");
@@ -159,29 +259,40 @@ namespace Terminals.Data.DB
             {
                 if (!this.favorite.isNewlyCreated && !this.protocolPropertiesLoaded)
                 {
-                    this.favorite.protocolProperties = this.LoadPropertiesFromDatabase();
+                    ProtocolOptions loaded = this.LoadPropertiesFromDatabase();
+                    if (loaded != null)
+                        this.favorite.protocolProperties = loaded;
+
                     this.protocolPropertiesLoaded = true;
                 }
             }
 
             private ProtocolOptions LoadPropertiesFromDatabase()
             {
-                using (Database database = DatabaseConnections.CreateInstance())
+                using (DbSession session = this.favorite.Database.Open())
                 {
-                    string serializedProperties = database.GetProtocolPropertiesByFavorite(this.favorite.Id);
+                    string serializedProperties = session.QueryFirstOrDefault<string>(SELECT_PROTOCOL_PROPERTIES,
+                        new { this.favorite.Id });
+
+                    if (string.IsNullOrEmpty(serializedProperties))
+                        return null;
+
                     Type propertiesType = this.favorite.protocolProperties.GetType();
                     return Serialize.DeSerializeXML(serializedProperties, propertiesType) as ProtocolOptions;
                 }
             }
 
             /// <summary>
-            /// Releases cached lazy loaded properties to force refresh by next access
+            /// Marks the protocol properties in memory as the actual value, which has to be stored.
             /// </summary>
+            internal void MarkProtocolPropertiesLoaded()
+            {
+                this.protocolPropertiesLoaded = true;
+            }
+
             internal void ReleaseLoadedDetails()
             {
-                // release protocolProperties, icon, other detail properties, not loaded with Entity
                 this.protocolPropertiesLoaded = false;
-                // don't dispose, because there is may be shared default protocol icon, which is still in use
                 this.favorite.toolBarIcon = null;
                 this.ReleaseReferences();
             }
@@ -193,18 +304,38 @@ namespace Terminals.Data.DB
                 this.ExecuteBeforeConnect = null;
             }
 
-            /// <summary>
-            /// Doesnt copy intern flags, about loaded state of protocol properties and details
-            /// </summary>
             internal void UpdateFrom(FavoriteDetails source)
             {
                 this.Security.UpdateFrom(source.Security);
                 this.Display.UpdateFrom(source.Display);
                 this.ExecuteBeforeConnect.UpdateFrom(source.ExecuteBeforeConnect);
             }
+
+            /// <summary>
+            /// One row of the Security table.
+            /// </summary>
+            private class SecurityRow
+            {
+                public int? CredentialId { get; set; }
+
+                public int? CredentialBaseId { get; set; }
+            }
         }
 
         public void ChangeProtocol(string protocol, ProtocolOptions options)
+        {
+            this.AssignProtocol(protocol, options);
+
+            // called also from constructor, before the details are created
+            if (this.Details != null)
+                this.Details.MarkProtocolPropertiesLoaded();
+        }
+
+        /// <summary>
+        /// Sets the protocol without marking the properties as loaded.
+        /// Used to prepare the properties type, before they are loaded from database.
+        /// </summary>
+        internal void AssignProtocol(string protocol, ProtocolOptions options)
         {
             this.protocol = protocol;
             this.protocolProperties = options;

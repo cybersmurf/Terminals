@@ -40,31 +40,6 @@ namespace Terminals.Data.DB
             this.SaveChanges();
         }
 
-        public override int SaveChanges()
-        {
-            IEnumerable<DbFavorite> changedFavorites = this.GetChangedOrAddedFavorites();
-            // add to database first, otherwise the favorite properties cant be committed.
-            int returnValue = base.SaveChanges();
-            this.SaveFavoriteDetails(changedFavorites);
-            return returnValue;
-        }
-
-        private void SaveFavoriteDetails(IEnumerable<DbFavorite> changedFavorites)
-        {
-            foreach (DbFavorite favorite in changedFavorites)
-            {
-                favorite.SaveDetails(this);
-            }
-        }
-
-        private IEnumerable<DbFavorite> GetChangedOrAddedFavorites()
-        {
-            return this.ChangeTracker.Entries<DbFavorite>()
-                .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
-                .Select(change => change.Entity)
-                .ToList();
-        }
-
         internal byte[] GetFavoriteIcon(int favoriteId)
         {
             byte[] obtained = this.GetFavoriteIcon((int?)favoriteId).FirstOrDefault();
