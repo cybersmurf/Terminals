@@ -129,7 +129,7 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 
 ### Fáze 0 – Základ (1–2 týdny)
 - [x] Rozhodnout základ: pracuje se nad `46-putty` ve větvi `feature/db-providers`, technologie Dapper (rozhodnuto 15. 12. 2026).
-- [ ] Zelené CI. Lokálně (VS 2026, LocalDB) build i všechny testy procházejí. CI na GitHubu na `46-putty` padá od března 2026, logy už nejsou dostupné a krok s LocalDB je zakomentovaný. Oprava vyžaduje běhy na GitHubu.
+- [ ] Zelené CI. Lokálně (VS 2026, LocalDB) build i všechny testy procházejí. CI na GitHubu na `46-putty` padá od března 2026, logy už nejsou dostupné a krok s LocalDB je zakomentovaný. Oprava vyžaduje běhy na GitHubu. Workflow je upravené (LocalDB, filtr větví `**`, aby se spouštěl i pro větve s lomítkem); ve forku `cybersmurf/Terminals` se zatím žádný běh nespustil.
 - [x] Smazat mrtvý `Data/DB/DataBase.cs`.
 - [x] **Sdílená sada testů nad `IPersistence`** v `Source/Tests/Persistence`: 21 testů (oblíbené položky, skupiny, přihlašovací údaje, historie), které běží proti `FilePersistence` i `SqlPersistence` (42 běhů). Data zapisuje jedna instance a ověřuje je nová instance nad stejným úložištěm, bez znalosti EF. Nová úložiště přidají jen vlastní `IPersistenceTestStore`. Testy pro SQL Server mají kategorii `SqlServer`.
 - [x] Opravy chyb SQL vrstvy, které sada odhalila:
@@ -142,12 +142,14 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 - [x] `PersistenceFactory` vybírá úložiště podle typu a provideru. Neznámý provider (např. z konfigurace novější verze) znamená návrat k souborovému úložišti a zápis do logu.
 - [x] Testy: registr dialektů, `SqlServerDialect` nad LocalDB, výběr úložiště (16 nových testů).
 
-### Fáze 2 – Nová datová vrstva (4–6 týdnů)
-- [ ] `SchemaMigrator` + skripty v2 pro SQL Server (upgrade z 1.0.0 i čistá instalace).
-- [ ] Repozitáře nad Dapperem a `DbPersistence` implementující `IPersistence`.
-- [ ] Hesla a databázové hlavní heslo (přenést `DatabasePasswordUpdate` do transakce).
-- [ ] Sdílená sada testů projde proti SQL Serveru přes novou vrstvu.
-- [ ] Odstranit EF5, EDMX a šablony T4.
+### Fáze 2 – Nová datová vrstva (hotovo 15. 12. 2026)
+- [x] **Datová vrstva přepsaná z EF5 na Dapper** (místo samostatné `DbPersistence` se přepsala přímo `SqlPersistence`, rozhraní `IPersistence` beze změny). Infrastruktura v `Data/Sql`: `DbSession` (spojení a transakce), `SqlDatabase`, SQL s identifikátory v hranatých závorkách (`SqlIdentifiers.Requote` pro další dialekty). Zápis, který ovlivní 0 řádků, znamená, že položku mezitím smazal jiný uživatel; aplikace to hlásí stejně jako dřív.
+- [x] Hesla a databázové hlavní heslo: `DatabasePasswordUpdate` přešifruje přihlašovací údaje i vlastnosti RDP v jedné transakci.
+- [x] Sdílená sada testů prochází proti SQL Serveru přes novou vrstvu (i proti databázi vytvořené jen migrátorem). Celkem 410 testů, 3 přeskočené.
+- [x] Odstraněn EF5, EDMX a šablony T4, také z instalátoru a `PackageFiles.ps1`. Opravený konflikt verzí `System.Threading.Tasks.Extensions` (odstraněn trik s netstandard2.0).
+- [x] `SchemaMigrator` s očíslovanými skripty v prostředcích sestavení a tabulkou `SchemaVersions`. `001_InitialSchema.sql` přesně odpovídá schématu 1.0.0 (ověřeno porovnáním sloupců a klíčů s původní mdf), bez uložených procedur. Stávající databáze (tabulka `Favorites` bez `SchemaVersions`) se označí jako verze 1, databáze novější než aplikace se odmítne. Migrátor se nespouští při startu, protože týmový uživatel databáze nemusí mít práva na DDL; spustí ho tlačítko v UI z fáze 3.
+- [x] Opravená chyba: úprava oblíbené položky bez načtených vlastností protokolu přepsala nastavení RDP výchozími hodnotami. Vlastnosti se teď zapisují jen po načtení nebo změně.
+- Otevřené: sloupec `Version` (SQL Server `timestamp`) se čte po zápisu kvůli porovnání změn; pro další databáze ho nahradí přenositelné řešení (fáze 3, souvisí s optimistickým zamykáním ve fázi 4).
 
 ### Fáze 3 – Nové databáze (3–4 týdny)
 - [ ] **SQLite** (lokální soubor; ideální pro testy v CI bez serveru).
