@@ -1,22 +1,38 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Transactions;
 using System.Xml.Linq;
+using Terminals.Common.Connections;
 using Terminals.Data.Credentials;
+using Terminals.Data.Sql;
 using Terminals.Security;
 
 namespace Terminals.Data.DB
 {
     internal class DatabasePasswordUpdate
     {
+        private const string SELECT_CREDENTIALS =
+            "SELECT [Id], [EncryptedUserName], [EncryptedDomain], [EncryptedPassword] FROM [CredentialBase]";
+
+        private const string UPDATE_CREDENTIALS =
+            @"UPDATE [CredentialBase] SET [EncryptedUserName] = @EncryptedUserName,
+              [EncryptedDomain] = @EncryptedDomain, [EncryptedPassword] = @EncryptedPassword
+              WHERE [Id] = @Id";
+
+        private const string SELECT_FAVORITE_IDS_BY_PROTOCOL = "SELECT [Id] FROM [Favorites] WHERE [Protocol] = @Protocol";
+
+        private const string SELECT_PROTOCOL_PROPERTIES = "SELECT [ProtocolProperties] FROM [Favorites] WHERE [Id] = @Id";
+
+        private const string UPDATE_PROTOCOL_PROPERTIES =
+            "UPDATE [Favorites] SET [ProtocolProperties] = @ProtocolProperties WHERE [Id] = @Id";
+
         private SqlPersistenceSecurity persistenceSecurity;
 
         private string newStoredKey = string.Empty;
 
         private string newKeyMaterial;
 
-        private Database database;
+        private DbSession session;
 
         /// <summary>
         /// Only for security reasons
@@ -52,12 +68,15 @@ namespace Terminals.Data.DB
 
         private void CommitMasterPasswordInTransaction(string connectionString)
         {
-            using (var transaction = new TransactionScope())
+            using (this.session = DatabaseConnections.CreateDatabase(connectionString).OpenTransaction())
             {
                 // dangerous operation, which may break all stored passwords or database access
-                this.CommitNewMastrerPassord(connectionString);
-                transaction.Complete();
+                this.UpdateStoredPasswords();
+                DatabaseOptions.UpdateMasterPasswordHash(this.session, this.newStoredKey);
+                this.session.Commit();
             }
+
+            this.session = null;
         }
 
         private void Configure(string connectionString, string oldPassword, string newPassword)
@@ -71,21 +90,11 @@ namespace Terminals.Data.DB
             this.newKeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(newPassword, this.newStoredKey);
         }
 
-        private void CommitNewMastrerPassord(string connectionString)
-        {
-            using (this.database = DatabaseConnections.CreateInstance(connectionString))
-            {
-                UpdateStoredPasswords();
-                this.database.UpdateMasterPassword(this.newStoredKey);
-                this.database.SaveChanges();
-            }
-            this.database = null;
-        }
-
         private void UpdateStoredPasswords()
         {
             this.UpdateCredentialBasePasswords();
-            List<int> rdpFavoriteIds = this.database.GetRdpFavoriteIds();
+            List<int> rdpFavoriteIds = this.session.Query<int>(SELECT_FAVORITE_IDS_BY_PROTOCOL,
+                new { Protocol = KnownConnectionConstants.RDP });
             this.UpdateFavoriteProtocolPasswords(rdpFavoriteIds);
         }
 
@@ -95,9 +104,13 @@ namespace Terminals.Data.DB
             {
                 // there is no other choice, we have to download the properties content
                 // end replace the passwords xml element content
-                string rdpOptions = this.database.GetProtocolPropertiesByFavorite(favoriteId);
+                var favoriteParameter = new { Id = favoriteId };
+                string rdpOptions = this.session.QueryFirstOrDefault<string>(SELECT_PROTOCOL_PROPERTIES, favoriteParameter);
+                if (string.IsNullOrEmpty(rdpOptions))
+                    continue;
+
                 rdpOptions = this.UpdateThePropertiesPassword(rdpOptions);
-                this.database.UpdateFavoriteProtocolProperties(favoriteId, rdpOptions);
+                this.session.Execute(UPDATE_PROTOCOL_PROPERTIES, new { Id = favoriteId, ProtocolProperties = rdpOptions });
             }
         }
 
@@ -118,10 +131,19 @@ namespace Terminals.Data.DB
         /// </summary>
         private void UpdateCredentialBasePasswords()
         {
-            foreach (DbCredentialBase credentials in this.database.CredentialBase)
+            List<DbCredentialBase> stored = this.session.Query<DbCredentialBase>(SELECT_CREDENTIALS);
+
+            foreach (DbCredentialBase credentials in stored)
             {
                 var guarded = new GuardedCredential(credentials, this.persistenceSecurity);
                 guarded.UpdatePasswordByNewKeyMaterial(this.newKeyMaterial);
+                this.session.Execute(UPDATE_CREDENTIALS, new
+                {
+                    credentials.Id,
+                    credentials.EncryptedUserName,
+                    credentials.EncryptedDomain,
+                    credentials.EncryptedPassword
+                });
             }
         }
     }

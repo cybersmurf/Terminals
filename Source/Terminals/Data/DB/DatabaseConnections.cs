@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data.EntityClient;
 using Terminals.Configuration;
+using Terminals.Data.Sql;
 using Terminals.Security;
 
 namespace Terminals.Data.DB
@@ -10,6 +11,11 @@ namespace Terminals.Data.DB
         private const string PROVIDER = "System.Data.SqlClient";
 
         private static readonly Settings settings = Settings.Instance;
+
+        /// <summary>
+        /// Only SQL Server is supported by the connection configuration (options panel) for now.
+        /// </summary>
+        private static readonly IDbDialect dialect = new SqlServerDialect();
         /// <summary>
         /// Load all the EF metadata from current assembly
         /// </summary>
@@ -86,10 +92,15 @@ namespace Terminals.Data.DB
 
         internal static string TryGetMasterPasswordHash(string connectionString)
         {
-            using (Database database = CreateInstance(connectionString))
+            using (DbSession session = CreateDatabase(connectionString).Open())
             {
-                return database.GetMasterPasswordHash();
+                return DatabaseOptions.GetMasterPasswordHash(session);
             }
+        }
+
+        internal static SqlDatabase CreateDatabase(string connectionString)
+        {
+            return new SqlDatabase(dialect, () => connectionString);
         }
 
         internal static TestConnectionResult ValidateDatabaseConnection(string connectionString, string databasePassword)

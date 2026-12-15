@@ -143,6 +143,7 @@
     <Compile Include="Data\AuthenticationPrompt.cs" />
     <Compile Include="Data\AuthenticationSequence.cs" />
     <Compile Include="Data\DB\DatabaseConnections.cs" />
+    <Compile Include="Data\DB\DatabaseOptions.cs" />
     <Compile Include="Data\DB\DatabasePasswordUpdate.cs" />
     <Compile Include="Data\DB\DbBeforeConnectExecute.cs">
       <DependentUpon>SQLPersistence.tt</DependentUpon>

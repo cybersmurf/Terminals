@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data;
+using System.Data.Common;
 using System.Linq;
 using Terminals.Data.History;
+using Terminals.Data.Sql;
 using Terminals.History;
 using Terminals.Network;
 
@@ -14,6 +15,20 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class ConnectionHistory : IConnectionHistory
     {
+        private const string SELECT_FAVORITES_BY_DATE =
+            "SELECT DISTINCT [FavoriteId] FROM [History] WHERE @From < [Date] AND [Date] < @To";
+
+        private const string COUNT_IN_SECOND =
+            @"SELECT COUNT(*) FROM [History] WHERE [FavoriteId] = @FavoriteId AND [UserSid] = @UserSid
+              AND [Date] >= @SecondStart AND [Date] < @SecondEnd";
+
+        private const string INSERT =
+            "INSERT INTO [History] ([FavoriteId], [Date], [UserSid]) VALUES (@FavoriteId, @Date, @UserSid)";
+
+        private const string DELETE_ALL = "DELETE FROM [History]";
+
+        private readonly SqlDatabase database;
+
         /// <summary>
         /// Access the cached items, instead of retrieving them from database
         /// </summary>
@@ -32,10 +47,11 @@ namespace Terminals.Data.DB
 
         public event Action HistoryClear;
 
-        internal ConnectionHistory(Favorites favorites, DataDispatcher dispatcher)
+        internal ConnectionHistory(Favorites favorites, DataDispatcher dispatcher, SqlDatabase database)
         {
             this.favorites = favorites;
             this.dispatcher = dispatcher;
+            this.database = database;
         }
 
         public SortableList<IFavorite> GetDateItems(string historyDateKey)
@@ -64,7 +80,7 @@ namespace Terminals.Data.DB
             {
                 return this.TryLodFromDatabase(historyDateKey);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 return this.dispatcher.ReportFunctionError(this.LoadFromDatabaseByDate, historyDateKey, this,
                      exception, "Unable to load history part form database.\r\nDatabase connection lost.");
@@ -73,11 +89,12 @@ namespace Terminals.Data.DB
 
         private SortableList<IFavorite> TryLodFromDatabase(string historyDateKey)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.Open())
             {
                 HistoryInterval interval = HistoryIntervals.GetIntervalByName(historyDateKey);
                 // store holds dates in UTC
-                var favoriteIds = database.GetFavoritesHistoryByDate(interval.From, interval.To).ToList();
+                List<int> favoriteIds = session.Query<int>(SELECT_FAVORITES_BY_DATE,
+                    new { interval.From, interval.To });
                 IEnumerable<DbFavorite> intervalFavorites =
                     this.favorites.Cast<DbFavorite>().Where(favorite => favoriteIds.Contains(favorite.Id));
                 return Data.Favorites.OrderByDefaultSorting(intervalFavorites);
@@ -102,20 +119,36 @@ namespace Terminals.Data.DB
                 // don't report, if it wasn't successfully added
                 this.FireOnHistoryRecorded(historyTarget);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(AddToDatabase, historyTarget, this, exception,
                          "Unable to save connection history.\r\nDatabase connection lost.");
             }
         }
 
-        private static void TryAddToDatabase(DbFavorite historyTarget)
+        private void TryAddToDatabase(DbFavorite historyTarget)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.OpenTransaction())
             {
                 string userSid = WindowsUserIdentifiers.GetCurrentUserSid();
                 // store holds dates in UTC
-                database.InsertHistory(historyTarget.Id, Moment.Now, userSid);
+                DateTime date = Moment.Now;
+                // the same favorite connected by the same user in the same second is recorded only once
+                DateTime secondStart = date.AddTicks(-(date.Ticks % TimeSpan.TicksPerSecond));
+                var parameters = new
+                {
+                    FavoriteId = historyTarget.Id,
+                    Date = date,
+                    UserSid = userSid,
+                    SecondStart = secondStart,
+                    SecondEnd = secondStart.AddSeconds(1)
+                };
+
+                int recorded = session.ExecuteScalar<int>(COUNT_IN_SECOND, parameters);
+                if (recorded == 0)
+                    session.Execute(INSERT, parameters);
+
+                session.Commit();
             }
         }
 
@@ -136,18 +169,18 @@ namespace Terminals.Data.DB
                 if (HistoryClear != null)
                     HistoryClear();
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(this.Clear, this, exception,
                          "Unable to clear history.\r\nDatabase connection lost.");
             }
         }
 
-        private static void TryClearHistory()
+        private void TryClearHistory()
         {
-            using (var database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.Open())
             {
-                database.ClearHistory();
+                session.Execute(DELETE_ALL);
             }
         }
 

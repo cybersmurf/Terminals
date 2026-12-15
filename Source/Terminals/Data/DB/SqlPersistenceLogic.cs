@@ -115,7 +115,7 @@ namespace Terminals.Data.DB
             this.credentials = new StoredCredentials(this.Dispatcher, this.Database);
             this.favorites = new Favorites(this, this.groups, this.credentials, this.connectionManager, this.favoriteIcons);
             this.groups.AssignStores(this.Dispatcher, this.favorites);
-            this.connectionHistory = new ConnectionHistory(this.favorites, this.Dispatcher);
+            this.connectionHistory = new ConnectionHistory(this.favorites, this.Dispatcher, this.Database);
             this.Factory = new Factory(this.groups, this.favorites, this.credentials, this.Dispatcher, this.connectionManager);
             return true;
         }
