@@ -1,212 +1,321 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-using Tamir.IPLib;
-using Tamir.IPLib.Packets;
+using SharpPcap;
+using SharpPcap.LibPcap;
+using Terminals.Network.Tools.Pcap;
 using Terminals.Services;
 
 namespace Terminals
 {
+    /// <summary>
+    /// Captures packets on selected network interface using Npcap (SharpPcap).
+    /// </summary>
     public partial class PacketCapture : UserControl
     {
+        private readonly object packetsLock = new object();
+
+        private List<CapturedPacket> packets = new List<CapturedPacket>();
+
+        private List<CapturedPacket> newPackets = new List<CapturedPacket>();
+
+        private int updateScheduled;
+
+        private List<LibPcapLiveDevice> devices = new List<LibPcapLiveDevice>();
+
+        private LibPcapLiveDevice device;
+
+        private CaptureFileWriterDevice captureFile;
+
+        private string captureFileName;
+
         public PacketCapture()
         {
             InitializeComponent();
+            this.Disposed += this.PacketCapture_Disposed;
         }
-        MethodInvoker updater;
-        MethodInvoker stopUpdater;
-        PcapDeviceList devices;
-        PcapDevice dev;
+
+        private void PacketCapture_Disposed(object sender, EventArgs e)
+        {
+            if (this.device != null && this.device.Started)
+                this.CloseDevice();
+        }
 
         private void PacketCapture_Load(object sender, EventArgs e)
         {
+            promiscuousCheckbox.Enabled = true;
+            DumpToFileCheckbox.Enabled = true;
+            StopCaptureButton.Enabled = false;
+            this.ShowState(CaptureState.Stopped);
+            this.webBrowser1.DocumentStream = new MemoryStream(Encoding.Default.GetBytes(Properties.Resources.Filtering));
+            this.LoadDevices();
+            this.PacketCapture_Resize(null, null);
+        }
+
+        private void LoadDevices()
+        {
+            if (!NpcapLibrary.EnsureLoaded())
+            {
+                this.DisableCapture("Npcap isn't installed.");
+                ExternalLinks.ShowNpcapPage();
+                return;
+            }
+
             try
             {
-                promiscuousCheckbox.Enabled = true;
-                DumpToFileCheckbox.Enabled = true;
-                StopCaptureButton.Enabled = false;
-                AmberPicture.Visible = true;
-                GreenPicture.Visible = false;
-                RedPicture.Visible = false;
-                updater = new MethodInvoker(UpdateUI);
-                stopUpdater = new MethodInvoker(PcapStopped);
-                devices = SharpPcap.GetAllDevices();
-                foreach (PcapDevice device in devices)
+                this.devices = LibPcapLiveDeviceList.Instance.ToList();
+                foreach (LibPcapLiveDevice liveDevice in this.devices)
                 {
-                    comboBox1.Items.Add(device.PcapDescription);
+                    comboBox1.Items.Add(GetDeviceName(liveDevice));
                 }
-                if (devices.Count > 0) comboBox1.SelectedIndex = 1;
-                this.webBrowser1.DocumentStream = new System.IO.MemoryStream(ASCIIEncoding.Default.GetBytes(Properties.Resources.Filtering));
-            }
-            catch (Exception exc)
-            {
 
-                this.Enabled = false;
-                if (exc is BadImageFormatException)
-                {
-                    Logging.Info("Terminals Packet Capture is not configured to work with this system (Bad Image Format Exception)", exc);
-                    MessageBox.Show("Terminals Packet Capture is not configured to work with this system (Bad Image Format Exception)");
-                }
-                else if (exc is DllNotFoundException)
-                {
-                    Logging.Info("WinpPcap was not installed", exc);
-                    ExternalLinks.ShowWinPCapPage();
-                }
+                if (this.devices.Count > 0)
+                    comboBox1.SelectedIndex = 0;
                 else
-                {
-                    Logging.Info("WinpPcap was not installed correctly", exc);
-                }
+                    this.DisableCapture("No network interface available for capture.");
             }
-            this.PacketCapture_Resize(null, null);
+            catch (Exception exception) when (exception is DllNotFoundException || exception is BadImageFormatException ||
+                                              exception is EntryPointNotFoundException || exception is PcapException)
+            {
+                Logging.Info("Npcap isn't installed correctly", exception);
+                this.DisableCapture("Npcap isn't installed correctly: " + exception.Message);
+            }
+        }
+
+        private void DisableCapture(string reason)
+        {
+            CaptureButton.Enabled = false;
+            StopCaptureButton.Enabled = false;
+            comboBox1.Enabled = false;
+            this.textBox1.Text = reason;
+        }
+
+        private static string GetDeviceName(LibPcapLiveDevice liveDevice)
+        {
+            PcapInterface pcapInterface = liveDevice.Interface;
+            if (!string.IsNullOrEmpty(pcapInterface.FriendlyName))
+                return pcapInterface.FriendlyName;
+
+            return string.IsNullOrEmpty(liveDevice.Description) ? liveDevice.Name : liveDevice.Description;
         }
 
         private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
         {
             int index = comboBox1.SelectedIndex;
-            dev = devices[index];
-            this.propertyGrid1.SelectedObject = (dev as NetworkDevice);
+            if (index < 0 || index >= this.devices.Count)
+                return;
 
+            this.device = this.devices[index];
+            this.propertyGrid1.SelectedObject = this.device.Interface;
         }
-
-        private void StartCapture(object state)
-        {
-            PcapDevice dev = (PcapDevice)state;
-            dev.PcapOpen(promiscuousCheckbox.Checked);
-            if (DumpToFileCheckbox.Checked)
-            {
-                dev.PcapDumpOpen(DumpFile);
-            }
-            try
-            {
-                dev.PcapSetFilter(this.FilterTextBox.Text);
-            }
-            catch (Exception exc)
-            {
-                MessageBox.Show("Failed to set the filter: " + this.FilterTextBox.Text);
-                Logging.Info("Failed to set the filter: " + this.FilterTextBox.Text, exc);
-            }
-            dev.PcapStartCapture();
-
-        }
-        private string DumpFile = @"c:\Terminals.dump";
 
         private void CaptureButton_Click(object sender, EventArgs e)
         {
+            if (this.device == null)
+                return;
+
+            this.listBox1.Items.Clear();
+            lock (this.packetsLock)
+            {
+                this.packets = new List<CapturedPacket>();
+                this.newPackets = new List<CapturedPacket>();
+            }
+
+            try
+            {
+                this.StartCapture();
+            }
+            catch (Exception exception) when (exception is PcapException || exception is IOException || exception is UnauthorizedAccessException)
+            {
+                Logging.Error("Unable to start packet capture", exception);
+                this.CloseDevice();
+                MessageBox.Show("Unable to start packet capture: " + exception.Message, "Packet capture", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             DumpToFileCheckbox.Enabled = false;
             promiscuousCheckbox.Enabled = false;
+            comboBox1.Enabled = false;
             CaptureButton.Enabled = false;
             StopCaptureButton.Enabled = true;
-            AmberPicture.Visible = false;
-            GreenPicture.Visible = true;
-            RedPicture.Visible = false;
-            this.listBox1.Items.Clear();
-            lock (packets)
-            {
-                packets = new List<Packet>();
-                newpackets = new List<Packet>();
-                dev.PcapOnPacketArrival += new SharpPcap.PacketArrivalEvent(dev_PcapOnPacketArrival);
-                dev.PcapOnCaptureStopped += new SharpPcap.PcapCaptureStoppedEvent(dev_PcapOnCaptureStopped);
-            }
-            System.Threading.ThreadPool.QueueUserWorkItem(new System.Threading.WaitCallback(StartCapture), dev);
+            this.ShowState(CaptureState.Running);
         }
 
-        void dev_PcapOnCaptureStopped(object sender, bool error)
+        private void StartCapture()
         {
-            this.Invoke(stopUpdater);
-        }
-        void PcapStopped()
-        {
-            CaptureButton.Enabled = true;
-            StopCaptureButton.Enabled = false;
-            RedPicture.Visible = false;
-            GreenPicture.Visible = false;
-            AmberPicture.Visible = true;
-            DumpToFileCheckbox.Enabled = true;
-            promiscuousCheckbox.Enabled = true;
-        }
-        void UpdateUI()
-        {
-            lock (packets)
+            var configuration = new DeviceConfiguration
             {
-                GreenPicture.Visible = false;
-                Application.DoEvents();
-                foreach (Packet packet in newpackets)
-                {
-                    this.listBox1.Items.Add(packet);
-                    newpackets = new List<Packet>();
-                }
-                Application.DoEvents();
-                GreenPicture.Visible = true;
+                Mode = promiscuousCheckbox.Checked ? DeviceModes.Promiscuous : DeviceModes.None,
+                ReadTimeout = 500
+            };
+            this.device.Open(configuration);
+            this.SetFilter();
+
+            if (DumpToFileCheckbox.Checked)
+            {
+                string folder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                this.captureFileName = CapturedPacket.CreateCaptureFileName(folder, DateTime.Now);
+                this.captureFile = new CaptureFileWriterDevice(this.captureFileName, FileMode.Create);
+                this.captureFile.Open(this.device);
+            }
+
+            this.device.OnPacketArrival += this.Device_OnPacketArrival;
+            this.device.OnCaptureStopped += this.Device_OnCaptureStopped;
+            this.device.StartCapture();
+        }
+
+        private void SetFilter()
+        {
+            string filter = this.FilterTextBox.Text.Trim();
+            if (string.IsNullOrEmpty(filter))
+                return;
+
+            try
+            {
+                this.device.Filter = filter;
+            }
+            catch (PcapException exception)
+            {
+                Logging.Info("Failed to set the filter: " + filter, exception);
+                MessageBox.Show("Failed to set the filter: " + filter + "\r\n" + exception.Message, "Packet capture",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
-        List<Packet> packets = new List<Packet>();
-        List<Packet> newpackets = new List<Packet>();
+        private void Device_OnPacketArrival(object sender, SharpPcap.PacketCapture e)
+        {
+            RawCapture raw = e.GetPacket();
+            CaptureFileWriterDevice file = this.captureFile;
+            if (file != null)
+                file.Write(raw);
 
-        void dev_PcapOnPacketArrival(object sender, Packet packet)
-        {
-            lock (packets)
+            lock (this.packetsLock)
             {
-                packets.Add(packet);
-                newpackets.Add(packet);
+                var packet = new CapturedPacket(raw);
+                this.packets.Add(packet);
+                this.newPackets.Add(packet);
             }
-            if (dev.PcapDumpOpened)
-            {
-                dev.PcapDump(packet);
-            }
-            this.Invoke(updater);
+
+            // packets arrive faster than the list can be updated, one pending update is enough
+            if (Interlocked.Exchange(ref this.updateScheduled, 1) == 0)
+                this.BeginInvokeSafe(this.UpdateUI);
         }
-        private void StopCapture(object state)
+
+        private void Device_OnCaptureStopped(object sender, CaptureStoppedEventStatus status)
         {
-            PcapDevice dev = (PcapDevice)state;
-            dev.PcapStopCapture();
-            dev.PcapClose();
-            dev.PcapDumpFlush();
-            dev.PcapDumpClose();
+            if (status == CaptureStoppedEventStatus.ErrorWhileCapturing)
+                Logging.Error("Packet capture stopped because of error: " + this.device.LastError);
         }
+
+        private void UpdateUI()
+        {
+            Interlocked.Exchange(ref this.updateScheduled, 0);
+            List<CapturedPacket> toShow;
+            lock (this.packetsLock)
+            {
+                toShow = this.newPackets;
+                this.newPackets = new List<CapturedPacket>();
+            }
+
+            this.listBox1.BeginUpdate();
+            this.listBox1.Items.AddRange(toShow.Cast<object>().ToArray());
+            this.listBox1.EndUpdate();
+        }
+
         private void StopCaptureButton_Click(object sender, EventArgs e)
         {
             CaptureButton.Enabled = false;
             StopCaptureButton.Enabled = false;
-            RedPicture.Visible = true;
-            GreenPicture.Visible = false;
-            AmberPicture.Visible = false;
+            this.ShowState(CaptureState.Stopping);
+            // stop waits for the capture thread
+            Task.Run(new Action(this.CloseDevice)).ContinueWith(task => this.CaptureStopped(), TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void CloseDevice()
+        {
+            LibPcapLiveDevice liveDevice = this.device;
+            try
+            {
+                if (liveDevice.Started)
+                    liveDevice.StopCapture();
+
+                liveDevice.OnPacketArrival -= this.Device_OnPacketArrival;
+                liveDevice.OnCaptureStopped -= this.Device_OnCaptureStopped;
+                liveDevice.Close();
+            }
+            catch (PcapException exception)
+            {
+                Logging.Error("Unable to stop packet capture", exception);
+            }
+
+            CaptureFileWriterDevice file = this.captureFile;
+            this.captureFile = null;
+            if (file != null)
+                file.Dispose();
+        }
+
+        private void CaptureStopped()
+        {
+            this.UpdateUI();
+            CaptureButton.Enabled = true;
+            comboBox1.Enabled = true;
             DumpToFileCheckbox.Enabled = true;
             promiscuousCheckbox.Enabled = true;
-            System.Threading.ThreadPool.QueueUserWorkItem(new System.Threading.WaitCallback(StopCapture), dev);
-            if (DumpToFileCheckbox.Checked)
+            this.ShowState(CaptureState.Stopped);
+
+            if (DumpToFileCheckbox.Checked && File.Exists(this.captureFileName))
+                ExternalLinks.ShowFileInExplorer(this.captureFileName);
+        }
+
+        private void ShowState(CaptureState state)
+        {
+            AmberPicture.Visible = state == CaptureState.Stopped;
+            GreenPicture.Visible = state == CaptureState.Running;
+            RedPicture.Visible = state == CaptureState.Stopping;
+        }
+
+        private void BeginInvokeSafe(MethodInvoker action)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
+            try
             {
-                ExternalLinks.OpenFileInNotepad(this.DumpFile);
+                this.BeginInvoke(action);
+            }
+            catch (InvalidOperationException)
+            {
+                // control was disposed meanwhile
             }
         }
 
         private void listBox1_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (listBox1.SelectedIndex > 0)
-            {
-                Packet packet = packets[listBox1.SelectedIndex];
-                Be.Windows.Forms.DynamicByteProvider provider = new Be.Windows.Forms.DynamicByteProvider(packet.Data);
-                this.hexBox1.ByteProvider = provider;
-                this.textBox1.Text = ASCIIEncoding.Default.GetString(packet.Data);
-                this.treeView1.Nodes.Clear();
-                TreeNode header = this.treeView1.Nodes.Add("Header");
-                header.Nodes.Add(string.Format("Length:{0}", packet.Header.Length));
-                StringBuilder sb = new StringBuilder();
-                foreach (byte b in packet.Header)
-                {
-                    sb.Append(b.ToString("00"));
-                    sb.Append(" ");
-                }
-                header.Nodes.Add(string.Format("Data:{0}", sb));
-                header.Nodes.Add(string.Format("Capture Length:{0}", packet.PcapHeader.CaptureLength.ToString()));
-                header.Nodes.Add(string.Format("Packet Length:{0}", packet.PcapHeader.PacketLength.ToString()));
-                header.Nodes.Add(string.Format("Date:{0}", packet.PcapHeader.Date.ToString()));
-                header.Nodes.Add(string.Format("Microseconds:{0}", packet.PcapHeader.MicroSeconds.ToString()));
-                header.Nodes.Add(string.Format("Seconds:{0}", packet.PcapHeader.Seconds.ToString()));
+            var packet = listBox1.SelectedItem as CapturedPacket;
+            if (packet == null)
+                return;
 
-                this.treeView1.ExpandAll();
+            this.hexBox1.ByteProvider = new Be.Windows.Forms.DynamicByteProvider(packet.Data);
+            this.textBox1.Text = Encoding.Default.GetString(packet.Data);
+            this.treeView1.BeginUpdate();
+            this.treeView1.Nodes.Clear();
+            TreeNode frame = this.treeView1.Nodes.Add("Frame");
+            frame.Nodes.Add(string.Format("Date: {0:yyyy-MM-dd HH:mm:ss.ffffff}", packet.Timestamp));
+            frame.Nodes.Add(string.Format("Packet length: {0}", packet.PacketLength));
+            frame.Nodes.Add(string.Format("Captured length: {0}", packet.Data.Length));
+            TreeNode layers = this.treeView1.Nodes.Add(packet.Summary);
+            foreach (string line in packet.DescribeLayers())
+            {
+                layers.Nodes.Add(line);
             }
+
+            this.treeView1.ExpandAll();
+            this.treeView1.EndUpdate();
         }
 
         private void PacketCapture_Resize(object sender, EventArgs e)
@@ -219,6 +328,13 @@ namespace Terminals
             {
                 hexBox1.BytesPerLine = 8;
             }
+        }
+
+        private enum CaptureState
+        {
+            Stopped,
+            Running,
+            Stopping
         }
     }
 }

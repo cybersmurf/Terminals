@@ -19,6 +19,8 @@
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
     <!-- Web plugin, needs WebView2 Runtime (part of Windows 11, Edge installs it on Windows 10) -->
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <!-- Packet capture, needs Npcap installed by the user (its license doesn't allow redistribution) -->
+    <PackageVersion Include="SharpPcap" Version="6.3.1" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="System.Numerics.Vectors" Version="4.6.1" />

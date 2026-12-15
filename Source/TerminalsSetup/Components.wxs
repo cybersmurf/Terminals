@@ -18,7 +18,13 @@
         <File Source="$(var.Metro.TargetPath)" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="SharpPcapDll" Guid="29188BD1-307E-4CD0-9750-BF294FD0E902">
-        <File Source="$(var.SharpPcap.TargetPath)" KeyPath="yes" Checksum="yes"/>
+        <File Source="$(var.Terminals.TargetDir)SharpPcap.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="PacketDotNetDll" Guid="AF64D172-BEF1-4419-9A8A-5499BA58EC4C">
+        <File Source="$(var.Terminals.TargetDir)PacketDotNet.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemTextEncodingCodePagesDll" Guid="0602C511-F2B5-4E95-B929-9B0CC6EE4F14">
+        <File Source="$(var.Terminals.TargetDir)System.Text.Encoding.CodePages.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="TabControlDll" Guid="97B4B57A-C0D8-49D2-B75F-9B2B8F253A65">
         <File Source="$(var.TabControl.TargetPath)" KeyPath="yes" Checksum="yes"/>
@@ -103,9 +109,6 @@
       </Component>
       <Component Id="FluentValidationXml" Guid="42B671CD-1F35-441B-A23F-9CA352284FAA">
         <File Source="$(var.Terminals.TargetDir)FluentValidation.XML" KeyPath="yes" Checksum="yes"/>
-      </Component>
-      <Component Id="Wpcapdll" Guid="F01CBCE4-5C1A-4FFB-A48D-1ECA1B933B92">
-        <File Source="..\..\Resources\Libraries\wpcap\wpcap.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="Terminalslog4netConfig" Guid="EA925B16-4657-44BC-8ED8-895D2098CFA9">
         <File Source="..\Terminals\Terminals.log4net.config" KeyPath="yes"/>

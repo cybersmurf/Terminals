@@ -17,13 +17,19 @@ namespace Terminals.Services
             get { return Program.Resources.GetString("TerminalsURL"); }
         }
 
-        internal static void ShowWinPCapPage()
+        internal static void ShowNpcapPage()
         {
-            const string MESSAGE = "It appears that WinPcap is not installed.  In order to use this feature within Terminals you must first install that product.  Do you wish to visit the download location right now?";
-            if (MessageBox.Show(MESSAGE, "Download WinPcap?", MessageBoxButtons.OKCancel) == DialogResult.OK)
+            const string MESSAGE = "Packet capture requires Npcap, which isn't installed.\r\n" +
+                "Install it with the default options and restart Terminals.\r\n\r\nDo you want to open the Npcap download page?";
+            if (MessageBox.Show(MESSAGE, "Npcap required", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             {
-                OpenPath("http://www.winpcap.org/install/default.htm");
+                OpenPath(Network.Tools.Pcap.NpcapLibrary.DOWNLOAD_URL);
             }
+        }
+
+        internal static void ShowFileInExplorer(string file)
+        {
+            Process.Start("explorer.exe", "/select,\"" + file + "\"");
         }
 
         internal static void AskIfShowReleasePage(Settings settings, ReleaseInfo releaseInfo)
@@ -154,14 +160,6 @@ namespace Terminals.Services
                 {
                     Process.Start(String.Format("\"{0}\"", path), String.Format("/computer {0}", favorite.ServerName));
                 }
-            }
-        }
-
-        internal static void OpenFileInNotepad(string file)
-        {
-            if (MessageBox.Show("Open dump file in notepad?") == DialogResult.OK)
-            {
-                Process.Start("notepad.exe", file);
             }
         }
 
