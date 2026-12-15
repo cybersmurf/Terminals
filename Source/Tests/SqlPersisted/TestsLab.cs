@@ -8,20 +8,15 @@ using Terminals.Data;
 using Terminals.Data.DB;
 using Tests.Connections;
 using Tests.FilePersisted;
+using Tests.Persistence;
 
 namespace Tests.SqlPersisted
 {
     /// <summary>
     /// Shared configured store used by all SQL persistence tests
     /// </summary>
-    [DeploymentItem(DATABASE_LOG)]
-    [DeploymentItem(DATABASE_MDF)]
     public class TestsLab
     {
-        private const string DBF_FILE_NAME = "Terminals.mdf";
-
-        private const string CONNECTION_STRING = @"Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename={0}\Terminals.mdf;Integrated Security=True;";
-
         protected const string FAVORITE_NAME = "test";
 
         protected const string FAVORITE_SERVERNAME = "test_server";
@@ -35,10 +30,6 @@ namespace Tests.SqlPersisted
         /// Gets second sample text value to be checked in tests when used as password, user name or another tested value
         /// </summary>
         protected const string VALIDATION_VALUE_B = "BBB";
-
-        internal const string DATABASE_LOG = @"..\Resources\Database\Terminals_log.LDF";
-
-        internal const string DATABASE_MDF = @"..\Resources\Database\Terminals.mdf";
 
         private readonly Settings settings = Settings.Instance;
         /// <summary>
@@ -82,9 +73,8 @@ namespace Tests.SqlPersisted
         /// </summary>
         protected void InitializeTestLab()
         {
-            this.RemoveDatabaseFileReadOnly();
             FilePersistedTestLab.SetDefaultFileLocations();
-            this.SetDeploymentDirConnectionString();
+            this.SetTestDatabaseConnectionString();
 
             // first reset the database password, then continue with other initializations
             this.CheckDatabase = new TestDatabase(this.settings.ConnectionString);
@@ -109,28 +99,9 @@ namespace Tests.SqlPersisted
             return persistence;
         }
 
-        protected void SetDeploymentDirConnectionString()
+        protected void SetTestDatabaseConnectionString()
         {
-            AssignDeploymentDirConnectionString(this.settings, this.TestContext.DeploymentDirectory);
-        }
-
-        internal static void AssignDeploymentDirConnectionString(Settings settings, string deploymentDir)
-        {
-            // Atleast to be able assign new connection string. Becasue of this we need application restart after persistence is changed.
-            settings.PersistenceSecurity = new SqlPersistenceSecurity(); 
-            settings.ConnectionString = String.Format(CONNECTION_STRING, deploymentDir);
-        }
-
-        private void RemoveDatabaseFileReadOnly()
-        {
-            this.RemoveReadOnlyAttribute(DBF_FILE_NAME);
-            this.RemoveReadOnlyAttribute("Terminals_log.ldf");
-        }
-
-        private void RemoveReadOnlyAttribute(string fileName)
-        {
-            string databaseMdf = Path.Combine(this.TestContext.DeploymentDirectory, fileName);
-            File.SetAttributes(databaseMdf, FileAttributes.Normal);
+            SharedTestDatabase.AssignConnectionString(this.settings);
         }
 
         /// <summary>
@@ -141,7 +112,6 @@ namespace Tests.SqlPersisted
             const string DELETE_COMMAND = @"DELETE FROM ";
             // first clear dependences from both Favorites and groups table because of constraints
             TestDatabase checkQueries = this.CheckDatabase;
-            this.SetTrustWorthyOn(checkQueries);
 
             checkQueries.Execute(DELETE_COMMAND + "FavoritesInGroup");
             checkQueries.Execute(DELETE_COMMAND + "History");
@@ -155,16 +125,6 @@ namespace Tests.SqlPersisted
 
             checkQueries.Execute(DELETE_COMMAND + "Credentials");
             checkQueries.Execute(DELETE_COMMAND + "CredentialBase");
-        }
-
-        /// <summary>
-        /// Apply this command to be able run dotCover from test runner environment wiht host protection.
-        /// </summary>
-        private void SetTrustWorthyOn(TestDatabase checkQueries)
-        {
-            string mdfFile = Path.Combine(this.TestContext.DeploymentDirectory, DBF_FILE_NAME);
-            string strustworthyCommand = string.Format(@"ALTER DATABASE ""{0}"" SET TRUSTWORTHY ON", mdfFile);
-            checkQueries.Execute(strustworthyCommand);
         }
 
         /// <summary>

@@ -7,11 +7,10 @@ using Terminals.Data.DB;
 using Terminals.Data.Sql;
 using Tests.Connections;
 using Tests.FilePersisted;
+using Tests.Persistence;
 
 namespace Tests
 {
-    [DeploymentItem(SqlPersisted.TestsLab.DATABASE_LOG)]
-    [DeploymentItem(SqlPersisted.TestsLab.DATABASE_MDF)]
     [TestClass]
     public class PersistenceFactoryTests
     {
@@ -21,6 +20,8 @@ namespace Tests
         //                                                    (Files failed) -> EXIT                (NO) -> EXIT    (FAILED) -> EXIT
 
         private const string EXPECTED_PASSWORD = "ExpectedPassword";
+
+        private const string NOT_EXISTING_DATABASE = @"Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename=C:\NotExisting\Terminals.mdf;Integrated Security=True;";
         private bool passwordRequested;
         private bool exitCalled;
         private bool fallbackRequested;
@@ -53,7 +54,7 @@ namespace Tests
         [TestMethod]
         public void SqlPersistenceNoMasterPassword_Authenticate_CallsNoCallback()
         {
-            this.SetupDatabasePersistence(this.TestContext.DeploymentDirectory);
+            this.SetupDatabasePersistence(true);
             this.Authenticate(false, string.Empty);
             Assert.IsTrue(!this.exitCalled && !this.passwordRequested && !this.fallbackRequested);
         }
@@ -61,7 +62,7 @@ namespace Tests
         [TestMethod]
         public void SqlPersistenceMasterPassword_Authenticate_AsksForMasterPassword()
         {
-            this.SetupDatabasePersistence(this.TestContext.DeploymentDirectory);
+            this.SetupDatabasePersistence(true);
             this.authenticationPrompt.Password = EXPECTED_PASSWORD;
             this.Authenticate();
             Assert.IsTrue(!this.exitCalled && this.passwordRequested && !this.fallbackRequested);
@@ -70,7 +71,7 @@ namespace Tests
         [TestMethod]
         public void SqlPersistenceMasterPasswordWrongConnectionStringNoFallBack_Authenticate_Exits()
         {
-            this.SetupDatabasePersistence(string.Empty);
+            this.SetupDatabasePersistence(false);
             this.authenticationPrompt.Password = EXPECTED_PASSWORD;
             this.Authenticate();
             Assert.IsTrue(this.exitCalled && this.passwordRequested && this.fallbackRequested);
@@ -79,16 +80,19 @@ namespace Tests
         [TestMethod]
         public void SqlPersistenceMasterPasswordWrongConnectionStringFallBack_Authenticate_CreatesFilePersistence()
         {
-            this.SetupDatabasePersistence(string.Empty);
+            this.SetupDatabasePersistence(false);
             this.authenticationPrompt.Password = EXPECTED_PASSWORD;
             this.Authenticate(true);
             Assert.IsTrue(!this.exitCalled && this.passwordRequested && this.fallbackRequested);
         }
 
-        private void SetupDatabasePersistence(string databaseDirecotry)
+        private void SetupDatabasePersistence(bool existingDatabase)
         {
             this.settings.PersistenceType = SqlPersistence.TYPE_ID;
-            SqlPersisted.TestsLab.AssignDeploymentDirConnectionString(this.settings, databaseDirecotry);
+            SharedTestDatabase.AssignConnectionString(this.settings);
+
+            if (!existingDatabase)
+                this.settings.ConnectionString = NOT_EXISTING_DATABASE;
         }
 
         [TestMethod]

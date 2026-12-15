@@ -1,6 +1,5 @@
 using System;
 using System.Data.SqlClient;
-using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Configuration;
 using Terminals.Data;
@@ -11,10 +10,9 @@ using Tests.SqlPersisted;
 namespace Tests.Persistence
 {
     /// <summary>
-    /// MS SQL Server store using LocalDB and the deployed test database file.
+    /// MS SQL Server store using the LocalDB database created by the schema migrations,
+    /// see <see cref="SharedTestDatabase"/>.
     /// The store is cleared using plain ADO.NET, so it doesn't depend on the persistence implementation.
-    /// Test classes using this store need to deploy the database files,
-    /// see <see cref="TestsLab.DATABASE_MDF"/> and <see cref="TestsLab.DATABASE_LOG"/>.
     /// </summary>
     internal class SqlServerPersistenceTestStore : IPersistenceTestStore
     {
@@ -36,11 +34,8 @@ namespace Tests.Persistence
 
         public void Reset(TestContext testContext)
         {
-            string deploymentDirectory = testContext.DeploymentDirectory;
-            RemoveReadOnlyAttribute(deploymentDirectory, "Terminals.mdf");
-            RemoveReadOnlyAttribute(deploymentDirectory, "Terminals_log.ldf");
             FilePersistedTestLab.SetDefaultFileLocations();
-            TestsLab.AssignDeploymentDirConnectionString(this.settings, deploymentDirectory);
+            SharedTestDatabase.AssignConnectionString(this.settings);
             this.settings.DatabaseMasterPassword = String.Empty;
             this.ExecuteCommand("UPDATE Options SET Value = '' WHERE PropertyName = 'MasterPasswordKey'");
             this.ClearTables();
@@ -73,12 +68,6 @@ namespace Tests.Persistence
                 command.CommandText = commandText;
                 command.ExecuteNonQuery();
             }
-        }
-
-        private static void RemoveReadOnlyAttribute(string deploymentDirectory, string fileName)
-        {
-            string fullPath = Path.Combine(deploymentDirectory, fileName);
-            File.SetAttributes(fullPath, FileAttributes.Normal);
         }
     }
 }

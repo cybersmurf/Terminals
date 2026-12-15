@@ -132,7 +132,7 @@ namespace Tests.SqlPersisted
 
         private void DispatcherErrorOccurred(object sender, DataErrorEventArgs e)
         {
-            SetDeploymentDirConnectionString();
+            SetTestDatabaseConnectionString();
             removedEventCatched = true;
             Assert.IsFalse(e.CallStackFull, "Dispatcher error reported full call stack");
         }

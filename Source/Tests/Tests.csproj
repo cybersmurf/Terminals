@@ -168,15 +168,6 @@
       <Link>Issue_21279_import_800_items.xml</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\..\Resources\Database\Terminals.mdf">
-      <Link>Terminals.mdf</Link>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\..\Resources\Database\Terminals_log.LDF">
-      <Link>Terminals_log.LDF</Link>
-      <DependentUpon>Terminals.mdf</DependentUpon>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
     <Content Include="..\..\Resources\TestData\NoMasterCredentials.xml">
       <Link>NoMasterCredentials.xml</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
