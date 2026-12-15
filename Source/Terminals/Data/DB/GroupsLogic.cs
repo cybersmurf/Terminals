@@ -1,10 +1,9 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
-using System.Data.Entity.Infrastructure;
-using System.Data.Objects;
+using System.Data.Common;
 using System.Linq;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
@@ -13,6 +12,18 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class Groups : IGroups
     {
+        private const string SELECT_ALL = "SELECT [Id], [ParentId], [Name] FROM [Groups]";
+
+        private const string INSERT = "INSERT INTO [Groups] ([ParentId], [Name]) VALUES (@ParentId, @Name)";
+
+        private const string UPDATE = "UPDATE [Groups] SET [ParentId] = @ParentId, [Name] = @Name WHERE [Id] = @Id";
+
+        private const string DELETE_MEMBERSHIP = "DELETE FROM [FavoritesInGroup] WHERE [GroupId] = @Id";
+
+        private const string RESET_PARENT = "UPDATE [Groups] SET [ParentId] = NULL WHERE [Id] = @Id";
+
+        private const string DELETE = "DELETE FROM [Groups] WHERE [Id] = @Id";
+
         private DataDispatcher dispatcher;
 
         private Favorites favorites;
@@ -20,6 +31,8 @@ namespace Terminals.Data.DB
         private readonly EntitiesCache<DbGroup> cache;
 
         private bool isLoaded;
+
+        internal SqlDatabase Database { get; }
 
         private List<DbGroup> Cached
         {
@@ -42,8 +55,9 @@ namespace Terminals.Data.DB
             }
         }
 
-        internal Groups()
+        internal Groups(SqlDatabase database)
         {
+            this.Database = database;
             this.cache = new EntitiesCache<DbGroup>();
         }
 
@@ -58,7 +72,7 @@ namespace Terminals.Data.DB
             get
             {
                 this.CheckCache();
-                return this.cache.FirstOrDefault(group => 
+                return this.cache.FirstOrDefault(group =>
                     group.Name.Equals(groupName, StringComparison.CurrentCultureIgnoreCase));
             }
         }
@@ -69,7 +83,7 @@ namespace Terminals.Data.DB
             {
                 this.TryAdd(group);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Add, group, this, exception, "Unable to add group to database.");
             }
@@ -77,28 +91,55 @@ namespace Terminals.Data.DB
 
         private void TryAdd(IGroup group)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            DbGroup toAdd = group as DbGroup;
+
+            using (DbSession session = this.Database.Open())
             {
-                DbGroup toAdd = group as DbGroup;
-                database.AddToGroups(toAdd);
-                database.SaveImmediatelyIfRequested();
-                database.Cache.DetachGoup(toAdd);
-                this.cache.Add(toAdd);
-                this.dispatcher.ReportGroupsAdded(new List<IGroup> {toAdd});
+                InsertGroup(session, toAdd);
             }
+
+            this.cache.Add(toAdd);
+            this.dispatcher.ReportGroupsAdded(new List<IGroup> {toAdd});
+        }
+
+        private static void InsertGroup(DbSession session, DbGroup toAdd)
+        {
+            toAdd.Id = session.Insert(INSERT, ToParameters(toAdd));
+        }
+
+        private static object ToParameters(DbGroup group)
+        {
+            var parent = group.Parent as DbGroup;
+            int? parentId = parent != null && parent.Id != 0 ? parent.Id : (int?)null;
+            return new { group.Id, ParentId = parentId, group.Name };
         }
 
         /// <summary>
-        /// Registers groups already committed to the database by another store (e.g. favorite update).
-        /// Detaches them from the database context, so they can be used by later operations.
+        /// Inserts all not yet stored groups (identified by not assigned Id) and registers them in the cache.
+        /// Returns the newly stored groups. Doesn't report the changes.
         /// </summary>
-        internal void AddToCache(Database database, List<IGroup> addedGroups)
+        internal List<IGroup> AddToDatabase(List<IGroup> groups)
         {
-            foreach (DbGroup group in addedGroups)
+            List<DbGroup> toAdd = groups.Cast<DbGroup>()
+                .Where(candidate => candidate.Id == 0)
+                .ToList();
+
+            if (toAdd.Count == 0)
+                return new List<IGroup>();
+
+            using (DbSession session = this.Database.OpenTransaction())
             {
-                database.Cache.DetachGoup(group);
-                this.cache.Add(group);
+                foreach (DbGroup group in toAdd)
+                {
+                    InsertGroup(session, group);
+                }
+
+                session.Commit();
             }
+
+            // the groups store has to know new groups, otherwise next membership update doesn't see them
+            this.cache.Add(toAdd);
+            return toAdd.Cast<IGroup>().ToList();
         }
 
         public void Update(IGroup group)
@@ -107,57 +148,40 @@ namespace Terminals.Data.DB
             {
                 this.TryUpdateGroup(group);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Update, group, this, exception,
                     "Unable to update group in database");
             }
-
         }
 
         private void TryUpdateGroup(IGroup group)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            var toUpdate = group as DbGroup;
+            bool updated = this.UpdateInDatabase(toUpdate);
+            this.ReportUpdated(toUpdate, updated);
+        }
+
+        private bool UpdateInDatabase(DbGroup toUpdate)
+        {
+            using (DbSession session = this.Database.Open())
             {
-                var toUpdate = group as DbGroup;
-                database.Cache.Attach(toUpdate);
-                this.TrySaveAndReport(toUpdate, database);
+                return session.Execute(UPDATE, ToParameters(toUpdate)) > 0;
             }
         }
 
-        private void TrySaveAndReport(DbGroup toUpdate, Database database)
+        private void ReportUpdated(DbGroup toUpdate, bool updated)
         {
-            try
+            if (updated)
             {
-                this.SaveAndReportUpdated(database, toUpdate);
+                this.cache.Update(toUpdate);
+                this.dispatcher.ReportGroupsUpdated(new List<IGroup>() { toUpdate });
             }
-            catch (DbUpdateException)
-            {
-                this.TryToRefreshUpdated(toUpdate, database);
-            }
-        }
-
-        private void TryToRefreshUpdated(DbGroup toUpdate, Database database)
-        {
-            try
-            {
-                database.RefreshEntity(toUpdate);
-                this.SaveAndReportUpdated(database, toUpdate);
-            }
-            catch (InvalidOperationException)
+            else // item already removed by someone else
             {
                 this.cache.Delete(toUpdate);
-                this.dispatcher.ReportGroupsDeleted(new List<IGroup>(){ toUpdate });
+                this.dispatcher.ReportGroupsDeleted(new List<IGroup>() { toUpdate });
             }
-        }
-
-        private void SaveAndReportUpdated(Database database, DbGroup toUpdate)
-        {
-            database.Cache.MarkAsModified(toUpdate);
-            database.SaveImmediatelyIfRequested();
-            database.Cache.Detach(toUpdate);
-            this.cache.Update(toUpdate);
-            this.dispatcher.ReportGroupsUpdated(new List<IGroup>() { toUpdate });
         }
 
         public void Delete(IGroup group)
@@ -166,11 +190,7 @@ namespace Terminals.Data.DB
             {
                 this.TryDelete(group);
             }
-            catch (DbUpdateException) // item already removed
-            {
-                this.FinishGroupRemove(group);
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Delete, group, this, exception, "Unable to remove group from database.");
             }
@@ -178,27 +198,38 @@ namespace Terminals.Data.DB
 
         private void TryDelete(IGroup group)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                var toDelete = group as DbGroup;
-                List<IFavorite> changedFavorites = group.Favorites;
-                this.SetChildsToRoot(database, toDelete);
-                database.Groups.Attach(toDelete);
-                database.Groups.Remove(toDelete);
-                database.SaveImmediatelyIfRequested();
-                this.FinishGroupRemove(group);
-                this.dispatcher.ReportFavoritesUpdated(changedFavorites);
-            }
-        }
+            var toDelete = group as DbGroup;
+            List<IFavorite> changedFavorites = group.Favorites;
+            List<DbGroup> childs = this.CachedChilds(toDelete);
+            bool deleted = this.DeleteFromDatabase(toDelete, childs);
 
-        private void SetChildsToRoot(Database database, DbGroup group)
-        {
-            foreach (DbGroup child in this.CachedChilds(group))
+            foreach (DbGroup child in childs)
             {
                 child.Parent = null;
-                database.Cache.Attach(child);
-                this.TrySaveAndReport(child, database);
+                this.ReportUpdated(child, true);
                 this.cache.Delete(child);
+            }
+
+            this.FinishGroupRemove(group);
+
+            if (deleted)
+                this.dispatcher.ReportFavoritesUpdated(changedFavorites);
+        }
+
+        private bool DeleteFromDatabase(DbGroup toDelete, List<DbGroup> childs)
+        {
+            using (DbSession session = this.Database.OpenTransaction())
+            {
+                foreach (DbGroup child in childs)
+                {
+                    session.Execute(RESET_PARENT, new { child.Id });
+                }
+
+                var parameters = new { toDelete.Id };
+                session.Execute(DELETE_MEMBERSHIP, parameters);
+                bool deleted = session.Execute(DELETE, parameters) > 0;
+                session.Commit();
+                return deleted;
             }
         }
 
@@ -220,12 +251,7 @@ namespace Terminals.Data.DB
             {
                 this.TryRebuild();
             }
-            catch (DbUpdateException)
-            {
-                // merge or update is not critical simply force refresh
-                this.RefreshCache();
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Rebuild, this, exception, "Unable to rebuild groups.");
             }
@@ -242,11 +268,7 @@ namespace Terminals.Data.DB
             {
                 this.TryAddFavorites((DbGroup)toUpdate, favorites);
             }
-            catch (DbUpdateException)
-            {
-                this.RefreshCache();
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(fs => this.AddFavorites(toUpdate, fs), favorites, this, exception,
                     "Unable to add favorite to database group.");
@@ -267,17 +289,14 @@ namespace Terminals.Data.DB
 
         private void TryRebuild()
         {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                List<DbGroup> emptyGroups = this.DeleteEmptyGroupsFromDatabase(database);
-                database.SaveImmediatelyIfRequested();
-                List<IGroup> toReport = this.DeleteFromCache(emptyGroups);
-                this.dispatcher.ReportGroupsDeleted(toReport);
-            }
+            List<DbGroup> emptyGroups = this.GetEmptyGroups();
+            this.DeleteEmptyGroupsFromDatabase(emptyGroups);
+            List<IGroup> toReport = this.DeleteFromCache(emptyGroups);
+            this.dispatcher.ReportGroupsDeleted(toReport);
         }
 
         /// <summary>
-        /// Call this method after the changes were committed into database, 
+        /// Call this method after the changes were committed into database,
         /// to let the cache in last state as long as possible and ensure, that the commit didn't fail.
         /// </summary>
         private List<IGroup> DeleteFromCache(List<DbGroup> emptyGroups)
@@ -289,18 +308,52 @@ namespace Terminals.Data.DB
         /// <summary>
         /// Doesn't remove them from cache, only from database
         /// </summary>
-        private List<DbGroup> DeleteEmptyGroupsFromDatabase(Database database)
+        private void DeleteEmptyGroupsFromDatabase(List<DbGroup> emptyGroups)
         {
-            List<DbGroup> emptyGroups = this.GetEmptyGroups();
-            database.Cache.AttachAll(emptyGroups);
-            database.DeleteAll(emptyGroups);
-            return emptyGroups;
+            if (emptyGroups.Count == 0)
+                return;
+
+            using (DbSession session = this.Database.OpenTransaction())
+            {
+                // all of them are deleted, so first release references between them
+                foreach (DbGroup group in emptyGroups)
+                {
+                    session.Execute(RESET_PARENT, new { group.Id });
+                }
+
+                foreach (DbGroup group in emptyGroups)
+                {
+                    var parameters = new { group.Id };
+                    session.Execute(DELETE_MEMBERSHIP, parameters);
+                    session.Execute(DELETE, parameters);
+                }
+
+                session.Commit();
+            }
         }
 
+        /// <summary>
+        /// Selects groups without favorites, which don't have any other child group, which stays in place.
+        /// </summary>
         private List<DbGroup> GetEmptyGroups()
         {
-            return this.cache.Where(group => ((IGroup)group).Favorites.Count == 0)
+            List<DbGroup> emptyGroups = this.cache.Where(group => ((IGroup)group).Favorites.Count == 0)
                 .ToList();
+
+            bool changed = true;
+            while (changed)
+            {
+                List<DbGroup> parentsOfStaying = this.cache
+                    .Where(candidate => !emptyGroups.Contains(candidate))
+                    .Select(candidate => candidate.Parent as DbGroup)
+                    .Where(parent => parent != null)
+                    .ToList();
+
+                int removed = emptyGroups.RemoveAll(group => parentsOfStaying.Any(parent => parent.Id == group.Id));
+                changed = removed > 0;
+            }
+
+            return emptyGroups;
         }
 
         internal void RefreshCache()
@@ -332,15 +385,14 @@ namespace Terminals.Data.DB
             if (isLoaded)
                 return;
 
-            List<DbGroup> loaded = LoadFromDatabase();
-            this.AssignGroupsContainer(loaded);
+            List<DbGroup> loaded = this.Load(new List<DbGroup>());
             this.cache.Add(loaded);
             this.isLoaded = true;
         }
 
         private List<DbGroup> Load(List<DbGroup> toRefresh)
         {
-            List<DbGroup> loaded = LoadFromDatabase(toRefresh);
+            List<DbGroup> loaded = this.LoadFromDatabase(toRefresh);
             this.AssignGroupsContainer(loaded);
             return loaded;
         }
@@ -353,54 +405,53 @@ namespace Terminals.Data.DB
             }
         }
 
-        private List<DbGroup> LoadFromDatabase()
-        {
-            try
-            {
-                return TryLoadFromDatabase();
-            }
-            catch (EntityException exception)
-            {
-                return this.dispatcher.ReportFunctionError(LoadFromDatabase, this, exception,
-                    "Unable to load groups from database");
-            }
-        }
-
-        private static List<DbGroup> TryLoadFromDatabase()
-        {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                List<DbGroup> groups = database.Groups.ToList();
-                database.Cache.DetachAll(groups);
-                return groups;
-            }
-        }
-
         private List<DbGroup> LoadFromDatabase(List<DbGroup> toRefresh)
         {
             try
             {
-                return TryLoadFromDatabase(toRefresh);
+                return this.TryLoadFromDatabase(toRefresh);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 return this.dispatcher.ReportFunctionError(LoadFromDatabase, toRefresh, this, exception,
-                    "Unable to refresh groups from database");
+                    "Unable to load groups from database");
             }
         }
 
-        private static List<DbGroup> TryLoadFromDatabase(List<DbGroup> toRefresh)
+        /// <summary>
+        /// Loads all groups. Already cached instances are reused and updated by the stored values.
+        /// </summary>
+        private List<DbGroup> TryLoadFromDatabase(List<DbGroup> toRefresh)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            List<GroupRow> rows;
+            using (DbSession session = this.Database.Open())
             {
-                if (toRefresh != null)
-                    database.Cache.AttachAll(toRefresh);
-
-                ((IObjectContextAdapter)database).ObjectContext.Refresh(RefreshMode.StoreWins, database.Groups);
-                List<DbGroup> groups = database.Groups.Include("ParentGroup").ToList();
-                database.Cache.DetachAll(groups);
-                return groups;
+                rows = session.Query<GroupRow>(SELECT_ALL);
             }
+
+            Dictionary<int, DbGroup> known = toRefresh.ToDictionary(group => group.Id);
+            var loaded = new Dictionary<int, DbGroup>();
+
+            foreach (GroupRow row in rows)
+            {
+                DbGroup group;
+                if (!known.TryGetValue(row.Id, out group))
+                    group = new DbGroup { Id = row.Id };
+
+                group.Name = row.Name;
+                loaded.Add(row.Id, group);
+            }
+
+            foreach (GroupRow row in rows)
+            {
+                DbGroup parent = null;
+                if (row.ParentId.HasValue)
+                    loaded.TryGetValue(row.ParentId.Value, out parent);
+
+                loaded[row.Id].Parent = parent;
+            }
+
+            return loaded.Values.ToList();
         }
 
         internal List<DbGroup> GetGroupsContainingFavorite(int favoriteId)
@@ -428,6 +479,18 @@ namespace Terminals.Data.DB
         public override string ToString()
         {
             return string.Format("Groups:Cached={0}", this.cache.Count());
+        }
+
+        /// <summary>
+        /// One row of the Groups table.
+        /// </summary>
+        private class GroupRow
+        {
+            public int Id { get; set; }
+
+            public int? ParentId { get; set; }
+
+            public string Name { get; set; }
         }
     }
 }

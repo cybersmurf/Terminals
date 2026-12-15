@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.Common;
 using System.Data.Entity.Infrastructure;
 using System.Drawing;
 using System.Linq;
@@ -143,24 +144,30 @@ namespace Terminals.Data.DB
             }
             catch (EntityException exception)
             {
-                this.dispatcher.ReportActionError(UpdateFavorite, favorite, newGroups, this, exception,
-                    "Unable to update favorite and its groups in database.");
+                this.ReportUpdateFavoriteError(favorite, newGroups, exception);
             }
+            catch (DbException exception)
+            {
+                this.ReportUpdateFavoriteError(favorite, newGroups, exception);
+            }
+        }
+
+        private void ReportUpdateFavoriteError(IFavorite favorite, List<IGroup> newGroups, Exception exception)
+        {
+            this.dispatcher.ReportActionError(UpdateFavorite, favorite, newGroups, this, exception,
+                "Unable to update favorite and its groups in database.");
         }
 
         private void TryUpdateFavorite(IFavorite favorite, List<IGroup> newGroups)
         {
+            // commit newly created groups first, otherwise we cant add into them
+            List<IGroup> addedGroups = this.groups.AddToDatabase(newGroups);
+            UpdateGroupsMembership(favorite, newGroups);
+
             using (Database database = DatabaseConnections.CreateInstance())
             {
                 var toUpdate = favorite as DbFavorite;
                 database.Cache.AttachFavorite(toUpdate);
-                List<IGroup> addedGroups = database.AddToDatabase(newGroups);
-                // commit newly created groups, otherwise we cant add into them
-                database.SaveImmediatelyIfRequested();
-                // the groups store has to know new groups, otherwise next membership update doesn't see them
-                this.groups.AddToCache(database, addedGroups);
-                UpdateGroupsMembership(favorite, newGroups);
-                database.SaveImmediatelyIfRequested();
 
                 this.dispatcher.ReportGroupsAdded(addedGroups);
                 this.TrySaveAndReportFavoriteUpdate(toUpdate, database);

@@ -1,12 +1,24 @@
 ﻿using System.Collections.Generic;
-using System.Data;
-using System.Data.Entity.Infrastructure;
+using System.Data.Common;
 using System.Linq;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
     internal partial class DbGroup : IGroup, IIntegerKeyEnityty
     {
+        private const string SELECT_FAVORITES =
+            "SELECT DISTINCT [FavoriteId] FROM [FavoritesInGroup] WHERE [GroupId] = @GroupId";
+
+        private const string COUNT_MEMBERSHIP =
+            "SELECT COUNT(*) FROM [FavoritesInGroup] WHERE [FavoriteId] = @FavoriteId AND [GroupId] = @GroupId";
+
+        private const string INSERT_MEMBERSHIP =
+            "INSERT INTO [FavoritesInGroup] ([FavoriteId], [GroupId]) VALUES (@FavoriteId, @GroupId)";
+
+        private const string DELETE_MEMBERSHIP =
+            "DELETE FROM [FavoritesInGroup] WHERE [FavoriteId] = @FavoriteId AND [GroupId] = @GroupId";
+
         // we dont have to release the field, to refrehs the instance, because the value is loaded directly
         private DbGroup parent;
 
@@ -26,7 +38,7 @@ namespace Terminals.Data.DB
             }
         }
 
-        private List<int?> favoriteIds;
+        private List<int> favoriteIds;
 
         List<IFavorite> IGroup.Favorites
         {
@@ -75,24 +87,24 @@ namespace Terminals.Data.DB
                 this.favoriteIds = this.LoadFavoritesFromDatabase();
         }
 
-        private List<int?> LoadFavoritesFromDatabase()
+        private List<int> LoadFavoritesFromDatabase()
         {
             try
             {
                 return this.TryLoadFavoritesFromDatabase();
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 return this.dispatcher.ReportFunctionError(LoadFavoritesFromDatabase, this, exception,
                      "Unable to load group favorites from database");
             }
         }
 
-        private List<int?> TryLoadFavoritesFromDatabase()
+        private List<int> TryLoadFavoritesFromDatabase()
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.groups.Database.Open())
             {
-                return database.GetFavoritesInGroup(this.Id).ToList();
+                return session.Query<int>(SELECT_FAVORITES, new { GroupId = this.Id });
             }
         }
 
@@ -126,13 +138,24 @@ namespace Terminals.Data.DB
 
         internal void UpdateFavoritesMembershipInDatabase(List<IFavorite> favorites)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            List<DbFavorite> toAdd = favorites.Cast<DbFavorite>().ToList();
+
+            using (DbSession session = this.groups.Database.OpenTransaction())
             {
-                foreach (DbFavorite favorite in favorites)
+                foreach (DbFavorite favorite in toAdd)
                 {
-                    database.InsertFavoritesInGroup(favorite.Id, this.Id);
-                    this.AddToCachedIds(favorite);
+                    var parameters = new { FavoriteId = favorite.Id, GroupId = this.Id };
+                    // the membership may be already added by someone else
+                    if (session.ExecuteScalar<int>(COUNT_MEMBERSHIP, parameters) == 0)
+                        session.Execute(INSERT_MEMBERSHIP, parameters);
                 }
+
+                session.Commit();
+            }
+
+            foreach (DbFavorite favorite in toAdd)
+            {
+                this.AddToCachedIds(favorite);
             }
         }
 
@@ -148,11 +171,7 @@ namespace Terminals.Data.DB
             {
                 this.TryRemoveFavorites(favorites);
             }
-            catch (DbUpdateException)
-            {
-                this.groups.RefreshCache();
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(RemoveFavorites, favorites, this, exception, 
                     "Unable to remove favorites from group.");
@@ -172,13 +191,21 @@ namespace Terminals.Data.DB
 
         private void RemoveFavoritesFromDatabase(List<IFavorite> favorites)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            List<DbFavorite> toRemove = favorites.Cast<DbFavorite>().ToList();
+
+            using (DbSession session = this.groups.Database.OpenTransaction())
             {
-                foreach (DbFavorite favorite in favorites)
+                foreach (DbFavorite favorite in toRemove)
                 {
-                    database.DeleteFavoritesInGroup(favorite.Id, this.Id);
-                    this.RemoveFromCachedIds(favorite);
+                    session.Execute(DELETE_MEMBERSHIP, new { FavoriteId = favorite.Id, GroupId = this.Id });
                 }
+
+                session.Commit();
+            }
+
+            foreach (DbFavorite favorite in toRemove)
+            {
+                this.RemoveFromCachedIds(favorite);
             }
         }
 

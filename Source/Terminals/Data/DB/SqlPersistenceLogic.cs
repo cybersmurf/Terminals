@@ -111,7 +111,7 @@ namespace Terminals.Data.DB
             if(!this.TryInitializeDatabase())
                 return false;
 
-            this.groups = new Groups();
+            this.groups = new Groups(this.Database);
             this.credentials = new StoredCredentials(this.Dispatcher, this.Database);
             this.favorites = new Favorites(this, this.groups, this.credentials, this.connectionManager, this.favoriteIcons);
             this.groups.AssignStores(this.Dispatcher, this.favorites);

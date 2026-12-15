@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
+using System.Transactions;
 using Dapper;
 
 namespace Terminals.Data.Sql
@@ -11,6 +12,8 @@ namespace Terminals.Data.Sql
     /// One opened database connection, optionally with transaction.
     /// All commands are written with [bracket] quoted identifiers and translated by the dialect.
     /// Dispose without <see cref="Commit"/> rolls back the transaction.
+    /// If there is an ambient transaction (TransactionScope), the connection is enlisted in it
+    /// and no local transaction is started.
     /// </summary>
     internal sealed class DbSession : IDisposable
     {
@@ -30,7 +33,7 @@ namespace Terminals.Data.Sql
             try
             {
                 this.connection.Open();
-                if (useTransaction)
+                if (useTransaction && Transaction.Current == null)
                     this.transaction = this.connection.BeginTransaction();
             }
             catch
