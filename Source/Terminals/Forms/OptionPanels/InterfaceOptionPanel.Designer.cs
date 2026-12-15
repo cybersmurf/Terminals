@@ -38,6 +38,9 @@ namespace Terminals.Forms
             this.RenderBlackRadio = new System.Windows.Forms.RadioButton();
             this.RenderBlueRadio = new System.Windows.Forms.RadioButton();
             this.RenderNormalRadio = new System.Windows.Forms.RadioButton();
+            this.lblColorMode = new System.Windows.Forms.Label();
+            this.cmbColorMode = new System.Windows.Forms.ComboBox();
+            this.lblColorModeNote = new System.Windows.Forms.Label();
             this.groupBox7 = new System.Windows.Forms.GroupBox();
             this.chkMinimizeToTrayCheckbox = new System.Windows.Forms.CheckBox();
             this.groupBoxInformation = new System.Windows.Forms.GroupBox();
@@ -87,6 +90,9 @@ namespace Terminals.Forms
             // 
             // groupBox1
             // 
+            this.groupBox1.Controls.Add(this.lblColorModeNote);
+            this.groupBox1.Controls.Add(this.cmbColorMode);
+            this.groupBox1.Controls.Add(this.lblColorMode);
             this.groupBox1.Controls.Add(this.RenderBlackRadio);
             this.groupBox1.Controls.Add(this.RenderBlueRadio);
             this.groupBox1.Controls.Add(this.RenderNormalRadio);
@@ -129,6 +135,32 @@ namespace Terminals.Forms
             this.RenderNormalRadio.TabStop = true;
             this.RenderNormalRadio.Text = "Normal";
             this.RenderNormalRadio.UseVisualStyleBackColor = true;
+            // 
+            // lblColorMode
+            // 
+            this.lblColorMode.AutoSize = true;
+            this.lblColorMode.Location = new System.Drawing.Point(200, 22);
+            this.lblColorMode.Name = "lblColorMode";
+            this.lblColorMode.Size = new System.Drawing.Size(63, 13);
+            this.lblColorMode.TabIndex = 3;
+            this.lblColorMode.Text = "Color mode:";
+            // 
+            // cmbColorMode
+            // 
+            this.cmbColorMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbColorMode.FormattingEnabled = true;
+            this.cmbColorMode.Location = new System.Drawing.Point(280, 18);
+            this.cmbColorMode.Name = "cmbColorMode";
+            this.cmbColorMode.Size = new System.Drawing.Size(130, 21);
+            this.cmbColorMode.TabIndex = 4;
+            // 
+            // lblColorModeNote
+            // 
+            this.lblColorModeNote.Location = new System.Drawing.Point(200, 45);
+            this.lblColorModeNote.Name = "lblColorModeNote";
+            this.lblColorModeNote.Size = new System.Drawing.Size(290, 40);
+            this.lblColorModeNote.TabIndex = 5;
+            this.lblColorModeNote.Text = "Applied after restart. Dark mode is experimental in .NET 10.";
             // 
             // groupBox7
             // 
@@ -225,6 +257,9 @@ namespace Terminals.Forms
         private RadioButton RenderBlackRadio;
         private RadioButton RenderBlueRadio;
         private RadioButton RenderNormalRadio;
+        private Label lblColorMode;
+        private ComboBox cmbColorMode;
+        private Label lblColorModeNote;
         private GroupBox groupBox7;
         private CheckBox chkMinimizeToTrayCheckbox;
         private GroupBox groupBoxInformation;

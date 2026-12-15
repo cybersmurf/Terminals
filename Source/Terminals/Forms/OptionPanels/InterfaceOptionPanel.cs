@@ -11,6 +11,10 @@ namespace Terminals.Forms
         public InterfaceOptionPanel()
         {
             InitializeComponent();
+            this.cmbColorMode.Items.AddRange(new object[] { ColorMode.Classic, ColorMode.System, ColorMode.Dark });
+            this.cmbColorMode.Enabled = ApplicationColorMode.IsSupported;
+            if (!ApplicationColorMode.IsSupported)
+                this.lblColorModeNote.Text = "Dark mode is available only in .NET 10 version of Terminals.";
         }
 
         public void LoadSettings()
@@ -27,6 +31,8 @@ namespace Terminals.Forms
                 this.RenderBlackRadio.Checked = true;
             else
                 this.RenderNormalRadio.Checked = true;
+
+            this.cmbColorMode.SelectedItem = settings.ColorMode;
         }
 
         public void SaveSettings()
@@ -44,6 +50,9 @@ namespace Terminals.Forms
                 settings.Office2007BlueFeel = true;
             else if (this.RenderBlackRadio.Checked)
                 settings.Office2007BlackFeel = true;
+
+            if (ApplicationColorMode.IsSupported && this.cmbColorMode.SelectedItem is ColorMode)
+                settings.ColorMode = (ColorMode)this.cmbColorMode.SelectedItem;
         }
 
         private void chkShowInformationToolTips_CheckedChanged(object sender, EventArgs e)

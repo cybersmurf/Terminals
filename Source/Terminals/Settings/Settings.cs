@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Terminals.Common.Configuration;
 using Terminals.Data;
+using Terminals.Forms;
 using Terminals.Security;
 
 namespace Terminals.Configuration
@@ -675,6 +676,23 @@ namespace Terminals.Configuration
             set
             {
                 GetSection().Office2007BlueFeel = value;
+                SaveImmediatelyIfRequested();
+            }
+        }
+
+        /// <summary>
+        /// Color mode of the .NET version windows, applied at next start.
+        /// </summary>
+        internal ColorMode ColorMode
+        {
+            get
+            {
+                return ApplicationColorMode.Parse(GetSection().ColorMode);
+            }
+
+            set
+            {
+                GetSection().ColorMode = value.ToString();
                 SaveImmediatelyIfRequested();
             }
         }

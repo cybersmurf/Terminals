@@ -665,6 +665,19 @@ namespace Terminals
             }
         }
 
+        [ConfigurationProperty("colorMode", DefaultValue = "Classic")]
+        public string ColorMode
+        {
+            get
+            {
+                return (string)this["colorMode"];
+            }
+            set
+            {
+                this["colorMode"] = value;
+            }
+        }
+
         [ConfigurationProperty("office2007BlackFeel", DefaultValue = false)]
         public bool Office2007BlackFeel
         {

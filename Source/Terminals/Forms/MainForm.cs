@@ -229,7 +229,9 @@ namespace Terminals
 
         private void ApplyTheme()
         {
-            if (settings.Office2007BlueFeel)
+            if (ApplicationColorMode.IsDarkModeEnabled)
+                ToolStripManager.Renderer = ApplicationColorMode.CreateSystemColorsRenderer();
+            else if (settings.Office2007BlueFeel)
                 ToolStripManager.Renderer = Office2007Renderer.GetRenderer(RenderColors.Blue);
             else if (settings.Office2007BlackFeel)
                 ToolStripManager.Renderer = Office2007Renderer.GetRenderer(RenderColors.Black);

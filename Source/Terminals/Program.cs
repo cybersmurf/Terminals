@@ -42,6 +42,8 @@ namespace Terminals
 
             var settings = Settings.Instance;
             CommandLineArgs commandLine = ParseCommandline(settings);
+            // before any window is created, settings file location is known from the command line
+            ApplyColorMode(settings);
             Logging.Info("Start state 4 Complete: Parse command line");
 
             if (!EnsureDataAreWriteAble())
@@ -75,6 +77,21 @@ namespace Terminals
 
             Logging.Info(String.Format("-------------------------------{0} Stopped-------------------------------",
                 Info.TitleVersion));
+        }
+
+        private static void ApplyColorMode(Settings settings)
+        {
+            if (!ApplicationColorMode.IsSupported)
+                return;
+
+            try
+            {
+                ApplicationColorMode.Apply(settings.ColorMode);
+            }
+            catch (Exception exception)
+            {
+                Logging.Error("Unable to set the application color mode.", exception);
+            }
         }
 
         private static void TryUpdateConfig(Settings settings, IPersistence persistence, ConnectionManager connectionManager)
