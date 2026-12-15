@@ -28,6 +28,11 @@ namespace Terminals.Data
 
         internal event EventHandler<DataErrorEventArgs> ErrorOccurred;
 
+        /// <summary>
+        /// Occurs, when updated favorite was changed by someone else since it was loaded. Handler decides, which change wins.
+        /// </summary>
+        internal event EventHandler<FavoriteUpdateConflict> UpdateConflict;
+
         private int callStackCounter;
 
         private GroupsChangedArgs groups;
@@ -182,6 +187,20 @@ namespace Terminals.Data
 
             if (this.GroupsChanged != null)
                 this.GroupsChanged(args);
+        }
+
+        /// <summary>
+        /// Asks the handler of UpdateConflict, how to resolve the conflict. Without handler my changes are saved,
+        /// which was the behavior before the optimistic locking was introduced.
+        /// </summary>
+        internal UpdateConflictResolution ResolveUpdateConflict(FavoriteUpdateConflict conflict)
+        {
+            conflict.Resolution = UpdateConflictResolution.Overwrite;
+            EventHandler<FavoriteUpdateConflict> handler = this.UpdateConflict;
+            if (handler != null)
+                handler(this, conflict);
+
+            return conflict.Resolution;
         }
 
         internal void ReportActionError<TActionParams1, TActionParams2>(Action<TActionParams1, TActionParams2> action,

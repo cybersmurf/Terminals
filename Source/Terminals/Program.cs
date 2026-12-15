@@ -67,6 +67,7 @@ namespace Terminals
             var startupUi = new StartupUi();
             persistence = persistenceFactory.AuthenticateByMasterPassword(persistence, startupUi);
             PersistenceErrorForm.RegisterDataEventHandler(persistence.Dispatcher);
+            UpdateConflictDialog.RegisterDataEventHandler(persistence.Dispatcher);
 
             RunMainForm(persistence, connectionManager, favoriteIcons, commandLine);
 

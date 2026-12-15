@@ -92,6 +92,7 @@ namespace Terminals.Data.Sql
                 this.Apply(migration);
             }
 
+            this.database.ResetSchemaVersion();
             return pending.Count;
         }
 

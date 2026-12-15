@@ -125,8 +125,10 @@
     <Compile Include="Data\FilePersisted\FavoritesFileSerializer.cs" />
     <Compile Include="Data\DataErrorEventArgs.cs" />
     <Compile Include="Data\DB\ApplyValueParams.cs" />
+    <Compile Include="Data\DB\AuditInfo.cs" />
     <Compile Include="Data\DB\ByIdComparer.cs" />
     <Compile Include="Data\DB\ChangedVersionComparer.cs" />
+    <Compile Include="Data\DB\ConcurrentUpdateException.cs" />
     <Compile Include="Data\DB\ServerInstancesSearcher.cs" />
     <Compile Include="Data\FilePersisted\IFavoriteGroups.cs" />
     <Compile Include="Data\IDataFileWatcher.cs" />
@@ -214,6 +216,7 @@
     <Compile Include="Data\Credentials\CredentialSet.cs" />
     <Compile Include="Data\DataDispatcher.cs" />
     <Compile Include="Data\FavoritesChangedEventArgs.cs" />
+    <Compile Include="Data\FavoriteUpdateConflict.cs" />
     <Compile Include="Data\ListsHelper.cs" />
     <Compile Include="Data\GroupsChangedArgs.cs" />
     <Compile Include="Data\History\ConnectionHistory.cs" />

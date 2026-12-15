@@ -14,9 +14,22 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class Favorites : IFavorites, IEnumerable<DbFavorite>
     {
-        private const string SELECT_BY_PROTOCOLS =
-            @"SELECT [Id], [Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], {0}
-              FROM [Favorites] WHERE [Protocol] IN @Protocols";
+        private const string SELECT_COLUMNS =
+            "SELECT [Id], [Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], {0} FROM [Favorites]";
+
+        private const string SELECT_BY_PROTOCOLS = SELECT_COLUMNS + " WHERE [Protocol] IN @Protocols";
+
+        private const string SELECT_BY_IDS = SELECT_COLUMNS + " WHERE [Id] IN @Ids";
+
+        /// <summary>
+        /// Lightweight query used by periodical refresh to find changed favorites.
+        /// </summary>
+        private const string SELECT_VERSIONS = "SELECT [Id], {0} FROM [Favorites] WHERE [Protocol] IN @Protocols";
+
+        private const string SELECT_CONFLICT =
+            "SELECT [Name], [Protocol], [Port], [ServerName], [Notes]{0} FROM [Favorites] WHERE [Id] = @Id";
+
+        private const string SELECT_CONFLICT_AUDIT = ", [ModifiedAt], [ModifiedBy], [ModifiedFrom]";
 
         private const string SELECT_CREDENTIAL_BASES =
             @"SELECT [CredentialBaseId] FROM [Security]
@@ -42,7 +55,17 @@ namespace Terminals.Data.DB
         /// <summary>
         /// Keeps the number of parameters in one command far bellow limits of all supported databases.
         /// </summary>
-        private const int DELETE_BATCH_SIZE = 500;
+        private const int BATCH_SIZE = 500;
+
+        /// <summary>
+        /// Identifier and version of stored favorite
+        /// </summary>
+        private class RowVersion
+        {
+            public int Id { get; set; }
+
+            public long? Version { get; set; }
+        }
 
         private readonly Groups groups;
 
@@ -155,15 +178,60 @@ namespace Terminals.Data.DB
         private void TryUpdateFavorite(IFavorite favorite)
         {
             var toUpdate = favorite as DbFavorite;
-            bool updated = this.UpdateInDatabase(toUpdate);
-            this.ReportFavoriteUpdate(toUpdate, updated);
+            this.UpdateResolvingConflict(toUpdate, overwrite =>
+            {
+                bool updated = this.UpdateInDatabase(toUpdate, overwrite);
+                this.ReportFavoriteUpdate(toUpdate, updated);
+            });
         }
 
-        private bool UpdateInDatabase(DbFavorite toUpdate)
+        /// <summary>
+        /// Runs the update checking the version of the favorite. If someone else changed the favorite in the meantime,
+        /// the update is rolled back and the dispatcher asks, which change should win.
+        /// </summary>
+        /// <param name="toUpdate">The favorite with my changes</param>
+        /// <param name="update">Runs the update, parameter is true to overwrite without check of the version.</param>
+        private void UpdateResolvingConflict(DbFavorite toUpdate, Action<bool> update)
+        {
+            try
+            {
+                update(false);
+            }
+            catch (ConcurrentUpdateException)
+            {
+                // transaction is already rolled back, don't hold any lock while the user decides
+                FavoriteUpdateConflict conflict = this.LoadConflict(toUpdate);
+                if (conflict == null || this.dispatcher.ResolveUpdateConflict(conflict) == UpdateConflictResolution.Overwrite)
+                    update(true); // if already deleted, the update reports it
+                else
+                    this.RefreshCache(); // replaces my changed instance by the stored one
+            }
+        }
+
+        private FavoriteUpdateConflict LoadConflict(DbFavorite favorite)
+        {
+            using (DbSession session = this.Database.Open())
+            {
+                string audit = this.Database.SupportsAudit ? SELECT_CONFLICT_AUDIT : string.Empty;
+                var conflict = session.QueryFirstOrDefault<FavoriteUpdateConflict>(string.Format(SELECT_CONFLICT, audit),
+                    new { favorite.Id });
+
+                if (conflict == null)
+                    return null;
+
+                conflict.Favorite = favorite;
+                if (conflict.ModifiedAt.HasValue)
+                    conflict.ModifiedAt = DateTime.SpecifyKind(conflict.ModifiedAt.Value, DateTimeKind.Utc);
+
+                return conflict;
+            }
+        }
+
+        private bool UpdateInDatabase(DbFavorite toUpdate, bool overwrite)
         {
             using (DbSession session = this.Database.OpenTransaction())
             {
-                if (!toUpdate.UpdateInDatabase(session))
+                if (!toUpdate.UpdateInDatabase(session, !overwrite))
                     return false;
 
                 this.favoriteIcons.UpdateImageInDatabase(toUpdate, session);
@@ -191,12 +259,15 @@ namespace Terminals.Data.DB
         {
             try
             {
-                using (DbSession unitOfWork = this.Database.OpenUnitOfWork())
+                this.UpdateResolvingConflict(favorite as DbFavorite, overwrite =>
                 {
-                    // do it in one transaction, because here we do more things at once
-                    this.TryUpdateFavorite(favorite, newGroups);
-                    unitOfWork.Commit();
-                }
+                    using (DbSession unitOfWork = this.Database.OpenUnitOfWork())
+                    {
+                        // do it in one transaction, because here we do more things at once
+                        this.TryUpdateFavorite(favorite, newGroups, overwrite);
+                        unitOfWork.Commit();
+                    }
+                });
             }
             catch (DbException exception)
             {
@@ -205,15 +276,20 @@ namespace Terminals.Data.DB
             }
         }
 
-        private void TryUpdateFavorite(IFavorite favorite, List<IGroup> newGroups)
+        private void TryUpdateFavorite(IFavorite favorite, List<IGroup> newGroups, bool overwrite)
         {
-            // commit newly created groups first, otherwise we cant add into them
-            List<IGroup> addedGroups = this.groups.AddToDatabase(newGroups);
-            UpdateGroupsMembership(favorite, newGroups);
-            this.dispatcher.ReportGroupsAdded(addedGroups);
-
+            // update the favorite first, to find the concurrent change before the groups are changed
             var toUpdate = favorite as DbFavorite;
-            bool updated = this.UpdateInDatabase(toUpdate);
+            bool updated = this.UpdateInDatabase(toUpdate, overwrite);
+
+            if (updated)
+            {
+                // commit newly created groups first, otherwise we cant add into them
+                List<IGroup> addedGroups = this.groups.AddToDatabase(newGroups);
+                UpdateGroupsMembership(favorite, newGroups);
+                this.dispatcher.ReportGroupsAdded(addedGroups);
+            }
+
             this.ReportFavoriteUpdate(toUpdate, updated);
         }
 
@@ -252,9 +328,9 @@ namespace Terminals.Data.DB
             // favorites already removed by someone else are removed only from the cache
             using (DbSession session = this.Database.OpenTransaction())
             {
-                for (int index = 0; index < ids.Count; index += DELETE_BATCH_SIZE)
+                for (int index = 0; index < ids.Count; index += BATCH_SIZE)
                 {
-                    List<int> batch = ids.Skip(index).Take(DELETE_BATCH_SIZE).ToList();
+                    List<int> batch = ids.Skip(index).Take(BATCH_SIZE).ToList();
                     DeleteFromDatabase(session, batch);
                 }
 
@@ -351,19 +427,30 @@ namespace Terminals.Data.DB
             this.isLoaded = true;
         }
 
+        /// <summary>
+        /// Synchronizes the cache with database. Only identifiers and versions of all favorites are loaded,
+        /// the complete rows only for new and changed favorites. Not changed favorites keep their loaded details.
+        /// </summary>
         internal void RefreshCache()
         {
-            List<DbFavorite> newlyLoaded = LoadFromDatabase();
-            List<DbFavorite> oldFavorites = this.Cached;
+            List<RowVersion> stored = this.LoadVersions();
+            if (stored == null)
+                return; // database not available, already reported
 
-            List<DbFavorite> missing = ListsHelper.GetMissingSourcesInTarget(newlyLoaded, oldFavorites, new ByIdComparer<DbFavorite>());
-            List<DbFavorite> redundant = ListsHelper.GetMissingSourcesInTarget(oldFavorites, newlyLoaded, new ByIdComparer<DbFavorite>());
-            List<DbFavorite> toUpdate = newlyLoaded.Intersect(oldFavorites, new ChangedVersionComparer()).ToList();
+            Dictionary<int, DbFavorite> cached = this.Cached.ToDictionary(favorite => favorite.Id);
+            var storedIds = new HashSet<int>(stored.Select(row => row.Id));
+            List<DbFavorite> redundant = cached.Values.Where(favorite => !storedIds.Contains(favorite.Id)).ToList();
+            List<int> changedIds = stored.Where(row => IsNewOrChanged(row, cached))
+                .Select(row => row.Id)
+                .ToList();
+
+            List<DbFavorite> loaded = this.LoadFromDatabase(changedIds);
+            List<DbFavorite> missing = loaded.Where(favorite => !cached.ContainsKey(favorite.Id)).ToList();
+            List<DbFavorite> toUpdate = loaded.Where(favorite => cached.ContainsKey(favorite.Id)).ToList();
 
             this.cache.Add(missing);
             this.cache.Delete(redundant);
             this.cache.Update(toUpdate);
-            this.RefreshCachedItems();
 
             var missingToReport = missing.Cast<IFavorite>().ToList();
             var redundantToReport = redundant.Cast<IFavorite>().ToList();
@@ -374,12 +461,64 @@ namespace Terminals.Data.DB
             this.dispatcher.ReportFavoritesUpdated(updatedToReport);
         }
 
-        private void RefreshCachedItems()
+        private static bool IsNewOrChanged(RowVersion stored, Dictionary<int, DbFavorite> cached)
         {
-            foreach (DbFavorite favorite in this.cache)
+            DbFavorite favorite;
+            if (!cached.TryGetValue(stored.Id, out favorite))
+                return true;
+
+            return !favorite.Version.HasValue || !stored.Version.HasValue || favorite.Version.Value != stored.Version.Value;
+        }
+
+        private List<RowVersion> LoadVersions()
+        {
+            try
             {
-                favorite.ReleaseLoadedDetails();
+                string[] knownProtocols = this.connectionManager.GetAvailableProtocols();
+                using (DbSession session = this.Database.Open())
+                {
+                    string sql = string.Format(SELECT_VERSIONS, session.Dialect.SelectRowVersion("Version"));
+                    return session.Query<RowVersion>(sql, new { Protocols = knownProtocols });
+                }
             }
+            catch (DbException exception)
+            {
+                return this.dispatcher.ReportFunctionError(this.LoadVersions, this, exception,
+                    "Unable to load favorites from database.");
+            }
+        }
+
+        private List<DbFavorite> LoadFromDatabase(List<int> ids)
+        {
+            try
+            {
+                return this.TryLoadFromDatabase(ids);
+            }
+            catch (DbException exception)
+            {
+                return this.dispatcher.ReportFunctionError(this.LoadFromDatabase, ids, this, exception,
+                    "Unable to load favorites from database.");
+            }
+        }
+
+        private List<DbFavorite> TryLoadFromDatabase(List<int> ids)
+        {
+            var loaded = new List<DbFavorite>();
+            if (ids.Count == 0)
+                return loaded;
+
+            using (DbSession session = this.Database.Open())
+            {
+                string sql = string.Format(SELECT_BY_IDS, session.Dialect.SelectRowVersion("Version"));
+                for (int index = 0; index < ids.Count; index += BATCH_SIZE)
+                {
+                    List<int> batch = ids.Skip(index).Take(BATCH_SIZE).ToList();
+                    loaded.AddRange(session.Query<DbFavorite>(sql, new { Ids = batch }));
+                }
+            }
+
+            loaded.ForEach(this.PrepareFavorite);
+            return loaded;
         }
 
         private List<DbFavorite> LoadFromDatabase()

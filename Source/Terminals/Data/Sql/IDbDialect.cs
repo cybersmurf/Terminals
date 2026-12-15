@@ -86,6 +86,17 @@ namespace Terminals.Data.Sql
         string SelectRowVersion(string column);
 
         /// <summary>
+        /// Gets the expression of the row version as number without alias, usable in conditions.
+        /// </summary>
+        string RowVersion(string column);
+
+        /// <summary>
+        /// Gets the assignment (starting by comma) to add into each UPDATE of the row to change its version
+        /// even if no value changes. Empty, if the database changes the version always by itself.
+        /// </summary>
+        string TouchRowVersion(string column);
+
+        /// <summary>
         /// Gets query returning number of tables with name given by @TableName parameter in current database.
         /// </summary>
         string TableExistsQuery { get; }

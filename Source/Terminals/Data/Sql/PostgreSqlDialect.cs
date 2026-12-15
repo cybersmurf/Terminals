@@ -96,8 +96,19 @@ namespace Terminals.Data.Sql
 
         public string SelectRowVersion(string column)
         {
+            return string.Format("{0} AS [{1}]", this.RowVersion(column), column);
+        }
+
+        public string RowVersion(string column)
+        {
             // system column with id of the transaction, which created current row version, changes with each update
-            return string.Format("CAST(CAST(xmin AS text) AS bigint) AS [{0}]", column);
+            return "CAST(CAST(xmin AS text) AS bigint)";
+        }
+
+        public string TouchRowVersion(string column)
+        {
+            // each update creates new row version with new xmin
+            return string.Empty;
         }
     }
 }

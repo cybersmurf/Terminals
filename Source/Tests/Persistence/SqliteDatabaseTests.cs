@@ -1,7 +1,14 @@
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Terminals.Configuration;
+using Terminals.Data;
+using Terminals.Data.DB;
 using Terminals.Data.Sql;
+using Tests.Connections;
+using Tests.FilePersisted;
+using Tests.SqlPersisted;
 
 namespace Tests.Persistence
 {
@@ -22,14 +29,16 @@ namespace Tests.Persistence
 
         private SqlDatabase database;
 
+        private string connectionString;
+
         [TestInitialize]
         public void CreateDatabaseFile()
         {
             this.file = Path.Combine(Path.GetTempPath(), "TerminalsSqliteTest_" + Path.GetRandomFileName() + ".db");
             var builder = new SqliteConnectionStringBuilder();
             builder.DataSource = this.file;
-            string connectionString = builder.ToString();
-            this.database = new SqlDatabase(new SqliteDialect(), () => connectionString);
+            this.connectionString = builder.ToString();
+            this.database = new SqlDatabase(new SqliteDialect(), () => this.connectionString);
         }
 
         [TestCleanup]
@@ -138,6 +147,40 @@ namespace Tests.Persistence
 
                 Assert.AreNotEqual(inserted, updated, "Version has to change with each update of the row.");
             }
+        }
+
+        [TestMethod]
+        public void SchemaWithoutAudit_Persistence_SavesFavoritesAndHistory()
+        {
+            // server databases are upgraded only on request, so older schema has to be still supported
+            string dialectId = this.database.Dialect.Id;
+            var firstVersion = SchemaMigration.LoadEmbedded(dialectId).Where(migration => migration.Version == 1);
+            new SchemaMigrator(this.database, firstVersion, SchemaMigration.LoadSchemaVersionsScript(dialectId)).Migrate();
+            SqlPersistence persistence = this.CreatePersistence();
+            Assert.IsFalse(persistence.Database.SupportsAudit, "Schema version 1 doesn't contain the audit columns.");
+
+            IFavorite favorite = persistence.Factory.CreateFavorite();
+            favorite.Name = "Old schema";
+            favorite.ServerName = "old.server.local";
+            persistence.Favorites.Add(favorite);
+            favorite.ServerName = "changed.server.local";
+            persistence.Favorites.Update(favorite);
+            persistence.Favorites.ApplyUserNameToAllFavorites(new System.Collections.Generic.List<IFavorite> { favorite }, "user");
+            persistence.ConnectionHistory.RecordHistoryItem(favorite);
+
+            SqlPersistence checkPersistence = this.CreatePersistence();
+            Assert.AreEqual("changed.server.local", checkPersistence.Favorites["Old schema"].ServerName);
+        }
+
+        private SqlPersistence CreatePersistence()
+        {
+            FilePersistedTestLab.SetDefaultFileLocations();
+            var settings = Settings.Instance;
+            settings.PersistenceSecurity = new SqlPersistenceSecurity();
+            settings.DatabaseProvider = this.database.Dialect.Id;
+            settings.ConnectionString = this.connectionString;
+            settings.DatabaseMasterPassword = string.Empty;
+            return TestsLab.CreateSqlPersistence(TestConnectionManager.Instance, new NotMigratingDialect(this.database.Dialect));
         }
 
         private void CreateItemsTable()

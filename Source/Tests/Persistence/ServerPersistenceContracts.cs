@@ -121,4 +121,34 @@ namespace Tests.Persistence
             return ServerPersistenceTestStore.MariaDb();
         }
     }
+
+    [TestClass]
+    [TestCategory(ServerPersistenceTestStore.CATEGORY)]
+    public class PostgreSqlConcurrencyContractTests : DatabaseConcurrencyContractTests
+    {
+        internal override IPersistenceTestStore CreateStore()
+        {
+            return ServerPersistenceTestStore.PostgreSql();
+        }
+    }
+
+    [TestClass]
+    [TestCategory(ServerPersistenceTestStore.CATEGORY)]
+    public class MySqlConcurrencyContractTests : DatabaseConcurrencyContractTests
+    {
+        internal override IPersistenceTestStore CreateStore()
+        {
+            return ServerPersistenceTestStore.MySql();
+        }
+    }
+
+    [TestClass]
+    [TestCategory(ServerPersistenceTestStore.CATEGORY)]
+    public class MariaDbConcurrencyContractTests : DatabaseConcurrencyContractTests
+    {
+        internal override IPersistenceTestStore CreateStore()
+        {
+            return ServerPersistenceTestStore.MariaDb();
+        }
+    }
 }

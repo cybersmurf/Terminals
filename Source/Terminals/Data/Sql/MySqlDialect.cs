@@ -83,8 +83,19 @@ namespace Terminals.Data.Sql
 
         public string SelectRowVersion(string column)
         {
+            return string.Format("{0} AS [{1}]", this.RowVersion(column), column);
+        }
+
+        public string RowVersion(string column)
+        {
             // DATETIME(6) column updated by the server on each change of the row, see the schema
-            return string.Format("TIMESTAMPDIFF(MICROSECOND, '2000-01-01 00:00:00', [{0}]) AS [{0}]", column);
+            return string.Format("TIMESTAMPDIFF(MICROSECOND, '2000-01-01 00:00:00', [{0}])", column);
+        }
+
+        public string TouchRowVersion(string column)
+        {
+            // ON UPDATE changes the column only if some other value changes
+            return string.Format(", [{0}] = CURRENT_TIMESTAMP(6)", column);
         }
     }
 }

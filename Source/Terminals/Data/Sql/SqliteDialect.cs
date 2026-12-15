@@ -78,8 +78,19 @@ namespace Terminals.Data.Sql
 
         public string SelectRowVersion(string column)
         {
+            return this.RowVersion(column);
+        }
+
+        public string RowVersion(string column)
+        {
             // maintained by trigger, see the schema
             return string.Format("[{0}]", column);
+        }
+
+        public string TouchRowVersion(string column)
+        {
+            // the trigger increases the version with each update of the row
+            return string.Empty;
         }
     }
 }

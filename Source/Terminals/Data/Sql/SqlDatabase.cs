@@ -16,12 +16,50 @@ namespace Terminals.Data.Sql
         /// </summary>
         private readonly ThreadLocal<DbSession> unitOfWork = new ThreadLocal<DbSession>();
 
+        /// <summary>
+        /// Version of the schema, which contains the audit columns.
+        /// </summary>
+        internal const int AUDIT_SCHEMA_VERSION = 2;
+
+        private int? schemaVersion;
+
         internal IDbDialect Dialect { get; }
+
+        /// <summary>
+        /// Gets the version of the database schema, detected by first access. Older schema is still supported,
+        /// because the server databases are upgraded only on request (user may not have rights to change the schema).
+        /// </summary>
+        internal int SchemaVersion
+        {
+            get
+            {
+                if (!this.schemaVersion.HasValue)
+                    this.schemaVersion = new SchemaMigrator(this).GetCurrentVersion();
+
+                return this.schemaVersion.Value;
+            }
+        }
+
+        /// <summary>
+        /// Gets flag, if the schema contains columns of the audit (who changed the favorites and from which workstation).
+        /// </summary>
+        internal bool SupportsAudit
+        {
+            get { return this.SchemaVersion >= AUDIT_SCHEMA_VERSION; }
+        }
 
         internal SqlDatabase(IDbDialect dialect, Func<string> connectionString)
         {
             this.Dialect = dialect;
             this.connectionString = connectionString;
+        }
+
+        /// <summary>
+        /// Forces next access to the schema version to detect it from database again.
+        /// </summary>
+        internal void ResetSchemaVersion()
+        {
+            this.schemaVersion = null;
         }
 
         /// <summary>

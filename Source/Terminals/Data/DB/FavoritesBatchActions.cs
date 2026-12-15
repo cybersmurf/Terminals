@@ -96,6 +96,9 @@ namespace Terminals.Data.DB
                 {
                     if (!favorite.UpdateDetailsInDatabase(session))
                         return false;
+
+                    // the row version was changed, keep it to not report false conflict by next update
+                    favorite.LoadVersion(session);
                 }
 
                 session.Commit();

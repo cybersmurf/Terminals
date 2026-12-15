@@ -25,6 +25,10 @@ namespace Terminals.Data.DB
         private const string INSERT =
             "INSERT INTO [History] ([FavoriteId], [Date], [UserSid]) VALUES (@FavoriteId, @Date, @UserSid)";
 
+        private const string INSERT_WITH_AUDIT =
+            @"INSERT INTO [History] ([FavoriteId], [Date], [UserSid], [UserName], [MachineName])
+              VALUES (@FavoriteId, @Date, @UserSid, @UserName, @MachineName)";
+
         private const string DELETE_ALL = "DELETE FROM [History]";
 
         private readonly SqlDatabase database;
@@ -141,12 +145,14 @@ namespace Terminals.Data.DB
                     Date = date,
                     UserSid = userSid,
                     SecondStart = secondStart,
-                    SecondEnd = secondStart.AddSeconds(1)
+                    SecondEnd = secondStart.AddSeconds(1),
+                    AuditInfo.UserName,
+                    AuditInfo.MachineName
                 };
 
                 int recorded = session.ExecuteScalar<int>(COUNT_IN_SECOND, parameters);
                 if (recorded == 0)
-                    session.Execute(INSERT, parameters);
+                    session.Execute(this.database.SupportsAudit ? INSERT_WITH_AUDIT : INSERT, parameters);
 
                 session.Commit();
             }

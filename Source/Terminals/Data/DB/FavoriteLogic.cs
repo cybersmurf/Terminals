@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using Terminals.Common.Connections;
 using Terminals.Converters;
+using Terminals.Data.History;
 using Terminals.Data.Sql;
 using Unified;
 
@@ -12,19 +13,31 @@ namespace Terminals.Data.DB
     internal partial class DbFavorite : IFavorite, IIntegerKeyEnityty
     {
         private const string INSERT =
-            @"INSERT INTO [Favorites] ([Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], [ProtocolProperties])
-              VALUES (@Name, @Protocol, @Port, @ServerName, @NewWindow, @DesktopShare, @Notes, @ProtocolProperties)";
+            @"INSERT INTO [Favorites] ([Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], [ProtocolProperties]{0})
+              VALUES (@Name, @Protocol, @Port, @ServerName, @NewWindow, @DesktopShare, @Notes, @ProtocolProperties{1})";
 
+        private const string INSERT_AUDIT_COLUMNS = ", [ModifiedAt], [ModifiedBy], [ModifiedFrom]";
+
+        private const string INSERT_AUDIT_VALUES = ", @ModifiedAt, @ModifiedBy, @ModifiedFrom";
+
+        /// <summary>
+        /// {0} additional assignments, {1} additional condition
+        /// </summary>
         private const string UPDATE =
             @"UPDATE [Favorites] SET [Name] = @Name, [Protocol] = @Protocol, [Port] = @Port, [ServerName] = @ServerName,
-              [NewWindow] = @NewWindow, [DesktopShare] = @DesktopShare, [Notes] = @Notes
-              WHERE [Id] = @Id";
+              [NewWindow] = @NewWindow, [DesktopShare] = @DesktopShare, [Notes] = @Notes{0}
+              WHERE [Id] = @Id{1}";
 
-        private const string UPDATE_WITH_PROPERTIES =
-            @"UPDATE [Favorites] SET [Name] = @Name, [Protocol] = @Protocol, [Port] = @Port, [ServerName] = @ServerName,
-              [NewWindow] = @NewWindow, [DesktopShare] = @DesktopShare, [Notes] = @Notes,
-              [ProtocolProperties] = @ProtocolProperties
-              WHERE [Id] = @Id";
+        /// <summary>
+        /// Changes the row version without change of values, {0} additional assignments
+        /// </summary>
+        private const string TOUCH = "UPDATE [Favorites] SET [Name] = [Name]{0} WHERE [Id] = @Id";
+
+        private const string SET_PROPERTIES = ", [ProtocolProperties] = @ProtocolProperties";
+
+        private const string SET_AUDIT = ", [ModifiedAt] = @ModifiedAt, [ModifiedBy] = @ModifiedBy, [ModifiedFrom] = @ModifiedFrom";
+
+        private const string VERSION_CONDITION = " AND {0} = @Version";
 
         private const string COUNT = "SELECT COUNT(*) FROM [Favorites] WHERE [Id] = @Id";
 
@@ -281,7 +294,10 @@ namespace Terminals.Data.DB
         /// </summary>
         internal void InsertToDatabase(DbSession session)
         {
-            this.Id = session.Insert(INSERT, this.ToParameters(true));
+            bool audit = this.Database.SupportsAudit;
+            string sql = string.Format(INSERT, audit ? INSERT_AUDIT_COLUMNS : string.Empty,
+                audit ? INSERT_AUDIT_VALUES : string.Empty);
+            this.Id = session.Insert(sql, this.ToParameters(true));
             this.Details.Save(session);
             this.isNewlyCreated = false;
         }
@@ -290,27 +306,52 @@ namespace Terminals.Data.DB
         /// Updates the favorite and its loaded details. Protocol properties are stored only,
         /// if they were loaded or changed. Returns false, if the favorite doesn't exist in database anymore.
         /// </summary>
-        internal bool UpdateInDatabase(DbSession session)
+        /// <param name="session">Opened session with transaction</param>
+        /// <param name="checkVersion">True to update only the version known by this instance (optimistic locking).</param>
+        /// <exception cref="ConcurrentUpdateException">Checked version was changed by someone else.</exception>
+        internal bool UpdateInDatabase(DbSession session, bool checkVersion)
         {
             bool withProperties = this.Details.ProtocolPropertiesLoaded;
-            string sql = withProperties ? UPDATE_WITH_PROPERTIES : UPDATE;
+            bool versionChecked = checkVersion && this.Version.HasValue;
+            string assignments = (withProperties ? SET_PROPERTIES : string.Empty) + this.AuditAndVersionAssignments(session);
+            string condition = versionChecked ? string.Format(VERSION_CONDITION, session.Dialect.RowVersion("Version")) : string.Empty;
+            string sql = string.Format(UPDATE, assignments, condition);
+
             if (session.Execute(sql, this.ToParameters(withProperties)) == 0)
+            {
+                if (versionChecked && this.ExistsInDatabase(session))
+                    throw new ConcurrentUpdateException(this);
+
                 return false;
+            }
 
             this.Details.Save(session);
             return true;
         }
 
         /// <summary>
-        /// Updates only the loaded details. Returns false, if the favorite doesn't exist in database anymore.
+        /// Updates only the loaded details. The favorite row is touched to change its version,
+        /// so other clients know about the change. Returns false, if the favorite doesn't exist in database anymore.
         /// </summary>
         internal bool UpdateDetailsInDatabase(DbSession session)
         {
-            if (session.ExecuteScalar<int>(COUNT, new { this.Id }) == 0)
+            string sql = string.Format(TOUCH, this.AuditAndVersionAssignments(session));
+            if (session.Execute(sql, this.ToParameters(false)) == 0)
                 return false;
 
             this.Details.Save(session);
             return true;
+        }
+
+        private string AuditAndVersionAssignments(DbSession session)
+        {
+            string audit = this.Database.SupportsAudit ? SET_AUDIT : string.Empty;
+            return audit + session.Dialect.TouchRowVersion("Version");
+        }
+
+        private bool ExistsInDatabase(DbSession session)
+        {
+            return session.ExecuteScalar<int>(COUNT, new { this.Id }) > 0;
         }
 
         /// <summary>
@@ -336,7 +377,11 @@ namespace Terminals.Data.DB
                 this.NewWindow,
                 this.DesktopShare,
                 this.Notes,
-                ProtocolProperties = properties
+                ProtocolProperties = properties,
+                this.Version,
+                ModifiedAt = Moment.Now,
+                ModifiedBy = AuditInfo.UserName,
+                ModifiedFrom = AuditInfo.MachineName
             };
         }
 

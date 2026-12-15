@@ -42,4 +42,14 @@ namespace Tests.Persistence
             return new SqlServerPersistenceTestStore();
         }
     }
+
+    [TestClass]
+    [TestCategory(SqlServerPersistenceTestStore.CATEGORY)]
+    public class SqlServerConcurrencyContractTests : DatabaseConcurrencyContractTests
+    {
+        internal override IPersistenceTestStore CreateStore()
+        {
+            return new SqlServerPersistenceTestStore();
+        }
+    }
 }

@@ -90,8 +90,19 @@ namespace Terminals.Data.Sql
 
         public string SelectRowVersion(string column)
         {
+            return string.Format("{0} AS [{1}]", this.RowVersion(column), column);
+        }
+
+        public string RowVersion(string column)
+        {
             // timestamp (rowversion) is 8 bytes big endian number
-            return string.Format("CAST([{0}] AS bigint) AS [{0}]", column);
+            return string.Format("CAST([{0}] AS bigint)", column);
+        }
+
+        public string TouchRowVersion(string column)
+        {
+            // timestamp changes with each update of the row
+            return string.Empty;
         }
 
         private static string ToServerConnectionString(string connectionString)
