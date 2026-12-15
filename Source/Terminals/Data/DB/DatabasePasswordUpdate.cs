@@ -130,7 +130,8 @@ namespace Terminals.Data.DB
 
             XElement tsgwPasswordHash = document.Root.Descendants("EncryptedPassword").First();
             string oldPassword = this.persistenceSecurity.DecryptPersistencePassword(tsgwPasswordHash.Value);
-            tsgwPasswordHash.Value = PasswordFunctions2.EncryptPassword(oldPassword, this.newKeyMaterial);
+            tsgwPasswordHash.Value = PasswordFunctions2.EncryptPassword(oldPassword, this.newKeyMaterial,
+                this.persistenceSecurity.AuthenticatedPersistenceEncryption);
             return document.ToString();
         }
 

@@ -16,6 +16,13 @@ namespace Terminals.Security
     /// Since version 4.1 the stored master password starts with "$pbkdf2-sha256$iterations$" prefix,
     /// which defines the key derivation. Stored master password without prefix uses legacy PBKDF2-HMAC-SHA1
     /// with 2121 iterations and is upgraded after next successful login.
+    /// Since version 5.0 passwords encrypted by the master password key are authenticated:
+    /// "$aes256-cbc-hmac$" + Base64(IV + AES-256-CBC cipher text + HMAC-SHA256 tag).
+    /// Encryption and authentication keys are derived from the master password key by HMAC-SHA256,
+    /// the tag covers format prefix, IV and cipher text (encrypt-then-MAC). AES-GCM isn't used,
+    /// because .NET Framework doesn't provide it. Passwords without prefix use legacy AES-CBC without
+    /// authentication and are still readable. Passwords encrypted by DPAPI (no master password)
+    /// are authenticated by DPAPI itself.
     /// To create new master password key:
     /// 1. call <see cref="CalculateStoredMasterPasswordKey"/> method
     /// 2. call <see cref="CalculateMasterPasswordKey(string,string)"/> to get new master password key
@@ -38,6 +45,16 @@ namespace Terminals.Security
         internal const int CURRENT_ITERATION_COUNT = 600000;
 
         internal const string SHA256_FORMAT_PREFIX = "$pbkdf2-sha256$";
+
+        internal const string AUTHENTICATED_FORMAT_PREFIX = "$aes256-cbc-hmac$";
+
+        private const int TAG_LENGTH = 32;
+
+        private static readonly byte[] encryptionKeyLabel = Encoding.ASCII.GetBytes("Terminals password encryption key");
+
+        private static readonly byte[] authenticationKeyLabel = Encoding.ASCII.GetBytes("Terminals password authentication key");
+
+        private static readonly byte[] authenticatedPrefixBytes = Encoding.ASCII.GetBytes(AUTHENTICATED_FORMAT_PREFIX);
         
         /// <summary>
         /// Stronger, than in previous version
@@ -183,11 +200,15 @@ namespace Terminals.Security
             }
         }
 
-        internal static string EncryptPassword(string password, string keyMaterial)
+        /// <param name="password">Text to encrypt</param>
+        /// <param name="keyMaterial">Base64 master password key, empty to use DPAPI of current user</param>
+        /// <param name="authenticated">False writes the legacy format, which can be read also by older versions
+        /// (used for database shared by older clients)</param>
+        internal static string EncryptPassword(string password, string keyMaterial, bool authenticated = true)
         {
             try
             {
-                return TryEncryptPassword(password, keyMaterial);
+                return TryEncryptPassword(password, keyMaterial, authenticated);
             }
             catch (Exception exception)
             {
@@ -196,7 +217,7 @@ namespace Terminals.Security
             }
         }
 
-        private static string TryEncryptPassword(string password, string keyMaterial)
+        private static string TryEncryptPassword(string password, string keyMaterial, bool authenticated)
         {
             if (string.IsNullOrEmpty(password))
                 return string.Empty;
@@ -204,7 +225,93 @@ namespace Terminals.Security
             if (string.IsNullOrEmpty(keyMaterial))
                 return EncryptByEmptyKeyMaterial(password);
 
+            if (authenticated)
+                return EncryptAuthenticated(password, Convert.FromBase64String(keyMaterial));
+
             return EncryptPasswordByRandomSalt(password, keyMaterial);
+        }
+
+        /// <summary>
+        /// Returns true, if the encrypted password uses authenticated format.
+        /// </summary>
+        internal static bool IsAuthenticatedFormat(string encryptedPassword)
+        {
+            return !string.IsNullOrEmpty(encryptedPassword) &&
+                   encryptedPassword.StartsWith(AUTHENTICATED_FORMAT_PREFIX, StringComparison.Ordinal);
+        }
+
+        private static string EncryptAuthenticated(string password, byte[] masterKey)
+        {
+            byte[] initializationVector = CreateRandomKeySalt();
+            byte[] passwordBytes = Encoding.Unicode.GetBytes(password);
+            byte[] cipherText;
+            using (Aes aes = CreateAes(masterKey, initializationVector))
+            using (ICryptoTransform encryptor = aes.CreateEncryptor())
+            {
+                cipherText = encryptor.TransformFinalBlock(passwordBytes, 0, passwordBytes.Length);
+            }
+
+            byte[] tag = ComputeTag(masterKey, initializationVector, cipherText);
+            byte[] result = new byte[initializationVector.Length + cipherText.Length + tag.Length];
+            initializationVector.CopyTo(result, 0);
+            cipherText.CopyTo(result, initializationVector.Length);
+            tag.CopyTo(result, initializationVector.Length + cipherText.Length);
+            return AUTHENTICATED_FORMAT_PREFIX + Convert.ToBase64String(result);
+        }
+
+        private static string DecryptAuthenticated(string encryptedPassword, byte[] masterKey)
+        {
+            byte[] data = Convert.FromBase64String(encryptedPassword.Substring(AUTHENTICATED_FORMAT_PREFIX.Length));
+            int cipherLength = data.Length - IV_LENGTH - TAG_LENGTH;
+            if (cipherLength <= 0)
+                throw new CryptographicException("Encrypted password is too short.");
+
+            byte[] initializationVector = new byte[IV_LENGTH];
+            byte[] cipherText = new byte[cipherLength];
+            byte[] tag = new byte[TAG_LENGTH];
+            Buffer.BlockCopy(data, 0, initializationVector, 0, IV_LENGTH);
+            Buffer.BlockCopy(data, IV_LENGTH, cipherText, 0, cipherLength);
+            Buffer.BlockCopy(data, IV_LENGTH + cipherLength, tag, 0, TAG_LENGTH);
+
+            byte[] expectedTag = ComputeTag(masterKey, initializationVector, cipherText);
+            if (!FixedTimeEquals(expectedTag, tag))
+                throw new CryptographicException("Encrypted password was modified or the key is invalid.");
+
+            using (Aes aes = CreateAes(masterKey, initializationVector))
+            using (ICryptoTransform decryptor = aes.CreateDecryptor())
+            {
+                byte[] plainText = decryptor.TransformFinalBlock(cipherText, 0, cipherText.Length);
+                return Encoding.Unicode.GetString(plainText);
+            }
+        }
+
+        private static Aes CreateAes(byte[] masterKey, byte[] initializationVector)
+        {
+            Aes aes = Aes.Create();
+            aes.Mode = CipherMode.CBC;
+            aes.Padding = PaddingMode.PKCS7;
+            aes.Key = DeriveSubKey(masterKey, encryptionKeyLabel);
+            aes.IV = initializationVector;
+            return aes;
+        }
+
+        private static byte[] ComputeTag(byte[] masterKey, byte[] initializationVector, byte[] cipherText)
+        {
+            using (var hmac = new HMACSHA256(DeriveSubKey(masterKey, authenticationKeyLabel)))
+            {
+                hmac.TransformBlock(authenticatedPrefixBytes, 0, authenticatedPrefixBytes.Length, null, 0);
+                hmac.TransformBlock(initializationVector, 0, initializationVector.Length, null, 0);
+                hmac.TransformFinalBlock(cipherText, 0, cipherText.Length);
+                return hmac.Hash;
+            }
+        }
+
+        private static byte[] DeriveSubKey(byte[] masterKey, byte[] label)
+        {
+            using (var hmac = new HMACSHA256(masterKey))
+            {
+                return hmac.ComputeHash(label);
+            }
         }
 
         private static string EncryptPasswordByRandomSalt(string password, string keyMaterial)
@@ -251,6 +358,9 @@ namespace Terminals.Security
                 return DecryptByEmptyKeyMaterial(encryptedPassword);
 
             byte[] passwordKey = Convert.FromBase64String(keyMaterial);
+            if (IsAuthenticatedFormat(encryptedPassword))
+                return DecryptAuthenticated(encryptedPassword, passwordKey);
+
             return DecryptPassword(encryptedPassword, passwordKey);
         }
 

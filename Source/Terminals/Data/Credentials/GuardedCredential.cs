@@ -76,17 +76,18 @@ namespace Terminals.Data.Credentials
         /// <param name="newKeymaterial">key created from master password hash</param>
         internal void UpdatePasswordByNewKeyMaterial(string newKeymaterial)
         {
+            bool authenticated = this.PersistenceSecurity.AuthenticatedPersistenceEncryption;
             string userName = this.GetDecryptedUserName();
             if (!string.IsNullOrEmpty(userName))
-                this.credential.EncryptedUserName = PasswordFunctions2.EncryptPassword(userName, newKeymaterial);
+                this.credential.EncryptedUserName = PasswordFunctions2.EncryptPassword(userName, newKeymaterial, authenticated);
 
             string domain = this.GetDecryptedDomain();
             if (!string.IsNullOrEmpty(domain))
-                this.credential.EncryptedDomain = PasswordFunctions2.EncryptPassword(domain, newKeymaterial);
+                this.credential.EncryptedDomain = PasswordFunctions2.EncryptPassword(domain, newKeymaterial, authenticated);
 
             string secret = this.GetDecryptedPassword();
             if (!string.IsNullOrEmpty(secret))
-                this.credential.EncryptedPassword = PasswordFunctions2.EncryptPassword(secret, newKeymaterial);
+                this.credential.EncryptedPassword = PasswordFunctions2.EncryptPassword(secret, newKeymaterial, authenticated);
         }
 
         private string GetDecryptedUserName()

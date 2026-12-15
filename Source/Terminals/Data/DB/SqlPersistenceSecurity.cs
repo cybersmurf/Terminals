@@ -18,6 +18,14 @@ namespace Terminals.Data.DB
             get { return this.persistenceKeyMaterial; }
         }
 
+        /// <summary>
+        /// Database can be shared with older versions of Terminals, which can't read the authenticated format.
+        /// </summary>
+        internal override bool AuthenticatedPersistenceEncryption
+        {
+            get { return false; }
+        }
+
         internal bool UpdateDatabaseKey()
         {
             var settings = Settings.Instance;

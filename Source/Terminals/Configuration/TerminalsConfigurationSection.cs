@@ -665,6 +665,19 @@ namespace Terminals
             }
         }
 
+        [ConfigurationProperty("passwordFormat", DefaultValue = 1)]
+        public int PasswordFormat
+        {
+            get
+            {
+                return (int)this["passwordFormat"];
+            }
+            set
+            {
+                this["passwordFormat"] = value;
+            }
+        }
+
         [ConfigurationProperty("colorMode", DefaultValue = "Classic")]
         public string ColorMode
         {

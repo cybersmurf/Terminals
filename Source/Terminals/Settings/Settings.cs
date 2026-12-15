@@ -312,13 +312,31 @@ namespace Terminals.Configuration
         {
             MasterPasswordHash = newStoredMasterKey;
             UpdateStoredPasswords(newMasterKey);
+            PasswordFormat = CURRENT_PASSWORD_FORMAT;
             SaveImmediatelyIfRequested();
+        }
+
+        /// <summary>
+        /// 1 = legacy AES-CBC, 2 = authenticated format (AES-CBC + HMAC-SHA256) since version 5.0.
+        /// </summary>
+        internal const int CURRENT_PASSWORD_FORMAT = 2;
+
+        /// <summary>
+        /// Format of passwords in configuration and data file encrypted by master password key.
+        /// </summary>
+        internal int PasswordFormat
+        {
+            get { return GetSection().PasswordFormat; }
+            set { GetSection().PasswordFormat = value; }
         }
 
         private void UpdateStoredPasswords(string newKeyMaterial)
         {
             TerminalsConfigurationSection configSection = GetSection();
             configSection.EncryptedDefaultPassword = PasswordFunctions2.EncryptPassword(DefaultPassword, newKeyMaterial);
+            // default domain and user name are encrypted by the master password key too, otherwise they would be lost
+            configSection.DefaultDomain = PasswordFunctions2.EncryptPassword(DefaultDomain, newKeyMaterial);
+            configSection.DefaultUsername = PasswordFunctions2.EncryptPassword(DefaultUsername, newKeyMaterial);
             // Amazon S3 backup was removed, its keys can't be decrypted by the new key and aren't needed anymore
             configSection.EncryptedAmazonAccessKey = string.Empty;
             configSection.EncryptedAmazonSecretKey = string.Empty;

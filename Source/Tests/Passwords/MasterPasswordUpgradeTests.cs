@@ -77,6 +77,48 @@ namespace Tests.Passwords
         }
 
         [TestMethod]
+        public void LegacyPasswordFormat_Authenticate_ReencryptsToAuthenticatedFormat()
+        {
+            Guid favoriteId = this.CreateFavoriteWithCurrentMasterPassword();
+            this.settings.PasswordFormat = 1;
+
+            IPersistence upgraded = this.AuthenticateAndInitialize();
+
+            Assert.AreEqual(Settings.CURRENT_PASSWORD_FORMAT, this.settings.PasswordFormat);
+            IFavorite favorite = upgraded.Favorites[favoriteId];
+            Assert.IsTrue(PasswordFunctions2.IsAuthenticatedFormat(favorite.Security.EncryptedPassword));
+            Assert.AreEqual(FAVORITE_PASSWORD, GetFavoritePassword(upgraded, favoriteId));
+
+            IPersistence reloaded = this.AuthenticateAndInitialize();
+            Assert.AreEqual(FAVORITE_PASSWORD, GetFavoritePassword(reloaded, favoriteId), "Password has to be readable after restart.");
+        }
+
+        [TestMethod]
+        public void UpdateMasterPassword_KeepsDefaultDomainAndUserName()
+        {
+            PersistenceSecurity original = this.settings.PersistenceSecurity;
+            var security = new PersistenceSecurity { MasterPasswordStore = new FakeMasterPasswordStore() };
+            this.settings.PersistenceSecurity = security;
+            try
+            {
+                security.UpdateMasterPassword(MASTER_PASSWORD);
+                this.settings.DefaultDomain = "EXAMPLE";
+                this.settings.DefaultUsername = "DefaultUser";
+
+                security.UpdateMasterPassword("Changed master");
+
+                Assert.AreEqual("EXAMPLE", this.settings.DefaultDomain);
+                Assert.AreEqual("DefaultUser", this.settings.DefaultUsername);
+            }
+            finally
+            {
+                this.settings.DefaultDomain = string.Empty;
+                this.settings.DefaultUsername = string.Empty;
+                this.settings.PersistenceSecurity = original;
+            }
+        }
+
+        [TestMethod]
         public void RememberedPassword_Authenticate_DoesntPrompt()
         {
             var store = new FakeMasterPasswordStore();
@@ -152,6 +194,19 @@ namespace Tests.Passwords
             string legacyKey = PasswordFunctions2.CalculateMasterPasswordKey(MASTER_PASSWORD, legacyStored);
             ((FilePersistence)persistence).UpdatePasswordsByNewMasterPassword(legacyKey);
             this.settings.UpdateConfigurationPasswords(legacyKey, legacyStored);
+            return favorite.Id;
+        }
+
+        private Guid CreateFavoriteWithCurrentMasterPassword()
+        {
+            new PersistenceSecurity { MasterPasswordStore = new FakeMasterPasswordStore() }.UpdateMasterPassword(MASTER_PASSWORD);
+            IPersistence persistence = this.AuthenticateAndInitialize();
+            this.promptsCount = 0;
+            IFavorite favorite = persistence.Factory.CreateFavorite();
+            favorite.Name = "Current favorite";
+            favorite.ServerName = "current.example.test";
+            new GuardedSecurity(persistence, favorite.Security).Password = FAVORITE_PASSWORD;
+            persistence.Favorites.Add(favorite);
             return favorite.Id;
         }
 

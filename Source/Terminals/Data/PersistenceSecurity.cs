@@ -19,6 +19,10 @@ namespace Terminals.Data
         /// </summary>
         private string masterPassword;
 
+        /// <summary>
+        /// Set, if the stored master password uses legacy key derivation, or the passwords
+        /// in configuration and data file weren't encrypted by authenticated format yet.
+        /// </summary>
         private bool keyDerivationUpgradeRequired;
 
         /// <summary>
@@ -29,6 +33,11 @@ namespace Terminals.Data
         protected string KeyMaterial { get; private set; }
 
         protected virtual string PersistenceKeyMaterial { get { return this.KeyMaterial; }  }
+
+        /// <summary>
+        /// Gets true, if persistence passwords are stored in authenticated format.
+        /// </summary>
+        internal virtual bool AuthenticatedPersistenceEncryption { get { return true; } }
 
         internal bool IsMasterPasswordDefined
         {
@@ -108,7 +117,8 @@ namespace Terminals.Data
             {
                 this.KeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(passwordToCheck, storedMasterPassword);
                 this.masterPassword = passwordToCheck;
-                this.keyDerivationUpgradeRequired = PasswordFunctions2.IsLegacyStoredMasterPassword(storedMasterPassword);
+                this.keyDerivationUpgradeRequired = PasswordFunctions2.IsLegacyStoredMasterPassword(storedMasterPassword) ||
+                                                    this.settings.PasswordFormat < Settings.CURRENT_PASSWORD_FORMAT;
                 return true;
             }
 
@@ -128,7 +138,7 @@ namespace Terminals.Data
             try
             {
                 this.UpdateMasterPassword(this.masterPassword);
-                Logging.Info("Master password key derivation was upgraded to PBKDF2-HMAC-SHA256.");
+                Logging.Info("Passwords were re-encrypted using PBKDF2-HMAC-SHA256 key and authenticated format.");
                 return true;
             }
             catch (Exception exception)
@@ -199,7 +209,7 @@ namespace Terminals.Data
         /// </summary>
         internal string EncryptPersistencePassword(string decryptedPassword)
         {
-            return PasswordFunctions2.EncryptPassword(decryptedPassword, this.PersistenceKeyMaterial);
+            return PasswordFunctions2.EncryptPassword(decryptedPassword, this.PersistenceKeyMaterial, this.AuthenticatedPersistenceEncryption);
         }
     }
 }
