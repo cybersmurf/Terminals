@@ -201,6 +201,7 @@
     <Compile Include="Security\Pbkdf2.cs" />
     <Compile Include="Security\WindowsCredentialStore.cs" />
     <Compile Include="Security\MasterPasswordStore.cs" />
+    <Compile Include="Security\Vaults\*.cs" />
     <Compile Include="Data\SerializableDictionary.cs" />
     <Compile Include="Data\SerializableSortedDictionary.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
