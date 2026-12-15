@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using AxMSTSCLib;
 using System.IO;
+using System.Runtime.InteropServices;
 using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Forms.Controls;
@@ -169,6 +170,7 @@ namespace Terminals.Connections
                     this.ConfigureTsGateway(rdpOptions);
                     this.ConfigureSecurity(rdpOptions);
                     this.ConfigureConnection(rdpOptions);
+                    this.ConfigureDisplayScale();
                     this.AssignEventHandlers();
 
                     this.Text = "Connecting to RDP Server...";
@@ -304,6 +306,23 @@ namespace Terminals.Connections
             catch (Exception exc)
             {
                 Logging.Error("Error trying to set the desktop dimensions", exc);
+            }
+        }
+
+        private void ConfigureDisplayScale()
+        {
+            RdpScaleFactors scale = RdpScaleFactors.FromDpi(this.DeviceDpi);
+            if (!scale.IsScaled)
+                return;
+
+            try
+            {
+                if (!scale.ApplyTo(this.client.GetOcx()))
+                    Logging.Info("Remote desktop client doesn't support display scaling.");
+            }
+            catch (Exception exception) when (exception is COMException || exception is ArgumentException)
+            {
+                Logging.Info("Unable to set remote desktop display scaling.", exception);
             }
         }
 

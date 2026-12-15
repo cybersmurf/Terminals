@@ -13,6 +13,11 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <EmbeddedResourceUseDependentUponConvention>true</EmbeddedResourceUseDependentUponConvention>
     <OutputType>WinExe</OutputType>
+    <ApplicationManifest>Properties\Terminals.manifest</ApplicationManifest>
+    <!-- High DPI mode of .NET Framework version written to Terminals.exe.config (DpiAwareness key):
+         System (recommended, scaled for DPI of the primary monitor at startup), PerMonitorV2 or false.
+         "SystemAware" is not recognized by .NET Framework, the application would stay DPI unaware. -->
+    <TerminalsDpiAwareness>System</TerminalsDpiAwareness>
   </PropertyGroup>
 
   <ItemGroup>
@@ -244,6 +249,7 @@
     <None Include="app.config">
       <SubType>Designer</SubType>
     </None>
+    <None Include="Properties\Terminals.manifest" />
     <None Include="..\..\Resources\Libraries\wpcap\wpcap.dll">
       <Link>wpcap.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -558,4 +564,37 @@
       <Install>true</Install>
     </BootstrapperPackage>
   </ItemGroup>
+
+  <!-- .NET Framework Windows Forms reads the high DPI mode from its own configuration section.
+       .NET doesn't know the section and fails to load the whole configuration file with it,
+       so the section is added only to the .NET Framework Terminals.exe.config.
+       .NET version sets the same mode in Program.SetApplicationProperties. -->
+  <UsingTask TaskName="AddWinFormsDpiAwareness" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <SourceFile ParameterType="System.String" Required="true" />
+      <TargetFile ParameterType="System.String" Required="true" />
+      <DpiAwareness ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Xml.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        XDocument document = XDocument.Load(SourceFile, LoadOptions.PreserveWhitespace);
+        document.Root.Add(new XElement("System.Windows.Forms.ApplicationConfigurationSection",
+            new XElement("add", new XAttribute("key", "DpiAwareness"), new XAttribute("value", DpiAwareness))));
+        document.Save(TargetFile);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="AddDpiAwarenessToAppConfig" BeforeTargets="_CopyAppConfigFile" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' AND '@(AppConfigWithTargetPath)' != ''">
+    <PropertyGroup>
+      <_DpiAwareAppConfig>$(IntermediateOutputPath)$(TargetFileName).dpi.config</_DpiAwareAppConfig>
+    </PropertyGroup>
+    <AddWinFormsDpiAwareness SourceFile="@(AppConfigWithTargetPath->'%(FullPath)')" TargetFile="$(_DpiAwareAppConfig)" DpiAwareness="$(TerminalsDpiAwareness)" />
+    <ItemGroup>
+      <AppConfigWithTargetPath Remove="@(AppConfigWithTargetPath)" />
+      <AppConfigWithTargetPath Include="$(_DpiAwareAppConfig)" TargetPath="$(TargetFileName).config" />
+      <FileWrites Include="$(_DpiAwareAppConfig)" />
+    </ItemGroup>
+  </Target>
 </Project>

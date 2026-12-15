@@ -202,6 +202,10 @@ namespace Terminals
         private static void SetApplicationProperties()
         {
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+#if NET
+            // .NET Framework reads the same mode from Terminals.exe.config (TerminalsDpiAwareness in Terminals.csproj)
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+#endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
         }
