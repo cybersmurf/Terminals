@@ -4,4 +4,13 @@
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
     <Compile Include="$(MSBuildThisFileDirectory)SupportedOSPlatform.cs" Link="Properties\SupportedOSPlatform.cs" />
   </ItemGroup>
+
+  <!-- WebView2 package always references its WPF control, which conflicts with WindowsBase of WinForms
+       projects (MSB3277) and isn't used, Terminals host only the WinForms control -->
+  <Target Name="RemoveWebView2Wpf" BeforeTargets="ResolveAssemblyReferences" AfterTargets="ResolveLockFileReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -61,7 +61,19 @@
             </Directory>    
             <Directory Id="VMRCFOLDER" Name="Vmrc" />
             <Directory Id="VNCFOLDER" Name="Vnc" />
-            <Directory Id="WEBFOLDER" Name="Web" />
+            <Directory Id="WEBFOLDER" Name="Web">
+              <Directory Id="WEBRUNTIMESFOLDER" Name="runtimes">
+                <Directory Id="WEBARM64ROOT" Name="win-arm64">
+                  <Directory Id="WEBARM64FOLDER" Name="native" />
+                </Directory>
+                <Directory Id="WEBX64ROOT" Name="win-x64">
+                  <Directory Id="WEBX64FOLDER" Name="native" />
+                </Directory>
+                <Directory Id="WEBX86ROOT" Name="win-x86">
+                  <Directory Id="WEBX86FOLDER" Name="native" />
+                </Directory>
+              </Directory>
+            </Directory>
           </Directory>
         </Directory>
       </Directory>

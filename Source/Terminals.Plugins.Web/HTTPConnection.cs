@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using System.Windows.Forms;
 using Terminals.Common.Converters;
 using Terminals.Data;
@@ -35,18 +34,8 @@ namespace Terminals.Connections
                 this.Dock = DockStyle.Fill;
                 string url = UrlConverter.ExtractAbsoluteUrl(this.Favorite);
                 IGuardedSecurity security = this.ResolveFavoriteCredentials();
-
-                if (!String.IsNullOrEmpty(security.UserName) && !String.IsNullOrEmpty(security.Password))
-                {
-                    string securityValues = string.Format("{0}: {1}", security.UserName, security.Password);
-                    string securityHeader = Convert.ToBase64String(Encoding.ASCII.GetBytes(securityValues));
-                    string additionalHeaders = string.Format("Authorization: Basic {0}{1}", securityHeader, Environment.NewLine);
-                    this.browser.Navigate(url, additionalHeaders);
-                }
-                else
-                {
-                    this.browser.Navigate(url);
-                }
+                BrowserCredentials credentials = BrowserCredentials.Create(security.UserName, security.Password);
+                this.browser.Navigate(url, credentials);
 
                 this.BringToFront();
                 this.browser.BringToFront();

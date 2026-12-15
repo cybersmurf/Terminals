@@ -186,6 +186,21 @@
       <Component Id="PluginWeb" Guid="5AB65AB2-1CD3-4A65-8021-BF758CC7725A">
         <File Source="$(var.Terminals.Plugins.Web.TargetPath)" KeyPath="yes" Checksum="yes"/>
       </Component>
+      <Component Id="WebView2CoreDll" Guid="6E4C63B8-8620-4A71-8746-C158D7750160">
+        <File Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.Core.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="WebView2WinFormsDll" Guid="CD2BE7B5-E19D-4183-87E5-A20D227ECFC4">
+        <File Source="$(var.Terminals.Plugins.Web.TargetDir)Microsoft.Web.WebView2.WinForms.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="WebView2LoaderArm64" Guid="A911941D-4163-4DE3-AF3A-B37665A937BA" Directory="WEBARM64FOLDER">
+        <File Id="WebView2LoaderArm64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-arm64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="WebView2LoaderX64" Guid="D01778A1-F89B-4B41-81BB-B9FAC277B59E" Directory="WEBX64FOLDER">
+        <File Id="WebView2LoaderX64Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x64\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="WebView2LoaderX86" Guid="504849FE-042D-4C3C-81E0-BD5D11FE0F40" Directory="WEBX86FOLDER">
+        <File Id="WebView2LoaderX86Dll" Source="$(var.Terminals.Plugins.Web.TargetDir)runtimes\win-x86\native\WebView2Loader.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
     </ComponentGroup>
     <ComponentGroup Id="PuttyComponents">
       <Component Id="puttyexe" Guid="3944DCB6-AF12-47DC-B929-90BAFAF87518" Directory="PUTTYRESOURCESFOLDER">
