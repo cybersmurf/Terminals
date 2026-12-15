@@ -28,6 +28,7 @@ dotnet restore $solutionFile  # already expecting new dotnet installed with Visu
 & "$msbuild" $solutionFile /m /p:configuration=DistributionRelease /p:Platform='Mixed Platforms' /t:rebuild -restore | Tee-Object $logFile -Append;
  
 .\PackOutput.ps1 | Tee-Object $logFile -Append;
+.\PackNet10.ps1 -MSBuild $msbuild | Tee-Object $logFile -Append;
 
 
 exit $LastExitCode;

@@ -191,15 +191,23 @@ Cílem je .NET 10 (LTS do listopadu 2028), protože podpora .NET 8 skončila v l
   - **Záloha do složky** (Možnosti → Data store → Backup): zip s konfigurací, oblíbenými, přihlašovacími údaji, historií, rozložením lišt, ikonami a při úložišti SQLite i konzistentní kopií databáze (SQLite backup API, databáze může být otevřená). Automaticky jednou denně při startu na pozadí, ručně tlačítkem „Back up now“, uchovává se nastavený počet nejnovějších záloh (výchozí 10). Hesla zůstávají v archivu šifrovaná; serverové databáze zálohuje jejich správce. Obnova je rozbalení archivu do datové složky.
   - Opraveno při tom: názvy snímků používaly 12hodinový čas (dopolední a odpolední snímek dostal stejný název) a Možnosti nezobrazovaly uloženou volbu „Auto switch to manager on capture“.
   - Testy: 11 nových (záloha a kopírování snímků), celkem 584.
+- [x] Staré binární knihovny:
+  - **RAS** (vytáčené připojení) byl v kódu vypnutý jako nefunkční (nebyl mezi protokoly), odstraněn i s ovládacím prvkem v editoru a knihovnou **TransPort2006**. Konstanta protokolu `RAS` zůstává kvůli starým datům.
+  - **ZedGraph** (grafy v Ping a TraceRoute): binárka 5.1.5 z roku 2008 nahrazena balíčkem ZedGraph 5.2.1 (2025, LGPL jako dřív; pro .NET 4.8 sestavení net35-Client, pro .NET 10 net8.0). Test vykreslí oba grafy do bitmapy na obou platformách.
+- [x] **Balíček .NET 10:** `Build\PackNet10.ps1` publikuje aplikaci a pluginy (framework dependent, potřebuje .NET 10 Desktop Runtime x64) do `Terminals_v<verze>_net10.zip`; bez složek Data, Thumbs a Resources, bez .pdb a s nativními knihovnami jen pro Windows. CI zip nahrává jako artefakt `terminals-net10`, `Build.ps1` ho vytváří vedle balíčku pro .NET 4.8. Instalátor (WiX 3) zůstává jen pro .NET 4.8.
+- [x] Opraveno při tom:
+  - testovací projekt kopíroval do společné výstupní složky vlastní zastaralý `Terminals.exe.config` přes konfiguraci aplikace; zip a instalátor pro .NET 4.8 tak dostaly konfiguraci bez binding redirectu pro System.Threading.Tasks.Extensions a aplikace po zobrazení hlavního okna spadla (FluentValidation). Testovací kopie odstraněna, test instalátoru čte skutečnou konfiguraci;
+  - testy UI spuštěné samostatně (ne v celé sadě) četly konfiguraci dřív, než měla nastavenou cestu, a nouzový import ukázal modální okno, které zablokovalo běh. Cesty teď nastaví `[AssemblyInitialize]`.
+- [x] Testy: 586 na obou platformách (475 úspěšných, 111 přeskočených bez databázových serverů).
+- Ověření bez okna na ploše (na skrytém desktopu Windows): publikovaná .NET 10 verze nastartuje do uvítacího průvodce bez chyb; verze 4.8 otevře hlavní okno. Hlavní okno .NET 10 se takto ověřit nedá: WinForms na .NET 10 na skrytém desktopu padá v `SplitContainer` (chyba GDI+) i v prázdné zkušební aplikaci, tedy nejde o chybu Terminals.
 - Otevřené:
-  - TransPort2006 (RAS, vytáčené připojení) a ZedGraph (grafy v Ping a TraceRoute) se na .NET 10 přeložily a vytvoří se (testy formulářů), samotné vytáčení a kreslení grafů nejsou vyzkoušené;
-  - ruční vyzkoušení .NET 10 verze: spojení RDP, VNC, ICA, VMRC a SSH (ActiveX), WMI a síťové nástroje. Zatím ověřeno jen spuštění aplikace;
-  - instalátor a balíček pro .NET 10 a rozhodnutí, kdy se výchozí verzí stane .NET 10.
+  - ruční vyzkoušení .NET 10 verze ze zipu (hlavní okno, spojení RDP, VNC, ICA, VMRC a SSH přes ActiveX, WMI, síťové nástroje včetně grafů, nové funkce snímků a zálohy);
+  - podle výsledku rozhodnout, kdy se výchozí verzí stane .NET 10, a pak instalátor (WiX 3 se dnes nesestavuje, přechod na WiX 5/6 nebo MSIX).
 
 Možná rozšíření náhrad: systémový dialog Sdílet ve Windows 10/11 pro snímky (jen ve verzi pro .NET 10); cíl zálohy „S3“ nebo kompatibilní úložiště (MinIO, Wasabi, Cloudflare R2) přes současné AWSSDK.S3, které podporuje .NET Framework 4.7.2+ i .NET 8+; obnova ze zálohy přímo v aplikaci.
 
 ### Fáze 5 – Další rozvoj (podle priorit)
-- **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.
+- **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit knihovny pro .NET 2.0 (zbývá SharpPcap s WinPcap); WebView2 místo IE; High-DPI, tmavý režim.
 - **Bezpečnost:** externí trezory hesel (Windows Credential Manager, KeePass, Bitwarden, Vault, Azure Key Vault), silnější KDF s migrací uložených hesel, DPAPI pro konfiguraci.
 - **Týmové funkce:** soukromé a sdílené složky, role a práva (napojení na skupiny AD/LDAP).
 - **Protokoly:** dokončit integraci PuTTY (#46), RD Gateway, více monitorů.

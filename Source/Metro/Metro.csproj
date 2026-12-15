@@ -9,8 +9,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="ZedGraph">
-      <HintPath>..\..\Resources\Libraries\ZedGraph\ZedGraph.dll</HintPath>
-    </Reference>
+    <PackageReference Include="ZedGraph" />
   </ItemGroup>
 </Project>

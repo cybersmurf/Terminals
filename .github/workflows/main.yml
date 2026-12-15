@@ -113,3 +113,15 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+      # Portable framework dependent package for manual testing of the .NET 10 version
+      - name: Package .NET 10 version
+        shell: pwsh
+        run: .\Build\PackNet10.ps1
+
+      - name: Upload .NET 10 package
+        uses: actions/upload-artifact@v7
+        with:
+          name: terminals-net10
+          path: Build/Output/Terminals_v*_net10.zip
+          if-no-files-found: error

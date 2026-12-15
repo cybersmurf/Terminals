@@ -15,7 +15,8 @@ namespace Tests
     /// </summary>
     [TestClass]
     [DeploymentItem(@"Terminals\" + LOG4_NET_FILE)]
-    [DeploymentItem(@"Tests\Data\" + APPCONFIG_FILE)]
+    // the application configuration built into the same output directory, test copy would overwrite it in the packages
+    [DeploymentItem(APPCONFIG_FILE)]
     public class CustomSetupActionTest
     {
         private const string LOG4_NET_FILE = "Terminals.log4net.config";
@@ -45,15 +46,30 @@ namespace Tests
             this.log4NetFile = log4Net.Item1;
             this.log4NetContent = log4Net.Item2;
 
-            var appConfig = this.PrepareFile(APPCONFIG_FILE);
+            var appConfig = this.PrepareFile(APPCONFIG_FILE, ResolveAppConfigSource());
             this.appConfigFile = appConfig.Item1;
             this.appConfigContent = appConfig.Item2;
         }
 
+        /// <summary>
+        /// The installer upgrades .NET Framework version config. .NET version of the application has the same content
+        /// in Terminals.dll.config and the test output contains only that one.
+        /// </summary>
+        private string ResolveAppConfigSource()
+        {
+            string frameworkConfig = Path.Combine(DeployDirectory, APPCONFIG_FILE);
+            return File.Exists(frameworkConfig) ? frameworkConfig : Path.Combine(DeployDirectory, "Terminals.dll.config");
+        }
+
         private Tuple<string, string> PrepareFile(string file)
         {
+            return this.PrepareFile(file, Path.Combine(DeployDirectory, file));
+        }
+
+        private Tuple<string, string> PrepareFile(string file, string sourceFile)
+        {
             string targetFile = Path.Combine(this.targetDir, file);
-            File.Copy(Path.Combine(DeployDirectory, file), targetFile);
+            File.Copy(sourceFile, targetFile);
             File.SetAttributes(targetFile, FileAttributes.Normal);
             string originalContent = File.ReadAllText(targetFile);
             return new Tuple<string, string>(targetFile, originalContent);

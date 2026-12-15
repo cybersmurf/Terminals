@@ -41,15 +41,7 @@
       <EmbedInteropTypes>True</EmbedInteropTypes>
       <Private>True</Private>
     </Reference>
-    <Reference Include="TransPort2006">
-      <HintPath>..\..\Resources\Libraries\TransPort2006\TransPort2006.dll</HintPath>
-    </Reference>
-    <Reference Include="TransPort2006.Design">
-      <HintPath>..\..\Resources\Libraries\TransPort2006\TransPort2006.Design.dll</HintPath>
-    </Reference>
-    <Reference Include="ZedGraph">
-      <HintPath>..\..\Resources\Libraries\ZedGraph\ZedGraph.dll</HintPath>
-    </Reference>
+    <PackageReference Include="ZedGraph" />
   </ItemGroup>
   <!-- .NET Framework only, these are part of .NET or packages there -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net4.8'">
@@ -221,10 +213,6 @@
     </None>
     <None Include="App.config">
       <SubType>Designer</SubType>
-    </None>
-    <None Include="Terminals.exe.config">
-      <SubType>Designer</SubType>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
   <ItemGroup>

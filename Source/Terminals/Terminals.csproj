@@ -32,15 +32,7 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\Resources\Libraries\mstsc\AxInterop.MSTSCLib.dll</HintPath>
     </Reference>
-    <Reference Include="TransPort2006">
-      <HintPath>..\..\Resources\Libraries\TransPort2006\TransPort2006.dll</HintPath>
-    </Reference>
-    <Reference Include="TransPort2006.Design">
-      <HintPath>..\..\Resources\Libraries\TransPort2006\TransPort2006.Design.dll</HintPath>
-    </Reference>
-    <Reference Include="ZedGraph">
-      <HintPath>..\..\Resources\Libraries\ZedGraph\ZedGraph.dll</HintPath>
-    </Reference>
+    <PackageReference Include="ZedGraph" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(PkgFluentValidation)\lib\net5.0\FluentValidation.xml" CopyToOutputDirectory="PreserveNewest" />

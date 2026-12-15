@@ -57,11 +57,8 @@ return ("Dapper.dll",
 "Terminals.External.dll",
 "Terminals.Common.dll",
 "ToolStrip.settings.config",
-"TransPort2006.Design.dll",
-"TransPort2006.dll",
 "wpcap.dll",
 "ZedGraph.dll",
-"ZedGraph.xml",
 "Newtonsoft.Json.dll",
 "Newtonsoft.Json.xml"
 );

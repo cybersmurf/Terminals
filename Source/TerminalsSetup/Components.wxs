@@ -24,10 +24,7 @@
         <File Source="$(var.TabControl.TargetPath)" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="ZedGraphDll" Guid="AA750DC1-73E6-4EEE-9BA4-E4CE495FA721">
-        <File Source="..\..\Resources\Libraries\ZedGraph\ZedGraph.dll" KeyPath="yes" Checksum="yes"/>
-      </Component>
-      <Component Id="ZedGraphxml" Guid="5FA61E24-3D81-4FB5-9F1C-815364D02844">
-        <File Source="..\..\Resources\Libraries\ZedGraph\ZedGraph.xml" KeyPath="yes" Checksum="yes"/>
+        <File Source="$(var.Terminals.TargetDir)ZedGraph.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="Dapperdll" Guid="AFA6FA18-9692-4D1C-A011-53E189BDD388">
         <File Source="$(var.Terminals.TargetDir)\Dapper.dll" KeyPath="yes" Checksum="yes"/>
@@ -106,12 +103,6 @@
       </Component>
       <Component Id="FluentValidationXml" Guid="42B671CD-1F35-441B-A23F-9CA352284FAA">
         <File Source="$(var.Terminals.TargetDir)FluentValidation.XML" KeyPath="yes" Checksum="yes"/>
-      </Component>
-      <Component Id="TransPort2006" Guid="220FA6F3-1C60-4F32-9E82-31D635E8B551">
-        <File Source="..\..\Resources\Libraries\TransPort2006\TransPort2006.dll" KeyPath="yes" Checksum="yes"/>
-      </Component>
-      <Component Id="TransPort2006Design" Guid="299E6518-5760-4C45-8E88-34B2B8ADA50A">
-        <File Source="..\..\Resources\Libraries\TransPort2006\TransPort2006.Design.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="Wpcapdll" Guid="F01CBCE4-5C1A-4FFB-A48D-1ECA1B933B92">
         <File Source="..\..\Resources\Libraries\wpcap\wpcap.dll" KeyPath="yes" Checksum="yes"/>

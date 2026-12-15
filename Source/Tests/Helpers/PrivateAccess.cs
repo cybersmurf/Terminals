@@ -25,6 +25,25 @@ namespace Tests.Helpers
             return method.Invoke(instance, parameters);
         }
 
+        internal static object GetField(object instance, string fieldName)
+        {
+            return FindField(instance.GetType(), fieldName, INSTANCE_MEMBERS).GetValue(instance);
+        }
+
+        internal static void SetField(object instance, string fieldName, object value)
+        {
+            FindField(instance.GetType(), fieldName, INSTANCE_MEMBERS).SetValue(instance, value);
+        }
+
+        private static FieldInfo FindField(Type type, string fieldName, BindingFlags flags)
+        {
+            FieldInfo field = type.GetField(fieldName, flags);
+            if (field == null)
+                throw new MissingFieldException(type.FullName, fieldName);
+
+            return field;
+        }
+
         internal static void SetStaticField(Type type, string fieldName, object value)
         {
             FieldInfo field = type.GetField(fieldName, STATIC_MEMBERS);

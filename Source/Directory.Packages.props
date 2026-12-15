@@ -14,6 +14,8 @@
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <PackageVersion Include="System.Management" Version="10.0.16" />
     <PackageVersion Include="SharpZipLib" Version="1.4.2" />
+    <!-- net35-Client build is used by .NET Framework 4.8, net8.0 build by .NET 10 -->
+    <PackageVersion Include="ZedGraph" Version="5.2.1" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
