@@ -42,6 +42,15 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         internal const long MAX_TOTAL_SIZE = 64L * 1024 * 1024;
 
+        /// <summary>
+        /// Central directory record of one entry is 46 bytes plus its name, extra field and comment.
+        /// </summary>
+        private const int MAX_DIRECTORY_RECORD = 512;
+
+        private const int END_OF_DIRECTORY_LENGTH = 22;
+
+        private const uint END_OF_DIRECTORY_SIGNATURE = 0x06054b50;
+
         private readonly string extension;
 
         public ImportJumpDesktop()
@@ -95,39 +104,61 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         private static List<JObject> LoadArchive(string fileName)
         {
+            return LoadArchive(fileName, MAX_ENTRIES, MAX_TOTAL_SIZE);
+        }
+
+        /// <summary>
+        /// The size of the central directory is checked before the archive is opened, because ZipArchive
+        /// loads all entries of the directory. Every decompressed byte counts to the total size,
+        /// also of skipped entries, and no entry is read beyond the remaining size.
+        /// </summary>
+        internal static List<JObject> LoadArchive(string fileName, int maxEntries, long maxTotalSize)
+        {
             var entries = new List<JObject>();
-            long totalSize = 0;
-            using (var archive = new ZipArchive(File.OpenRead(fileName), ZipArchiveMode.Read))
+            using (FileStream file = File.OpenRead(fileName))
             {
-                foreach (ZipArchiveEntry entry in archive.Entries)
+                if (!IsDirectoryAllowed(file, maxEntries))
                 {
-                    if (!entry.FullName.EndsWith(FILE_EXTENSION, StringComparison.OrdinalIgnoreCase))
-                        continue;
+                    Logging.Warn("Jump Desktop import refused the archive, it contains too many entries.");
+                    return entries;
+                }
 
-                    if (entries.Count >= MAX_ENTRIES || totalSize >= MAX_TOTAL_SIZE)
+                file.Position = 0;
+                using (var archive = new ZipArchive(file, ZipArchiveMode.Read, true))
+                {
+                    long remaining = maxTotalSize;
+                    int examined = 0;
+                    foreach (ZipArchiveEntry entry in archive.Entries)
                     {
-                        Logging.Warn("Jump Desktop import stopped, the archive contains too many entries.");
-                        break;
-                    }
+                        if (++examined > maxEntries)
+                            break;
 
-                    // the size in the archive header may lie, the data are read up to the limit only
-                    byte[] content = entry.Length > MAX_ENTRY_SIZE ? null : ReadLimited(entry, MAX_ENTRY_SIZE);
-                    if (content == null)
-                    {
-                        Logging.Warn("Jump Desktop import skipped too large entry " + entry.FullName);
-                        continue;
-                    }
+                        if (!entry.FullName.EndsWith(FILE_EXTENSION, StringComparison.OrdinalIgnoreCase))
+                            continue;
 
-                    totalSize += content.Length;
-                    try
-                    {
-                        // the reader removes byte order mark
-                        using (var reader = new StreamReader(new MemoryStream(content), Encoding.UTF8))
-                            entries.Add(ParseEntry(reader.ReadToEnd()));
-                    }
-                    catch (JsonException exception)
-                    {
-                        Logging.Warn("Jump Desktop import skipped invalid entry " + entry.FullName + ": " + exception.Message);
+                        if (entry.Length > MAX_ENTRY_SIZE)
+                        {
+                            Logging.Warn("Jump Desktop import skipped too large entry " + entry.FullName);
+                            continue;
+                        }
+
+                        // the size in the archive header may lie, the data are read up to the limit only
+                        long read;
+                        byte[] content = ReadLimited(entry, Math.Min(MAX_ENTRY_SIZE, remaining), out read);
+                        remaining -= read;
+                        if (content == null)
+                        {
+                            if (remaining <= 0)
+                            {
+                                Logging.Warn("Jump Desktop import stopped, the archive contains too much data.");
+                                break;
+                            }
+
+                            Logging.Warn("Jump Desktop import skipped too large entry " + entry.FullName);
+                            continue;
+                        }
+
+                        AddEntry(entries, entry.FullName, content);
                     }
                 }
             }
@@ -135,24 +166,76 @@ namespace Terminals.Integration.Import.JumpDesktop
             return entries;
         }
 
-        /// <summary>
-        /// Returns null, if the entry is longer than the limit.
-        /// </summary>
-        private static byte[] ReadLimited(ZipArchiveEntry entry, long limit)
+        private static void AddEntry(List<JObject> entries, string entryName, byte[] content)
         {
+            try
+            {
+                // the reader removes byte order mark
+                using (var reader = new StreamReader(new MemoryStream(content), Encoding.UTF8))
+                    entries.Add(ParseEntry(reader.ReadToEnd()));
+            }
+            catch (JsonException exception)
+            {
+                Logging.Warn("Jump Desktop import skipped invalid entry " + entryName + ": " + exception.Message);
+            }
+        }
+
+        /// <summary>
+        /// Reads the end of central directory record. Archive without it is left to ZipArchive, which rejects it.
+        /// ZIP64 archives, which store 0xFFFF entries, are refused, Jump Desktop doesn't create them.
+        /// </summary>
+        internal static bool IsDirectoryAllowed(Stream file, int maxEntries)
+        {
+            int tailLength = (int)Math.Min(file.Length, END_OF_DIRECTORY_LENGTH + ushort.MaxValue);
+            var tail = new byte[tailLength];
+            file.Position = file.Length - tailLength;
+            int offset = 0;
+            while (offset < tailLength)
+            {
+                int read = file.Read(tail, offset, tailLength - offset);
+                if (read <= 0)
+                    return false;
+
+                offset += read;
+            }
+
+            for (int index = tailLength - END_OF_DIRECTORY_LENGTH; index >= 0; index--)
+            {
+                if (BitConverter.ToUInt32(tail, index) != END_OF_DIRECTORY_SIGNATURE)
+                    continue;
+
+                int entries = BitConverter.ToUInt16(tail, index + 10);
+                uint directorySize = BitConverter.ToUInt32(tail, index + 12);
+                return entries != ushort.MaxValue && entries <= maxEntries &&
+                       directorySize <= (long)maxEntries * MAX_DIRECTORY_RECORD;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Returns null, if the entry is longer than the limit; reads at most one byte more than the limit.
+        /// </summary>
+        private static byte[] ReadLimited(ZipArchiveEntry entry, long limit, out long read)
+        {
+            read = 0;
             using (Stream stream = entry.Open())
             using (var content = new MemoryStream())
             {
                 var buffer = new byte[16 * 1024];
-                int read;
-                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                while (true)
                 {
-                    content.Write(buffer, 0, read);
-                    if (content.Length > limit)
-                        return null;
-                }
+                    int count = (int)Math.Min(buffer.Length, limit + 1 - read);
+                    int part = stream.Read(buffer, 0, count);
+                    if (part <= 0)
+                        return content.ToArray();
 
-                return content.ToArray();
+                    read += part;
+                    if (read > limit)
+                        return null;
+
+                    content.Write(buffer, 0, part);
+                }
             }
         }
 

@@ -97,6 +97,26 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void ArchiveWithMoreEntriesThanLimit_LoadArchive_RefusesArchive()
+        {
+            this.WriteArchive(VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER);
+
+            Assert.AreEqual(0, ImportJumpDesktop.LoadArchive(this.fileName, 3, ImportJumpDesktop.MAX_TOTAL_SIZE).Count);
+            Assert.AreEqual(4, ImportJumpDesktop.LoadArchive(this.fileName, 4, ImportJumpDesktop.MAX_TOTAL_SIZE).Count);
+        }
+
+        [TestMethod]
+        public void ArchiveOverTotalSize_LoadArchive_StopsWithinLimit()
+        {
+            this.WriteArchive(VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER);
+            int entrySize = Encoding.UTF8.GetByteCount(VNC_COMPUTER);
+
+            var entries = ImportJumpDesktop.LoadArchive(this.fileName, ImportJumpDesktop.MAX_ENTRIES, 2 * entrySize + 10);
+
+            Assert.AreEqual(2, entries.Count);
+        }
+
+        [TestMethod]
         public void Importers_JumpExtensions_AreRegistered()
         {
             this.WriteArchive(VNC_COMPUTER);
