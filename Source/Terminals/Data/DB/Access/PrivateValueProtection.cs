@@ -43,6 +43,26 @@ namespace Terminals.Data.DB.Access
         }
 
         /// <summary>
+        /// Encrypts all values of the credential by the owner. Use it only on a copy, which is stored.
+        /// </summary>
+        internal void ToStored(ICredentialBase credential)
+        {
+            credential.EncryptedUserName = this.ToStored(credential.EncryptedUserName);
+            credential.EncryptedDomain = this.ToStored(credential.EncryptedDomain);
+            credential.EncryptedPassword = this.ToStored(credential.EncryptedPassword);
+        }
+
+        /// <summary>
+        /// Converts all loaded values of the credential back to the values encrypted by the persistence key.
+        /// </summary>
+        internal void FromStored(ICredentialBase credential)
+        {
+            credential.EncryptedUserName = this.FromStored(credential.EncryptedUserName);
+            credential.EncryptedDomain = this.FromStored(credential.EncryptedDomain);
+            credential.EncryptedPassword = this.FromStored(credential.EncryptedPassword);
+        }
+
+        /// <summary>
         /// Converts value stored for private item back to the value encrypted by the persistence key.
         /// Values of shared items are returned unchanged. Returns null, if the value can't be decrypted
         /// (other account or lost profile).

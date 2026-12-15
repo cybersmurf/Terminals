@@ -275,7 +275,12 @@ namespace Terminals.Data.DB
                         return null;
 
                     Type propertiesType = this.favorite.protocolProperties.GetType();
-                    return Serialize.DeSerializeXML(serializedProperties, propertiesType) as ProtocolOptions;
+                    var loaded = Serialize.DeSerializeXML(serializedProperties, propertiesType) as ProtocolOptions;
+                    SecurityOptions security = (loaded as IContainsCredentials)?.GetSecurity();
+                    if (security != null)
+                        this.favorite.Access.Protection.FromStored(security);
+
+                    return loaded;
                 }
             }
 

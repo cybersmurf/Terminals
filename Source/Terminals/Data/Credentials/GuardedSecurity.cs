@@ -29,6 +29,13 @@ namespace Terminals.Data.Credentials
             return result;
         }
 
+        public IGuardedSecurity GetResolvedVaultPassword()
+        {
+            IGuardedSecurity result = new GuardedSecurity(this.persistence, this.securityOptions.Copy());
+            ResolveVaultPassword(result, this.Vaults);
+            return result;
+        }
+
         /// <summary>
         /// Allows to replace the external vaults in tests.
         /// </summary>

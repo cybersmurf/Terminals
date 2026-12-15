@@ -383,7 +383,7 @@ namespace Terminals.Data.DB
 
         private object ToParameters(bool withProperties)
         {
-            string properties = withProperties ? Serialize.SerializeXMLAsText(this.protocolProperties) : null;
+            string properties = withProperties ? Serialize.SerializeXMLAsText(this.PropertiesToStore()) : null;
 
             return new
             {
@@ -403,6 +403,22 @@ namespace Terminals.Data.DB
                 ModifiedBy = AuditInfo.UserName,
                 ModifiedFrom = AuditInfo.MachineName
             };
+        }
+
+        /// <summary>
+        /// Credentials in protocol options of private favorite (e.g. RD Gateway) are encrypted by its owner.
+        /// </summary>
+        private ProtocolOptions PropertiesToStore()
+        {
+            if (!this.IsPrivate || !this.Access.Enabled || !(this.protocolProperties is IContainsCredentials))
+                return this.protocolProperties;
+
+            ProtocolOptions copy = this.protocolProperties.Copy();
+            SecurityOptions security = ((IContainsCredentials)copy).GetSecurity();
+            if (security != null)
+                this.Access.Protection.ToStored(security);
+
+            return copy;
         }
 
         internal void ReleaseLoadedDetails()

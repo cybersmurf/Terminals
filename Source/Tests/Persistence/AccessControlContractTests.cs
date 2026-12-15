@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Data.Credentials;
 using Terminals.Data.DB;
@@ -241,6 +242,56 @@ namespace Tests.Persistence
             var resolved = new GuardedSecurity(reloaded, reloaded.Favorites[favorite.Id].Security);
             Assert.AreEqual(VALIDATION_VALUE, resolved.Password, "Owner can't read its password.");
             Assert.AreEqual(VALIDATION_VALUE_B, resolved.UserName);
+        }
+
+        [TestMethod]
+        public void PrivateFavoriteGatewayPassword_IsEncryptedByOwnerAccount()
+        {
+            SqlPersistence alice = this.Open(AccessRulesTests.Alice);
+            IFavorite favorite = this.CreateFavoriteWithPassword(alice, true);
+            SecurityOptions gateway = ((IContainsCredentials)favorite.ProtocolProperties).GetSecurity();
+            new GuardedCredential(gateway, alice.Security).Password = VALIDATION_VALUE_B;
+            alice.Favorites.Add(favorite);
+
+            using (DbSession session = alice.Database.Open())
+            {
+                string stored = session.Query<string>("SELECT [ProtocolProperties] FROM [Favorites]").Single();
+                StringAssert.Contains(stored, PrivateValueProtection.PREFIX, "Gateway password isn't encrypted by the owner.");
+            }
+
+            SqlPersistence reloaded = this.Open(AccessRulesTests.Alice);
+            SecurityOptions loaded = ((IContainsCredentials)reloaded.Favorites[favorite.Id].ProtocolProperties).GetSecurity();
+            Assert.AreEqual(VALIDATION_VALUE_B, new GuardedCredential(loaded, reloaded.Security).Password, "Owner can't read gateway password.");
+        }
+
+        [TestMethod]
+        public void DatabasePasswordChange_KeepsPrivatePasswordsReadable()
+        {
+            SqlPersistence alice = this.Open(AccessRulesTests.Alice);
+            IFavorite favorite = this.CreateFavoriteWithPassword(alice, true);
+            SecurityOptions gateway = ((IContainsCredentials)favorite.ProtocolProperties).GetSecurity();
+            new GuardedCredential(gateway, alice.Security).Password = VALIDATION_VALUE_B;
+            alice.Favorites.Add(favorite);
+            Settings settings = Settings.Instance;
+            string original = settings.DatabaseMasterPassword;
+
+            try
+            {
+                TestConnectionResult changed = DatabasePasswordUpdate.UpdateMastrerPassord(alice.Database, string.Empty, "AccessNewPassword");
+                Assert.IsTrue(changed.Successful, changed.ErroMessage);
+                settings.DatabaseMasterPassword = "AccessNewPassword";
+
+                SqlPersistence reloaded = this.Open(AccessRulesTests.Alice);
+                IFavorite loaded = reloaded.Favorites[favorite.Id];
+                Assert.AreEqual(VALIDATION_VALUE, new GuardedSecurity(reloaded, loaded.Security).Password, "Private password was damaged.");
+                SecurityOptions loadedGateway = ((IContainsCredentials)loaded.ProtocolProperties).GetSecurity();
+                Assert.AreEqual(VALIDATION_VALUE_B, new GuardedCredential(loadedGateway, reloaded.Security).Password,
+                    "Private gateway password was damaged.");
+            }
+            finally
+            {
+                settings.DatabaseMasterPassword = original;
+            }
         }
 
         [TestMethod]

@@ -266,7 +266,10 @@ namespace Terminals.Data.DB
         {
             // passwords of the favorite becoming private or shared are stored again, so they have to be loaded
             if (this.Access.DemandEditFavorite(toUpdate))
+            {
                 toUpdate.Details.Load();
+                toUpdate.Details.LoadProtocolProperties();
+            }
 
             using (DbSession session = this.Database.OpenTransaction())
             {

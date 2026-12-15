@@ -549,19 +549,22 @@ namespace Terminals.Connections
             this.client.TransportSettings.GatewayHostname = rdpOptions.TsGateway.HostName;
             // 1 = use the explicit settings above instead of the default gateway profile
             this.client.TransportSettings2.GatewayProfileUsageMethod = 1;
-            var security = this.ResolveTransportGatewayCredentials(rdpOptions);
-            IGuardedSecurity guarded = this.CredentialFactory.CreateSecurityOptoins(security);
+            IGuardedSecurity guarded = this.ResolveTransportGatewayCredentials(rdpOptions);
             this.client.TransportSettings2.GatewayDomain = guarded.Domain;
             this.client.TransportSettings2.GatewayUsername = guarded.UserName;
             this.client.TransportSettings2.GatewayPassword = guarded.Password;
         }
 
-        private ISecurityOptions ResolveTransportGatewayCredentials(RdpOptions rdpOptions)
+        /// <summary>
+        /// Separate gateway login uses only its own values, the password may be a reference to external vault.
+        /// Shared login uses the same credentials as the server (stored credential, default values and vault).
+        /// </summary>
+        private IGuardedSecurity ResolveTransportGatewayCredentials(RdpOptions rdpOptions)
         {
             if (rdpOptions.TsGateway.SeparateLogin)
-                return rdpOptions.TsGateway.Security;
+                return this.CredentialFactory.CreateSecurityOptoins(rdpOptions.TsGateway.Security).GetResolvedVaultPassword();
 
-            return this.Favorite.Security;
+            return this.ResolveFavoriteCredentials();
         }
 
         private void ConfigureSecurity(RdpOptions rdpOptions)

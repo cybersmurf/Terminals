@@ -130,6 +130,10 @@ namespace Terminals.Data.DB
                 return rdpOptions;
 
             XElement tsgwPasswordHash = document.Root.Descendants("EncryptedPassword").First();
+            // private favorite, encrypted by its owner
+            if (PrivateValueProtection.IsProtected(tsgwPasswordHash.Value))
+                return rdpOptions;
+
             string oldPassword = this.persistenceSecurity.DecryptPersistencePassword(tsgwPasswordHash.Value);
             tsgwPasswordHash.Value = PasswordFunctions2.EncryptPassword(oldPassword, this.newKeyMaterial,
                 this.persistenceSecurity.AuthenticatedPersistenceEncryption);

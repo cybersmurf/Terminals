@@ -218,6 +218,30 @@ namespace Tests.Passwords
             }
         }
 
+        [TestMethod]
+        public void GatewayWithVaultReference_ResolvedVaultPassword_ContainsSecretButStoredReferenceStays()
+        {
+            IFavorite favorite = this.Persistence.Factory.CreateFavorite();
+            var guarded = new GuardedSecurity(this.Persistence, favorite.Security) { Vaults = new PasswordVaults(new IPasswordVault[] { new FakeVault() }) };
+            guarded.UserName = "gateway-user";
+            guarded.Password = "vault:fake:gateway";
+            Settings settings = Settings.Instance;
+            PersistenceSecurity original = settings.PersistenceSecurity;
+            settings.PersistenceSecurity = this.Persistence.Security;
+            try
+            {
+                IGuardedSecurity resolved = guarded.GetResolvedVaultPassword();
+
+                Assert.AreEqual(SECRET, resolved.Password);
+                Assert.AreEqual("gateway-user", resolved.UserName);
+                Assert.AreEqual("vault:fake:gateway", guarded.Password, "The secret can't be stored in the favorite.");
+            }
+            finally
+            {
+                settings.PersistenceSecurity = original;
+            }
+        }
+
         private void SetVaultEnvironment()
         {
             this.environment.Variables["VAULT_ADDR"] = "https://vault.example.local:8200/";
