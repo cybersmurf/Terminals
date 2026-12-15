@@ -230,11 +230,26 @@ Hotovo:
 
 Zbývá:
 - **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit zbývající knihovny z doby .NET 2.0 (VncSharp, HexEditor, TabControl); ověřit VNC se skutečným serverem; doladit tmavý režim podle ruční kontroly; případně režim PerMonitorV2 (přepočet při přesunu okna mezi monitory s různým DPI).
-- **Bezpečnost:** trezor KeePass a odkazy na trezor i pro heslo brány RD Gateway, DPAPI pro konfiguraci, autentizovaný formát i pro databázi (volba, až všichni klienti přejdou na verzi 5).
+- **Bezpečnost:** trezor KeePass a odkazy na trezor i pro heslo brány RD Gateway, autentizovaný formát i pro databázi (volba, až všichni klienti přejdou na verzi 5). Tajné údaje v konfiguraci (výchozí pověření, připojovací řetězec a heslo databáze) už jsou šifrované: bez hlavního hesla přes DPAPI, s ním autentizovaným formátem. Jediný údaj v prostém textu, token zrušeného nahrávání na Flickr, se při převodu hesel smaže.
 - **Týmové funkce:** soukromé a sdílené složky, role a práva (napojení na skupiny AD/LDAP).
 - **Protokoly:** případně přihlášení k bráně přes Microsoft Entra ID a další volby souboru `.rdp` (např. `selectedmonitors`).
 - **Import:** nativní dokumenty Royal TS (`.rtsz`) a CSV, pokud Royal Apps zveřejní formát.
 - **Distribuce:** podepsané buildy a MSIX (potřebují certifikát); ověřit instalátor skutečnou instalací a upgradem; instalátor pro verzi .NET 10.
+
+### Návrh: týmové funkce (čeká na rozhodnutí)
+
+Výchozí stav: všichni klienti se do sdílené databáze připojují stejnými přihlašovacími údaji z konfigurace a hesla v databázi šifruje klíč ze společného hesla databáze. Kdo zná tyto údaje, může číst a měnit všechny řádky přímo v databázi. Omezení v aplikaci proto chrání jen před omylem, ne před člověkem, který to obejde.
+
+Varianty:
+
+1. **Vlastník a viditelnost v aplikaci, soukromá hesla šifrovaná uživatelem (doporučeno).** Spojení, skupiny a uložená pověření dostanou sloupce `OwnerSid` (SID účtu Windows) a `Visibility` (soukromé nebo sdílené); schéma verze 3 ve všech čtyřech dialektech. Soukromé položky aplikace ostatním nezobrazí. Heslo soukromé položky šifruje klíč daného uživatele (DPAPI nebo jeho hlavní heslo), takže ho ostatní nepřečtou ani přímo z databáze. Role (správce, editor, čtenář) jsou v tabulce, která je přiřazuje skupinám AD podle SID. Členství aktuálního uživatele se zjistí z tokenu Windows (`WindowsIdentity.Groups`) bez dotazu na LDAP; LDAP se použije jen k vyhledání skupin při nastavení. Funguje pro SQL Server, PostgreSQL, MySQL/MariaDB i SQLite. Práva v aplikaci obejít jde, důvěrnost soukromých hesel ne.
+2. **Vynucení v databázi.** Každý uživatel nebo skupina má vlastní přihlášení k databázi a práva vynucuje databáze (row-level security v SQL Serveru a PostgreSQL). Je to skutečné zabezpečení, ale MySQL/MariaDB a SQLite ho nemají a správa přihlášení a politik je pro každou databázi jiná.
+3. **Serverová služba (API) mezi klienty a databází.** Nejsilnější model, ale jiná architektura aplikace a provoz další služby.
+
+Otázky:
+- Která varianta? Doporučení: 1 jako základ, 2 případně později pro SQL Server a PostgreSQL.
+- Identita: účet Windows (doména\uživatel, SID) a skupiny AD, nebo vlastní uživatelské účty Terminals pro prostředí bez domény?
+- Rozsah práv: role pro celou databázi, nebo práva na jednotlivé skupiny (složky) spojení?
 
 ## 6. Otevřená rozhodnutí
 

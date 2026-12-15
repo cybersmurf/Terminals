@@ -9,6 +9,7 @@ using Terminals.Data.Credentials;
 using Terminals.Security;
 using Tests.Connections;
 using Tests.FilePersisted;
+using Tests.Helpers;
 
 namespace Tests.Passwords
 {
@@ -114,6 +115,28 @@ namespace Tests.Passwords
             {
                 this.settings.DefaultDomain = string.Empty;
                 this.settings.DefaultUsername = string.Empty;
+                this.settings.PersistenceSecurity = original;
+            }
+        }
+
+        [TestMethod]
+        public void UpdateMasterPassword_RemovesPlainTextFlickrToken()
+        {
+            PersistenceSecurity original = this.settings.PersistenceSecurity;
+            var security = new PersistenceSecurity { MasterPasswordStore = new FakeMasterPasswordStore() };
+            this.settings.PersistenceSecurity = security;
+            var section = (TerminalsConfigurationSection)PrivateAccess.Invoke(this.settings, "GetSection");
+            try
+            {
+                section.FlickrToken = "legacy-token";
+
+                security.UpdateMasterPassword(MASTER_PASSWORD);
+
+                Assert.AreEqual(string.Empty, section.FlickrToken);
+            }
+            finally
+            {
+                section.FlickrToken = string.Empty;
                 this.settings.PersistenceSecurity = original;
             }
         }

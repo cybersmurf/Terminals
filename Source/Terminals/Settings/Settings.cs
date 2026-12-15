@@ -340,6 +340,8 @@ namespace Terminals.Configuration
             // Amazon S3 backup was removed, its keys can't be decrypted by the new key and aren't needed anymore
             configSection.EncryptedAmazonAccessKey = string.Empty;
             configSection.EncryptedAmazonSecretKey = string.Empty;
+            // Flickr upload was removed, its token was the only secret stored as plain text
+            configSection.FlickrToken = string.Empty;
             configSection.EncryptedConnectionString = PasswordFunctions2.EncryptPassword(ConnectionString, newKeyMaterial);
             configSection.DatabaseMasterPasswordHash = PasswordFunctions2.EncryptPassword(DatabaseMasterPassword, newKeyMaterial);
         }
