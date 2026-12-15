@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 #else
 using Microsoft.Data.SqlClient;
 #endif
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -29,6 +30,10 @@ namespace Terminals.Forms
         private readonly Settings settings = Settings.Instance;
 
         private readonly DbDialects dialects = new DbDialects();
+
+        private const string PASSWORD_FORMAT_HEADER = "Authenticated password format";
+
+        private ContextMenuStrip passwordMenu;
 
         /// <summary>
         /// Gets the dialect selected by the user. SQL Server has its own editor,
@@ -353,6 +358,85 @@ namespace Terminals.Forms
         }
 
         private void OnBtnSetPasswordClick(object sender, EventArgs e)
+        {
+            if (this.passwordMenu == null)
+                this.passwordMenu = this.CreatePasswordMenu();
+
+            this.passwordMenu.Show(this.btnSetDatabasePassword, new Point(0, this.btnSetDatabasePassword.Height));
+        }
+
+        private ContextMenuStrip CreatePasswordMenu()
+        {
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Change database password...", null, this.OnChangeDatabasePasswordClick);
+            menu.Items.Add("Use authenticated password format...", null, this.OnUpgradePasswordFormatClick);
+            this.Disposed += (sender, args) => menu.Dispose();
+            return menu;
+        }
+
+        private void OnUpgradePasswordFormatClick(object sender, EventArgs e)
+        {
+            const string question = "Passwords protected by the database password will be stored in authenticated format, " +
+                "which detects modified or forged values.\r\n\r\n" +
+                "Terminals older than version 5.0 can't read the converted passwords. " +
+                "Convert them only when all users of this database use version 5.0 or newer.\r\n\r\n" +
+                "Convert the passwords now?";
+            if (MessageBox.Show(question, PASSWORD_FORMAT_HEADER, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+
+            this.Cursor = Cursors.WaitCursor;
+            string connectionString = this.ConnectionString;
+            SqlDatabase database = DatabaseConnections.CreateDatabase(this.dialect, connectionString);
+            string databasePassword = this.GetFilledDatabasePassword();
+            Task<TestConnectionResult> t = Task<TestConnectionResult>.Factory.StartNew(() => TryUpgradePasswordFormat(database, databasePassword));
+            t.ContinueWith(task => this.ShowPasswordFormatResult(task, connectionString), TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>
+        /// Returns null, if the database already uses authenticated format.
+        /// </summary>
+        private static TestConnectionResult TryUpgradePasswordFormat(SqlDatabase database, string databasePassword)
+        {
+            try
+            {
+                if (DatabasePasswordUpdate.UsesAuthenticatedPasswordFormat(database))
+                    return null;
+            }
+            catch (Exception exception)
+            {
+                return new TestConnectionResult(exception.Message);
+            }
+
+            return DatabasePasswordUpdate.UpgradePasswordFormat(database, databasePassword);
+        }
+
+        private void ShowPasswordFormatResult(Task<TestConnectionResult> task, string connectionString)
+        {
+            this.Cursor = Cursors.Default;
+            TestConnectionResult result = task.Result;
+            if (result == null)
+            {
+                MessageBox.Show("The database already uses authenticated password format.", PASSWORD_FORMAT_HEADER,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else if (result.Successful)
+            {
+                // the database in use writes the new format immediately, the key wasn't changed
+                var currentSecurity = this.settings.PersistenceSecurity as SqlPersistenceSecurity;
+                if (currentSecurity != null && connectionString == this.settings.ConnectionString)
+                    currentSecurity.UseAuthenticatedEncryption();
+
+                MessageBox.Show("Passwords were converted to authenticated format.", PASSWORD_FORMAT_HEADER,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                string message = string.Format("Unable to convert the passwords:\r\n{0}", result.ErroMessage);
+                MessageBox.Show(message, PASSWORD_FORMAT_HEADER, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void OnChangeDatabasePasswordClick(object sender, EventArgs e)
         {
             Tuple<bool, string, string> passwordPrompt = AskForDatabasePasswords();
             if (!passwordPrompt.Item1)

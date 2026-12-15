@@ -51,6 +51,7 @@ namespace Tests.Persistence
             using (DbSession session = database.Open())
             {
                 session.Execute("UPDATE [Options] SET [Value] = '' WHERE [PropertyName] = 'MasterPasswordKey'");
+                session.Execute("DELETE FROM [Options] WHERE [PropertyName] = 'PasswordFormat'");
             }
 
             ClearTables(database);

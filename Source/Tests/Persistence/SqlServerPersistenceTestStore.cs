@@ -45,6 +45,7 @@ namespace Tests.Persistence
             SharedTestDatabase.AssignConnectionString(this.settings);
             this.settings.DatabaseMasterPassword = String.Empty;
             this.ExecuteCommand("UPDATE Options SET Value = '' WHERE PropertyName = 'MasterPasswordKey'");
+            this.ExecuteCommand("DELETE FROM Options WHERE PropertyName = 'PasswordFormat'");
             this.ClearTables();
         }
 

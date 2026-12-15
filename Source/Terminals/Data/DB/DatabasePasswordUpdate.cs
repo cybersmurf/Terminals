@@ -36,10 +36,40 @@ namespace Terminals.Data.DB
         private DbSession session;
 
         /// <summary>
+        /// Passwords are re-encrypted in authenticated format and the database is switched to it.
+        /// </summary>
+        private bool upgradeFormat;
+
+        /// <summary>
         /// Only for security reasons
         /// </summary>
         private DatabasePasswordUpdate()
         {
+        }
+
+        /// <summary>
+        /// Re-encrypts all passwords protected by the database password in authenticated format and
+        /// switches the database to it. Older versions of Terminals can't read them after that.
+        /// </summary>
+        internal static TestConnectionResult UpgradePasswordFormat(SqlDatabase database, string databasePassword)
+        {
+            TestConnectionResult passwordCheck = DatabaseConnections.TestConnection(database, databasePassword);
+            if (!passwordCheck.Successful)
+                return passwordCheck;
+
+            var update = new DatabasePasswordUpdate { upgradeFormat = true };
+            return update.Run(database, databasePassword, databasePassword);
+        }
+
+        /// <summary>
+        /// Returns true, if the database already uses authenticated format of passwords.
+        /// </summary>
+        internal static bool UsesAuthenticatedPasswordFormat(SqlDatabase database)
+        {
+            using (DbSession session = database.Open())
+            {
+                return DatabaseOptions.GetPasswordFormat(session) >= DatabaseOptions.AUTHENTICATED_PASSWORD_FORMAT;
+            }
         }
 
         /// <summary>
@@ -82,6 +112,8 @@ namespace Terminals.Data.DB
                 // dangerous operation, which may break all stored passwords or database access
                 this.UpdateStoredPasswords();
                 DatabaseOptions.UpdateMasterPasswordHash(this.session, this.newStoredKey);
+                if (this.upgradeFormat)
+                    DatabaseOptions.UpdatePasswordFormat(this.session, DatabaseOptions.AUTHENTICATED_PASSWORD_FORMAT);
                 this.session.Commit();
             }
 
@@ -92,10 +124,20 @@ namespace Terminals.Data.DB
         {
             // persistence doesn't have to be fully configured, we need only the persistence passwords part
             this.persistenceSecurity = new SqlPersistenceSecurity();
-            this.persistenceSecurity.UpdateDatabaseKey(database, oldPassword);
+            if (!this.persistenceSecurity.UpdateDatabaseKey(database, oldPassword))
+                throw new InvalidOperationException("Unable to obtain database key from database.");
 
-            if (!string.IsNullOrEmpty(newPassword))
+            if (this.upgradeFormat)
+            {
+                // the key stays the same, so running clients are still able to read and write the passwords
+                this.persistenceSecurity.UseAuthenticatedEncryption();
+                this.newStoredKey = DatabaseConnections.TryGetMasterPasswordHash(database);
+            }
+            else if (!string.IsNullOrEmpty(newPassword))
+            {
                 this.newStoredKey = PasswordFunctions2.CalculateStoredMasterPasswordKey(newPassword);
+            }
+
             this.newKeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(newPassword, this.newStoredKey);
         }
 

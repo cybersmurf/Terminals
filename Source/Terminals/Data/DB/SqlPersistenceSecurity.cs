@@ -13,17 +13,28 @@ namespace Terminals.Data.DB
     {
         private string persistenceKeyMaterial;
 
+        private bool authenticatedEncryption;
+
         protected override string PersistenceKeyMaterial
         {
             get { return this.persistenceKeyMaterial; }
         }
 
         /// <summary>
-        /// Database can be shared with older versions of Terminals, which can't read the authenticated format.
+        /// Database can be shared with older versions of Terminals, which can't read the authenticated format,
+        /// so it is used only after the database was switched to the authenticated format.
         /// </summary>
         internal override bool AuthenticatedPersistenceEncryption
         {
-            get { return false; }
+            get { return this.authenticatedEncryption; }
+        }
+
+        /// <summary>
+        /// New passwords will be written in authenticated format, used when the database is converted.
+        /// </summary>
+        internal void UseAuthenticatedEncryption()
+        {
+            this.authenticatedEncryption = true;
         }
 
         internal bool UpdateDatabaseKey()
@@ -41,8 +52,16 @@ namespace Terminals.Data.DB
         {
             try
             {
-                string databaseStoredKey = DatabaseConnections.TryGetMasterPasswordHash(database);
+                string databaseStoredKey;
+                int passwordFormat;
+                using (DbSession session = database.Open())
+                {
+                    databaseStoredKey = DatabaseOptions.GetMasterPasswordHash(session);
+                    passwordFormat = DatabaseOptions.GetPasswordFormat(session);
+                }
+
                 this.persistenceKeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(databasePassword, databaseStoredKey);
+                this.authenticatedEncryption = passwordFormat >= DatabaseOptions.AUTHENTICATED_PASSWORD_FORMAT;
                 return true;
             }
             catch

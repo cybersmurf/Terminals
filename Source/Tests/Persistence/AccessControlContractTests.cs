@@ -7,6 +7,7 @@ using Terminals.Data.Credentials;
 using Terminals.Data.DB;
 using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
+using Terminals.Security;
 
 namespace Tests.Persistence
 {
@@ -295,6 +296,65 @@ namespace Tests.Persistence
         }
 
         [TestMethod]
+        public void PasswordFormatUpgrade_WritesAuthenticatedPasswordsReadableAfterPasswordChange()
+        {
+            const string databasePassword = "FormatPassword";
+            const string newDatabasePassword = "FormatPasswordB";
+            Settings settings = Settings.Instance;
+            string original = settings.DatabaseMasterPassword;
+
+            try
+            {
+                SqlPersistence alice = this.Open(AccessRulesTests.Alice);
+                Assert.IsTrue(DatabasePasswordUpdate.UpdateMastrerPassord(alice.Database, string.Empty, databasePassword).Successful);
+                settings.DatabaseMasterPassword = databasePassword;
+                alice = this.Open(AccessRulesTests.Alice);
+                IFavorite favorite = this.CreateFavoriteWithPassword(alice, false);
+                SecurityOptions gateway = ((IContainsCredentials)favorite.ProtocolProperties).GetSecurity();
+                new GuardedCredential(gateway, alice.Security).Password = VALIDATION_VALUE_B;
+                alice.Favorites.Add(favorite);
+                Assert.IsFalse(PasswordFunctions2.IsAuthenticatedFormat(LoadStoredPassword(alice)), "Legacy format is default.");
+                Assert.IsFalse(DatabasePasswordUpdate.UsesAuthenticatedPasswordFormat(alice.Database));
+                string storedKey = DatabaseConnections.TryGetMasterPasswordHash(alice.Database);
+
+                TestConnectionResult upgraded = DatabasePasswordUpdate.UpgradePasswordFormat(alice.Database, databasePassword);
+
+                Assert.IsTrue(upgraded.Successful, upgraded.ErroMessage);
+                Assert.AreEqual(storedKey, DatabaseConnections.TryGetMasterPasswordHash(alice.Database),
+                    "Database key changed, running clients would use the old one.");
+                Assert.IsTrue(DatabasePasswordUpdate.UsesAuthenticatedPasswordFormat(alice.Database));
+                Assert.IsTrue(PasswordFunctions2.IsAuthenticatedFormat(LoadStoredPassword(alice)), "Password wasn't converted.");
+                StringAssert.Contains(LoadStoredProperties(alice), PasswordFunctions2.AUTHENTICATED_FORMAT_PREFIX, "Gateway password wasn't converted.");
+
+                Assert.IsTrue(DatabasePasswordUpdate.UpdateMastrerPassord(alice.Database, databasePassword, newDatabasePassword).Successful);
+                settings.DatabaseMasterPassword = newDatabasePassword;
+                SqlPersistence reloaded = this.Open(AccessRulesTests.Alice);
+                Assert.IsTrue(reloaded.Security.AuthenticatedPersistenceEncryption, "Database format isn't used after reload.");
+                Assert.IsTrue(PasswordFunctions2.IsAuthenticatedFormat(LoadStoredPassword(reloaded)), "Password change returned legacy format.");
+                IFavorite loaded = reloaded.Favorites[favorite.Id];
+                Assert.AreEqual(VALIDATION_VALUE, new GuardedSecurity(reloaded, loaded.Security).Password);
+                SecurityOptions loadedGateway = ((IContainsCredentials)loaded.ProtocolProperties).GetSecurity();
+                Assert.AreEqual(VALIDATION_VALUE_B, new GuardedCredential(loadedGateway, reloaded.Security).Password);
+            }
+            finally
+            {
+                settings.DatabaseMasterPassword = original;
+            }
+        }
+
+        [TestMethod]
+        public void PasswordFormatUpgrade_WrongPassword_KeepsLegacyFormat()
+        {
+            SqlPersistence alice = this.Open(AccessRulesTests.Alice);
+            Assert.IsTrue(DatabasePasswordUpdate.UpdateMastrerPassord(alice.Database, string.Empty, "FormatPassword").Successful);
+
+            TestConnectionResult upgraded = DatabasePasswordUpdate.UpgradePasswordFormat(alice.Database, "WrongPassword");
+
+            Assert.IsFalse(upgraded.Successful);
+            Assert.IsFalse(DatabasePasswordUpdate.UsesAuthenticatedPasswordFormat(alice.Database));
+        }
+
+        [TestMethod]
         public void FavoriteBecomingShared_StoresPasswordForEverybody()
         {
             SqlPersistence alice = this.Open(AccessRulesTests.Alice);
@@ -401,6 +461,14 @@ namespace Tests.Persistence
             guarded.UserName = VALIDATION_VALUE_B;
             guarded.Password = VALIDATION_VALUE;
             return favorite;
+        }
+
+        private static string LoadStoredProperties(SqlPersistence persistence)
+        {
+            using (DbSession session = persistence.Database.Open())
+            {
+                return session.Query<string>("SELECT [ProtocolProperties] FROM [Favorites]").Single();
+            }
         }
 
         private static string LoadStoredPassword(SqlPersistence persistence)
