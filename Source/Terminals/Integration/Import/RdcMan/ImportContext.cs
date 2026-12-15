@@ -10,11 +10,18 @@ namespace Terminals.Integration.Import.RdcMan
         private readonly IEnumerable<Server> servers;
         private readonly IPersistence persistence;
 
+        /// <summary>
+        /// Name of the nearest group, imported as tag. Empty for servers in the file root.
+        /// </summary>
+        private readonly string groupName;
+
         internal List<FavoriteConfigurationElement> Imported { get; private set; }
 
-        public ImportContext(IPersistence persistence, IEnumerable<Group> groups, IEnumerable<Server> servers)
+        public ImportContext(IPersistence persistence, IEnumerable<Group> groups, IEnumerable<Server> servers,
+            string groupName = "")
         {
             this.persistence = persistence;
+            this.groupName = groupName;
             this.groups = groups;
             this.servers = servers;
             this.Imported = new List<FavoriteConfigurationElement>();
@@ -30,7 +37,7 @@ namespace Terminals.Integration.Import.RdcMan
         {
             foreach (Group rdcManGroup in this.groups)
             {
-                var context = new ImportContext(this.persistence, rdcManGroup.Groups, rdcManGroup.Servers);
+                var context = new ImportContext(this.persistence, rdcManGroup.Groups, rdcManGroup.Servers, rdcManGroup.Name);
                 context.ImportContent();
                 this.Imported.AddRange(context.Imported);
             }
@@ -42,6 +49,9 @@ namespace Terminals.Integration.Import.RdcMan
             {
                 var serverImporter = new FavoriteImporter(this.persistence, server);
                 FavoriteConfigurationElement favorite = serverImporter.ImportServer();
+                if (!string.IsNullOrWhiteSpace(this.groupName))
+                    favorite.Tags = MRemoteNG.ImportMRemoteNG.ConvertFolderToTag(this.groupName);
+
                 this.Imported.Add(favorite);
             }
         }

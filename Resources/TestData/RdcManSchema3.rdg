@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RDCMan programVersion="2.93" schemaVersion="3">
+  <file>
+    <credentialsProfiles>
+      <credentialsProfile inherit="None">
+        <profileName scope="Local">Admins</profileName>
+        <userName>ProfileUser</userName>
+        <password />
+        <domain>ProfileDomain</domain>
+      </credentialsProfile>
+    </credentialsProfiles>
+    <properties>
+      <expanded>True</expanded>
+      <name>RdcManSchema3</name>
+    </properties>
+    <smartGroup>
+      <properties>
+        <expanded>False</expanded>
+        <name>AllServers</name>
+      </properties>
+      <ruleGroup operator="All">
+        <rule>
+          <property>DisplayName</property>
+          <operator>Matches</operator>
+          <value>server</value>
+        </rule>
+      </ruleGroup>
+    </smartGroup>
+    <group>
+      <properties>
+        <expanded>True</expanded>
+        <name>Production</name>
+      </properties>
+      <connectionSettings inherit="None">
+        <connectToConsole>False</connectToConsole>
+        <startProgram />
+        <workingDir />
+        <port>3390</port>
+        <loadBalanceInfo>tsv://MS Terminal Services Plugin.1.Farm</loadBalanceInfo>
+      </connectionSettings>
+      <server>
+        <properties>
+          <displayName>Database server</displayName>
+          <name>db01.example.local</name>
+          <comment>Primary database</comment>
+        </properties>
+        <logonCredentials inherit="None">
+          <profileName scope="Local">Custom</profileName>
+          <userName>DbUser</userName>
+          <password>{PASSWORD}</password>
+          <domain>EXAMPLE</domain>
+        </logonCredentials>
+        <gatewaySettings inherit="None">
+          <enabled>True</enabled>
+          <hostName>gateway.example.local</hostName>
+          <logonMethod>Any</logonMethod>
+          <localBypass>True</localBypass>
+          <credSharing>False</credSharing>
+          <profileName scope="Local">Custom</profileName>
+          <userName>GatewayUser</userName>
+          <password />
+          <domain>GATEWAY</domain>
+        </gatewaySettings>
+        <remoteDesktop inherit="None">
+          <size>1280 x 1024</size>
+          <sameSizeAsClientArea>False</sameSizeAsClientArea>
+          <fullScreen>False</fullScreen>
+          <colorDepth>24</colorDepth>
+        </remoteDesktop>
+        <localResources inherit="None">
+          <audioRedirection>NoSound</audioRedirection>
+          <audioRedirectionQuality>Dynamic</audioRedirectionQuality>
+          <audioCaptureRedirection>DoNotRecord</audioCaptureRedirection>
+          <keyboardHook>Remote</keyboardHook>
+          <redirectClipboard>False</redirectClipboard>
+          <redirectDrives>True</redirectDrives>
+          <redirectDrivesList>
+            <item>C:\</item>
+            <item>D:\</item>
+          </redirectDrivesList>
+          <redirectPrinters>True</redirectPrinters>
+          <redirectPorts>False</redirectPorts>
+          <redirectSmartCards>True</redirectSmartCards>
+          <redirectPnpDevices>False</redirectPnpDevices>
+        </localResources>
+        <securitySettings inherit="None">
+          <authentication>Warn</authentication>
+        </securitySettings>
+      </server>
+      <server>
+        <properties>
+          <name>app01.example.local</name>
+        </properties>
+        <logonCredentials inherit="None">
+          <profileName scope="File">Admins</profileName>
+          <userName />
+          <password />
+          <domain />
+        </logonCredentials>
+      </server>
+    </group>
+    <group>
+      <properties>
+        <expanded>True</expanded>
+        <name>Web</name>
+      </properties>
+      <group>
+        <properties>
+          <expanded>True</expanded>
+          <name>Front end</name>
+        </properties>
+        <server>
+          <properties>
+            <displayName>Web server</displayName>
+            <name>web01.example.local</name>
+          </properties>
+          <remoteDesktop inherit="None">
+            <sameSizeAsClientArea>True</sameSizeAsClientArea>
+            <fullScreen>False</fullScreen>
+            <colorDepth>32</colorDepth>
+          </remoteDesktop>
+        </server>
+      </group>
+    </group>
+  </file>
+  <connected />
+  <favorites />
+  <recentlyUsed />
+</RDCMan>

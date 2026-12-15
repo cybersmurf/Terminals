@@ -11,8 +11,7 @@ namespace Terminals.Integration.Import.RdcMan
         private readonly Properties properties;
 
         /// <summary>
-        /// Gets true, if the file contains version element with value "2.2".
-        /// Other versions were not tested.
+        /// Gets true, if the file contains version element with value "2.2" (schema version 1).
         /// </summary>
         internal bool IsVersion22
         {
@@ -21,6 +20,19 @@ namespace Terminals.Integration.Import.RdcMan
                 XElement version = this.root.GetVersionElement();
                 return version != null && version.Value == "2.2";
             }
+        }
+
+        /// <summary>
+        /// Gets true, if the file was saved by RDCMan 2.7 or newer (Sysinternals), which use schema version 3.
+        /// </summary>
+        internal bool IsSchema3
+        {
+            get { return this.root.GetSchemaVersion() == "3"; }
+        }
+
+        internal bool IsSupported
+        {
+            get { return this.IsVersion22 || this.IsSchema3; }
         }
 
         internal IEnumerable<Group> Groups
@@ -53,14 +65,13 @@ namespace Terminals.Integration.Import.RdcMan
         {
             var document = XDocument.Load(fileName);
             this.root = document.Root;
-            XElement propertiesElement = this.File.GetPropertiesElement();
-            this.properties = new Properties(propertiesElement);
+            this.properties = new Properties(this.File);
         }
 
         public override string ToString()
         {
-            return string.Format("RdcManDocument:Is2.2={0},Groups={1},Servers={2}",
-                this.IsVersion22, this.Groups.Count(), this.Servers.Count());
+            return string.Format("RdcManDocument:Is2.2={0},IsSchema3={1},Groups={2},Servers={3}",
+                this.IsVersion22, this.IsSchema3, this.Groups.Count(), this.Servers.Count());
         }
     }
 }

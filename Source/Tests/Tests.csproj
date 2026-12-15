@@ -211,6 +211,10 @@
       <Link>mRemoteNG_v26_password.xml</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="..\..\Resources\TestData\RdcManSchema3.rdg">
+      <Link>RdcManSchema3.rdg</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="..\..\Resources\TestData\RdcManRootServers.rdg">
       <Link>RdcManRootServers.rdg</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>

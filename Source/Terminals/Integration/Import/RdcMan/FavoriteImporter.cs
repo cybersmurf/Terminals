@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using Terminals.Configuration;
 using Terminals.Data;
@@ -33,7 +34,8 @@ namespace Terminals.Integration.Import.RdcMan
 
         private void ImportGeneralProperties()
         {
-            this.favorite.Name = this.server.DisplayName;
+            string displayName = this.server.DisplayName;
+            this.favorite.Name = string.IsNullOrWhiteSpace(displayName) ? this.server.Name : displayName;
             this.favorite.ServerName = this.server.Name;
             this.favorite.Notes = this.server.Comment;
         }
@@ -45,6 +47,7 @@ namespace Terminals.Integration.Import.RdcMan
             this.favorite.Port =  connectionSettings.Port;
             this.favorite.SecurityWorkingFolder = connectionSettings.StartDir;
             this.favorite.SecurityStartProgram = connectionSettings.StartProgram;
+            this.favorite.LoadBalanceInfo = connectionSettings.LoadBalanceInfo;
         }
 
         private void ImportLocalResources()
@@ -56,6 +59,19 @@ namespace Terminals.Integration.Import.RdcMan
             this.favorite.RedirectClipboard = localResources.RedirectClipboard;
             this.favorite.Sounds = (RemoteSounds)localResources.AudioRedirect;
             this.favorite.GrabFocusOnConnect = localResources.KeyboardHook == 0;
+            this.favorite.redirectedDrives = ConvertRedirectedDrives(localResources);
+        }
+
+        /// <summary>
+        /// "true" redirects all drives, otherwise drive names delimited by semicolon.
+        /// </summary>
+        private static string ConvertRedirectedDrives(LocalResources localResources)
+        {
+            if (!localResources.RedirectDrives)
+                return string.Empty;
+
+            List<string> drives = localResources.RedirectDrivesList;
+            return drives.Count > 0 ? string.Join(";", drives) : "true";
         }
 
         private void ImportCredentials()
@@ -67,14 +83,45 @@ namespace Terminals.Integration.Import.RdcMan
             favoriteSecurity.Password = credentials.Password;
         }
 
+        /// <summary>
+        /// RDCMan gateway has always its own credentials, if the user name is empty the server credentials are used.
+        /// Credential sharing uses the gateway credentials also for the server.
+        /// </summary>
         private void ImportGatewaySettings()
         {
             GatewaySettings tsgwSettings = this.server.GatewaySettings;
-            this.favorite.TsgwSeparateLogin = tsgwSettings.IsEnabled;
+            bool enabled = tsgwSettings.IsEnabled;
+            this.favorite.TsgwUsageMethod = ConvertGatewayUsageMethod(enabled, tsgwSettings.LocalBypass);
             this.favorite.TsgwCredsSource = tsgwSettings.LogonMethod;
             this.favorite.TsgwHostname = tsgwSettings.HostName;
+            if (!enabled)
+                return;
+
+            string userName = tsgwSettings.UserName;
+            this.favorite.TsgwSeparateLogin = !string.IsNullOrEmpty(userName);
             this.favorite.TsgwDomain = tsgwSettings.Domain;
-            this.favorite.TsgwUsername = tsgwSettings.UserName;
+            this.favorite.TsgwUsername = userName;
+            var favoriteSecurity = new FavoriteConfigurationSecurity(this.persistence, this.favorite);
+            string password = tsgwSettings.Password;
+            favoriteSecurity.TsgwPassword = password;
+
+            if (tsgwSettings.CredentialSharing && string.IsNullOrEmpty(this.favorite.UserName))
+            {
+                this.favorite.UserName = userName;
+                this.favorite.DomainName = tsgwSettings.Domain;
+                favoriteSecurity.Password = password;
+            }
+        }
+
+        /// <summary>
+        /// Values used by RDP: 0 = don't use, 1 = always, 2 = bypass for local addresses
+        /// </summary>
+        internal static int ConvertGatewayUsageMethod(bool enabled, bool localBypass)
+        {
+            if (!enabled)
+                return 0;
+
+            return localBypass ? 2 : 1;
         }
 
         private void ImportDesktopSettings()
@@ -82,7 +129,7 @@ namespace Terminals.Integration.Import.RdcMan
             RemoteDesktop desktopSettings = this.server.RemoteDesktop;
             this.favorite.Colors = this.ConvertColorDepthToColors(desktopSettings.ColorDept);
             this.favorite.DesktopSize = this.ConvertDeskopSize(desktopSettings);
-            Size screenSize = this.ConvertSize(desktopSettings.Size);
+            Size screenSize = ConvertSize(desktopSettings.Size);
             this.favorite.DesktopSizeHeight = screenSize.Height;
             this.favorite.DesktopSizeWidth = screenSize.Width;
         }
@@ -123,12 +170,15 @@ namespace Terminals.Integration.Import.RdcMan
             return DesktopSize.Custom;
         }
 
-        private Size ConvertSize(string size)
+        internal static Size ConvertSize(string size)
         {
-            var sizeParts = size.Split(new string[]{ " x " }, StringSplitOptions.None);
-            int width = Convert.ToInt32(sizeParts[0]);
-            int height = Convert.ToInt32(sizeParts[1]);
-            return new Size(width, height);
+            var sizeParts = size.Split(new[] { 'x', 'X' }, StringSplitOptions.RemoveEmptyEntries);
+            int width;
+            int height;
+            if (sizeParts.Length == 2 && int.TryParse(sizeParts[0].Trim(), out width) && int.TryParse(sizeParts[1].Trim(), out height))
+                return new Size(width, height);
+
+            return new Size(1024, 768);
         }
     }
 }

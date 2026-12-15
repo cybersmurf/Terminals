@@ -8,8 +8,7 @@ namespace Terminals.Integration.Import.RdcMan
         {
             get
             {
-                XElement name = this.PropertiesElement.GetDisplayNameElement();
-                return name != null ? name.Value : string.Empty;
+                return this.PropertiesElement.GetDisplayName();
             }
         }
 

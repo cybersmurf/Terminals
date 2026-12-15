@@ -55,6 +55,36 @@ namespace Terminals.Integration.Import.RdcMan
             }
         }
 
+        internal string Password
+        {
+            get
+            {
+                Func<string> getParentValue = () => this.Parent.Password;
+                Func<string> getElementValue = this.PropertiesElement.GetPassword;
+                return this.ResolveValue(getParentValue, getElementValue, string.Empty);
+            }
+        }
+
+        internal bool LocalBypass
+        {
+            get
+            {
+                Func<bool> getParentValue = () => this.Parent.LocalBypass;
+                Func<bool> getElementValue = this.PropertiesElement.GetLocalBypass;
+                return this.ResolveValue(getParentValue, getElementValue);
+            }
+        }
+
+        internal bool CredentialSharing
+        {
+            get
+            {
+                Func<bool> getParentValue = () => this.Parent.CredentialSharing;
+                Func<bool> getElementValue = this.PropertiesElement.GetCredentialSharing;
+                return this.ResolveValue(getParentValue, getElementValue);
+            }
+        }
+
         public GatewaySettings(XElement settingsElement, GatewaySettings parent = null)
             : base(settingsElement, parent)
         {

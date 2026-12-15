@@ -305,7 +305,7 @@ namespace Terminals.Integration.Import.MRemoteNG
         /// <summary>
         /// Tags are separated by comma, so the comma can't be part of the tag name.
         /// </summary>
-        private static string ConvertFolderToTag(string folder)
+        internal static string ConvertFolderToTag(string folder)
         {
             string[] words = folder.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return string.Join(" ", words);

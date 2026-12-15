@@ -13,7 +13,7 @@ namespace Terminals.Integration.Import.RdcMan
     /// </summary>
     internal class ImportRdcMan : IImport
     {
-        private const string NAME = "Microsoft Remote desktop connetion manager 2.2";
+        private const string NAME = "Microsoft Remote Desktop Connection Manager";
 
         internal const string FILE_EXTENSION = ".rdg";
         private readonly IPersistence persistence;
@@ -43,8 +43,8 @@ namespace Terminals.Integration.Import.RdcMan
         private List<FavoriteConfigurationElement> TryImport(string fileName)
         {
             var document = new Document(fileName);
-            if (!document.IsVersion22)
-                throw new NotSupportedException("Rdc manager supports only version 2.2 import");
+            if (!document.IsSupported)
+                throw new NotSupportedException("Rdc manager import supports only version 2.2 and 2.7 or newer (schema version 3)");
 
             var context = new ImportContext(this.persistence, document.Groups, document.Servers);
             context.ImportContent();

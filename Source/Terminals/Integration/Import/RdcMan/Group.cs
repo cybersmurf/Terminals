@@ -27,7 +27,7 @@ namespace Terminals.Integration.Import.RdcMan
         }
 
         public Group(XElement groupElement, Properties parentProperties)
-            : base(groupElement.GetPropertiesElement(), parentProperties)
+            : base(groupElement, parentProperties)
         {
             this.groupElement = groupElement;
         }

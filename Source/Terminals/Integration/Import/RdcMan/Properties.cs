@@ -8,8 +8,7 @@ namespace Terminals.Integration.Import.RdcMan
         {
             get
             {
-                XElement name = this.PropertiesElement.GetNameElement();
-                return name != null ? name.Value : string.Empty;
+                return this.PropertiesElement.GetName();
             }
         }
 
@@ -17,8 +16,7 @@ namespace Terminals.Integration.Import.RdcMan
         {
             get
             {
-                XElement comment = this.PropertiesElement.GetCommentElement();
-                return comment.Value;
+                return this.PropertiesElement.GetComment();
             }
         }
 
@@ -76,8 +74,10 @@ namespace Terminals.Integration.Import.RdcMan
 
         #endregion
 
-        public Properties(XElement propertiesElement, Properties parent = null)
-            :base(propertiesElement, parent)
+        /// <param name="nodeElement">The file, group or server element</param>
+        /// <param name="parent">Properties of the parent group or file</param>
+        public Properties(XElement nodeElement, Properties parent = null)
+            :base(nodeElement, parent)
         {
         }
 

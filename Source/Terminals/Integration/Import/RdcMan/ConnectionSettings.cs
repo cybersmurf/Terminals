@@ -46,6 +46,16 @@ namespace Terminals.Integration.Import.RdcMan
             }
         }
 
+        internal string LoadBalanceInfo
+        {
+            get
+            {
+                Func<string> getParentValue = () => this.Parent.LoadBalanceInfo;
+                Func<string> getElementValue = this.PropertiesElement.GetLoadBalanceInfo;
+                return this.ResolveValue(getParentValue, getElementValue, string.Empty);
+            }
+        }
+
         public ConnectionSettings(XElement settingsElement, ConnectionSettings parent = null)
             : base(settingsElement, parent)
         {

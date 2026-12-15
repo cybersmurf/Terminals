@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Xml.Linq;
 
 namespace Terminals.Integration.Import.RdcMan
@@ -62,6 +63,26 @@ namespace Terminals.Integration.Import.RdcMan
                 Func<bool> getParentValue = () => this.Parent.RedirectSmartCards;
                 Func<bool> getElementValue = this.PropertiesElement.GetRedirectSmartCards;
                 return this.ResolveValue(getParentValue, getElementValue);
+            }
+        }
+
+        internal bool RedirectDrives
+        {
+            get
+            {
+                Func<bool> getParentValue = () => this.Parent.RedirectDrives;
+                Func<bool> getElementValue = this.PropertiesElement.GetRedirectDrives;
+                return this.ResolveValue(getParentValue, getElementValue);
+            }
+        }
+
+        internal List<string> RedirectDrivesList
+        {
+            get
+            {
+                Func<List<string>> getParentValue = () => this.Parent.RedirectDrivesList;
+                Func<List<string>> getElementValue = this.PropertiesElement.GetRedirectDrivesList;
+                return this.ResolveValue(getParentValue, getElementValue, new List<string>());
             }
         }
 
