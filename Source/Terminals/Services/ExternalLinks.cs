@@ -60,7 +60,8 @@ namespace Terminals.Services
         }
 
         /// <summary>
-        /// Downloads the package in background, when finished, shows the file in Explorer.
+        /// Downloads the package in background. When finished, offers to replace portable installation,
+        /// otherwise shows the file in Explorer.
         /// Has to be called from GUI thread, the continuation returns to it.
         /// </summary>
         private static async void DownloadRelease(ReleaseInfo releaseInfo)
@@ -70,7 +71,8 @@ namespace Terminals.Services
                 var downloader = new UpdateDownloader(UpdateManager.HttpClient);
                 string folder = UpdateDownloader.GetDownloadsFolder();
                 string file = await downloader.DownloadAsync(releaseInfo.Package, folder, System.Threading.CancellationToken.None);
-                Process.Start("explorer.exe", "/select,\"" + file + "\"");
+                if (!TryReplacePortableInstallation(releaseInfo, file))
+                    Process.Start("explorer.exe", "/select,\"" + file + "\"");
             }
             catch (Exception exception)
             {
@@ -78,6 +80,43 @@ namespace Terminals.Services
                 string message = string.Format("Unable to download the new release:\r\n{0}\r\nDo you want to show the release page?", exception.Message);
                 if (MessageBox.Show(message, "Terminals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     ShowReleasePage(releaseInfo);
+            }
+        }
+
+        /// <summary>
+        /// Returns false, if the installation isn't portable, user doesn't want to replace it now,
+        /// or the replacement can't be started.
+        /// </summary>
+        private static bool TryReplacePortableInstallation(ReleaseInfo releaseInfo, string packageFile)
+        {
+            string installDirectory = Program.Info.Location;
+            if (!PortableUpdate.IsPortableInstallation(installDirectory))
+                return false;
+
+            string message = string.Format("Version {0} was downloaded and verified.\r\n\r\n" +
+                "Do you want to install it now? Terminals will close, replace the application files and start again. " +
+                "Your data and settings are kept.\r\n\r\nChoose No to show the downloaded package.", releaseInfo.Version);
+            if (MessageBox.Show(message, "Terminals update", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return false;
+
+            try
+            {
+                var update = new PortableUpdate(installDirectory, PortableUpdate.DefaultWorkDirectory);
+                update.Extract(packageFile);
+                string application = Path.Combine(installDirectory, PortableUpdate.APPLICATION_FILE);
+                update.Start(Process.GetCurrentProcess().Id, application);
+                Logging.Info("Portable installation update started, log: " + update.LogFile);
+                Application.Exit();
+                return true;
+            }
+            catch (Exception exception) when (exception is IOException || exception is InvalidDataException ||
+                                              exception is UnauthorizedAccessException || exception is System.ComponentModel.Win32Exception)
+            {
+                Logging.Error("Unable to start the portable installation update", exception);
+                MessageBox.Show("Unable to install the update automatically:\r\n" + exception.Message +
+                    "\r\nExtract the downloaded package over the installation folder manually.", "Terminals update",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
         }
 
