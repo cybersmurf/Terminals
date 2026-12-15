@@ -56,7 +56,6 @@ It is also possible to provide new protocol specific connection extension see [W
 ## External components
 
 * [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) (no modifications)
-* VNC client library [VncSharp](http://cdot.senecac.on.ca/projects/vncsharp/)
 * [Log4Net](http://logging.apache.org/log4net/)
 * Packet manipulation library [SharpPcap](http://www.tamirgal.com/blog/page/SharpPcap.aspx)
 * ICA Citrix component

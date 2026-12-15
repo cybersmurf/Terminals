@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Drawing;
-using System.Security.Cryptography;
 using System.Windows.Forms;
 using Terminals.Common.Connections;
 using Terminals.Data;
@@ -8,7 +7,7 @@ using Terminals.Forms.EditFavorite;
 using Terminals.Integration.Export;
 using Terminals.Plugins.Vnc;
 using Terminals.Plugins.Vnc.Properties;
-using VncSharp;
+using Terminals.Plugins.Vnc.Rfb;
 
 namespace Terminals.Connections.VNC
 {
@@ -19,20 +18,22 @@ namespace Terminals.Connections.VNC
 
         internal const int VncPort = 5900;
 
+        private const int DETECTION_TIMEOUT = 3000;
+
         internal static readonly Image TreeIconVnc = Resources.treeIcon_vnc;
 
         public int Port { get { return VncPort; } }
 
         public string PortName { get { return VNC; } }
 
-        // because there is no interface on Vnc RemoteDesktop to wrapp.
-        private readonly Action<string, int> serviceCheck;
+        // replaceable by tests, returns true, if VNC server listens on the port
+        private readonly Func<string, int, bool> serviceCheck;
 
         public VncConnectionPlugin() : this(CheckRealService)
         {
         }
 
-        internal VncConnectionPlugin(Action<string, int> serviceCheck)
+        internal VncConnectionPlugin(Func<string, int, bool> serviceCheck)
         {
             this.serviceCheck = serviceCheck;
         }
@@ -77,14 +78,7 @@ namespace Terminals.Connections.VNC
         {
             try
             {
-                this.serviceCheck(ipAddress, port);
-                return true;
-            }
-            catch (CryptographicException ce)
-            {
-                // ignore this kind of exception, because of detecting with empty password may fail.
-                Logging.Info(string.Empty, ce);
-                return true;
+                return this.serviceCheck(ipAddress, port);
             }
             catch (Exception exc)
             {
@@ -93,15 +87,12 @@ namespace Terminals.Connections.VNC
             }
         }
 
-        private static void CheckRealService(string ipAddress, int port)
+        /// <summary>
+        /// The server sends its protocol version first, no authentication is needed to detect it.
+        /// </summary>
+        private static bool CheckRealService(string ipAddress, int port)
         {
-            using (var rd = new RemoteDesktop())
-            {
-                rd.VncPort = port;
-                rd.GetPassword = new AuthenticateDelegate(() => string.Empty);
-                rd.Connect(ipAddress);
-                rd.Disconnect();
-            }
+            return RfbClient.IsRfbServer(ipAddress, port, DETECTION_TIMEOUT);
         }
 
         public IOptionsConverter CreatOptionsConverter()

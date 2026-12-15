@@ -21,6 +21,5 @@
     <ProjectReference Include="..\Terminals.Common\Terminals.Common.csproj">
       <Private>False</Private>
     </ProjectReference>
-    <ProjectReference Include="..\VncSharp\VncSharp.csproj" />
   </ItemGroup>
 </Project>

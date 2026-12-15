@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Terminals.Plugins.Vnc.Properties;
+using Terminals.Plugins.Vnc.Rfb;
 
 namespace Terminals.Connections
 {
@@ -128,23 +129,23 @@ namespace Terminals.Connections
                 {
                     if (key == sendALTF4KeyToolStripMenuItem.Text)
                     {
-                        vnc.SendSpecialKeys(VncSharp.SpecialKeys.AltF4);
+                        vnc.SendSpecialKeys(VncSpecialKeys.AltF4);
                     }
                     else if (key == sendALTKeyToolStripMenuItem.Text)
                     {
-                        vnc.SendSpecialKeys(VncSharp.SpecialKeys.Alt);
+                        vnc.SendSpecialKeys(VncSpecialKeys.Alt);
                     }
                     else if (key == sendCTRLESCKeysToolStripMenuItem.Text)
                     {
-                        vnc.SendSpecialKeys(VncSharp.SpecialKeys.CtrlEsc);
+                        vnc.SendSpecialKeys(VncSpecialKeys.CtrlEsc);
                     }
                     else if (key == sendCTRLKeyToolStripMenuItem.Text)
                     {
-                        vnc.SendSpecialKeys(VncSharp.SpecialKeys.Ctrl);
+                        vnc.SendSpecialKeys(VncSpecialKeys.Ctrl);
                     }
                     else if (key == sentCTRLALTDELETEKeysToolStripMenuItem.Text)
                     {
-                        vnc.SendSpecialKeys(VncSharp.SpecialKeys.CtrlAltDel);
+                        vnc.SendSpecialKeys(VncSpecialKeys.CtrlAltDel);
                     }
                 }
             }

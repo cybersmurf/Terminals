@@ -166,9 +166,6 @@
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="VncComponents" Directory="VNCFOLDER">
-      <Component Id="VncSharpDll" Guid="C15DFED3-F776-43BE-90BE-483DE2D2E86E">
-        <File Id="___var.VncSharp.TargetPath_" Source="$(var.VncSharp.TargetPath)" KeyPath="yes" Checksum="yes" />
-      </Component>
       <Component Id="PluginVnc" Guid="81889492-DDE0-4E9A-9F9F-08352410992D">
         <File Id="___var.Terminals.Plugins.Vnc.TargetPath_" Source="$(var.Terminals.Plugins.Vnc.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>

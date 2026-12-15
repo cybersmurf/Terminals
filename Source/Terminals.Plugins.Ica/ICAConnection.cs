@@ -30,7 +30,6 @@ namespace Terminals.Connections
 
                 IGuardedSecurity resolved = this.ResolveFavoriteCredentials();
 
-                //rd.SendSpecialKeys(VncSharp.SpecialKeys);            
                 iIcaClient.Parent = this.Parent;
                 iIcaClient.Dock = DockStyle.Fill;
 

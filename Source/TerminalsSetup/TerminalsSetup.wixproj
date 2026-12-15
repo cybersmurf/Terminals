@@ -47,7 +47,6 @@
       Terminals.Common.TargetPath=$(TerminalsBinDir)Terminals.Common.dll;
       Terminals.External.TargetPath=$(TerminalsBinDir)Terminals.External.dll;
 
-      VncSharp.TargetPath=$(TerminalsPluginsDir)Vnc\VncSharp.dll;
       Terminals.Plugins.Ica.TargetPath=$(TerminalsPluginsDir)Ica\Terminals.Plugins.Ica.dll;
       Terminals.Plugins.Putty.TargetPath=$(TerminalsPluginsDir)Putty\Terminals.Plugins.Putty.dll;
       Terminals.Plugins.Rdp.TargetPath=$(TerminalsPluginsDir)Rdp\Terminals.Plugins.Rdp.dll;

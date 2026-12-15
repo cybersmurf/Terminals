@@ -1,10 +1,12 @@
+using Terminals.Plugins.Vnc.Rfb;
+
 namespace Terminals.Connections
 {
     internal class FakeVNCConnection : Connection
     {
         public override bool Connected { get { return true; } }
 
-        public void SendSpecialKeys(VncSharp.SpecialKeys Keys)
+        internal void SendSpecialKeys(VncSpecialKeys keys)
         {
         }
 
