@@ -165,7 +165,6 @@ namespace Terminals.Data.DB
             {
                 this.Security = this.favorite.Security;
                 this.Security.AssignStores(this.favorite.credentials);
-                this.Security.LoadFieldsFromReferences();
                 this.Display = this.favorite.Display;
                 this.ExecuteBeforeConnect = this.favorite.ExecuteBeforeConnect;
             }

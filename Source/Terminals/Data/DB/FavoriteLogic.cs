@@ -189,7 +189,6 @@ namespace Terminals.Data.DB
         /// </summary>
         public DbFavorite()
         {
-            this.Groups = new HashSet<DbGroup>();
             this.Port = KnownConnectionConstants.RDPPort;
             this.ChangeProtocol(KnownConnectionConstants.RDP, new EmptyOptions());
             this.Details = new FavoriteDetails(this);

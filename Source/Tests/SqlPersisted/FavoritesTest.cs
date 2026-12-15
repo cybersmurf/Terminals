@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Data.Entity;
 using System.Drawing;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -24,7 +23,7 @@ namespace Tests.SqlPersisted
         private int updatedCount;
         private int deletedCount;
 
-        private DbSet<DbFavorite> CheckFavorites { get { return this.CheckDatabase.Favorites; } }
+        private int CheckFavoritesCount { get { return this.CheckDatabase.Count("Favorites"); } }
 
         [TestInitialize]
         public void TestInitialize()
@@ -51,11 +50,11 @@ namespace Tests.SqlPersisted
         {
             DbFavorite favorite = this.CreateTestFavorite();
             DbFavorite favorite2 = this.CreateTestFavorite();
-            int before = this.CheckFavorites.Count();
+            int before = this.CheckFavoritesCount;
             this.PrimaryFavorites.Add(favorite);
             this.PrimaryFavorites.Add(favorite2);
 
-            int after = this.CheckFavorites.Count();
+            int after = this.CheckFavoritesCount;
             string protocolProperties = this.CheckDatabase.GetProtocolPropertiesByFavorite(favorite.Id);
             IFavorite checkFavorite = this.SecondaryPersistence.Favorites.FirstOrDefault();
 
@@ -76,15 +75,15 @@ namespace Tests.SqlPersisted
             this.PrimaryFavorites.Update(favorite);
             this.PrimaryFavorites.Delete(favorite);
 
-            int after = this.CheckFavorites.Count();
+            int after = this.CheckFavoritesCount;
             Assert.AreEqual(0, after, "Favorite wasn't deleted");
-            int displayOptions = this.CheckDatabase.DisplayOptions.Count();
+            int displayOptions = this.CheckDatabase.Count("DisplayOptions");
             Assert.AreEqual(0, displayOptions, "DisplayOptions wasn't deleted");
-            int security = this.CheckDatabase.Security.Count();
+            int security = this.CheckDatabase.Count("Security");
             Assert.AreEqual(0, security, "Security wasn't deleted");
-            int execute = this.CheckDatabase.BeforeConnectExecute.Count();
+            int execute = this.CheckDatabase.Count("BeforeConnectExecute");
             Assert.AreEqual(0, execute, "BeforeConnectExecute wasn't deleted");
-            int credentialBase = this.CheckDatabase.CredentialBase.Count();
+            int credentialBase = this.CheckDatabase.Count("CredentialBase");
             Assert.AreEqual(0, credentialBase, "CredentialBase wasn't deleted");
             Assert.AreEqual(1, this.deletedCount, "Event wasn't delivered");
         }
@@ -142,11 +141,10 @@ namespace Tests.SqlPersisted
             IGroup groupToAdd = this.PrimaryFactory.CreateGroup("TestGroupToAdd");
             this.PrimaryFavorites.UpdateFavorite(favorite, new List<IGroup> { groupToAdd });
 
-            DbFavorite checkFavorite = this.CheckFavorites.Include(f => f.Groups).FirstOrDefault();
-            Assert.AreEqual(1, checkFavorite.Groups.Count, "Child group is missing");
-            IGroup group = checkFavorite.Groups.FirstOrDefault();
-            Assert.IsTrue(group.Name == "TestGroupToAdd", "wrong merge of groups");
-            int targetGroupsCount = this.CheckDatabase.Groups.Count();
+            List<string> checkGroups = this.CheckDatabase.GetGroupNamesOfFavorite(((DbFavorite)favorite).Id);
+            Assert.AreEqual(1, checkGroups.Count, "Child group is missing");
+            Assert.IsTrue(checkGroups[0] == "TestGroupToAdd", "wrong merge of groups");
+            int targetGroupsCount = this.CheckDatabase.Count("Groups");
             Assert.AreEqual(2, targetGroupsCount, "Groups count was changed");
             // TODO ignore for now, should deliver only 2 events, instead of 4
             Assert.AreEqual(4, this.updatedCount, "Event wasn't delivered");  
@@ -164,7 +162,7 @@ namespace Tests.SqlPersisted
             this.PrimaryFavorites.Update(favorite);
             Image favoriteIcon = this.PrimaryFavorites.LoadFavoriteIcon(favorite);
 
-            DbFavorite checkFavorite = this.CheckFavorites.FirstOrDefault();
+            IFavorite checkFavorite = this.SecondaryFavorites[favorite.Id];
 
             Assert.IsNotNull(favoriteIcon, "Icon wasn't assigned successfully");
             var loadedIcon = this.SecondaryFavorites.LoadFavoriteIcon(checkFavorite);

@@ -70,7 +70,7 @@ namespace Tests.Upgrade
 
             this.RunUpgrade();
 
-            var allProperties = this.CheckDatabase.Database.SqlQuery<string>(ASSERT_QUERY);
+            var allProperties = this.CheckDatabase.Query<string>(ASSERT_QUERY);
             string joinedProperties = string.Join(string.Empty, allProperties);
             bool allPass = AllUpgraded(joinedProperties);
             Assert.IsTrue(allPass, MESSAGE);
@@ -93,7 +93,7 @@ INSERT INTO Favorites (Name, Protocol, Port, ServerName, NewWindow, ProtocolProp
 VALUES('{0}', 'SSH', 22, 'ServerName', 1, '{1}')";
 
             string fullQuery = string.Format(insertDummyData, sshfavorite, properties);
-            this.CheckDatabase.Database.ExecuteSqlCommand(fullQuery);
+            this.CheckDatabase.Execute(fullQuery);
         }
 
         private static bool AllUpgraded(string updatedContent)

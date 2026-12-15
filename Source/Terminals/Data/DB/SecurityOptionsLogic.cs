@@ -155,7 +155,6 @@ namespace Terminals.Data.DB
             if (this.CachedCredentials == null)
             {
                 this.CachedCredentials = new DbCredentialBase();
-                this.CredentialBase = this.CachedCredentials;
                 this.NewCachedCredentials = true;
             }
         }
@@ -176,30 +175,7 @@ namespace Terminals.Data.DB
         {
             this.credentialId = storedCredentialId;
             this.CachedCredentials = credentialBase;
-            this.CredentialBase = credentialBase;
             this.NewCachedCredentials = false;
-        }
-
-        internal void LoadFieldsFromReferences()
-        {
-            this.CachedCredentials = this.CredentialBase;
-            this.LoadFromCredentialSetReference();
-        }
-
-        private void LoadFromCredentialSetReference()
-        {
-            if (this.CredentialSet != null)
-                this.credentialId = this.CredentialSet.Id;
-            else
-                this.credentialId = null;
-        }
-
-        internal void UpdateCredentialSetReference()
-        {
-            if (this.credentialId != null)
-                this.CredentialSet = this.storedCredentials[this.credentialId.Value];
-            else
-                this.CredentialSet = null;
         }
 
         public ISecurityOptions Copy()

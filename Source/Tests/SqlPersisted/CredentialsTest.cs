@@ -21,12 +21,11 @@ namespace Tests.SqlPersisted
             }
         }
 
-        private IQueryable<DbCredentialSet> CheckDatabaseCredentials
+        private int CheckDatabaseCredentialsCount
         {
             get
             {
-                return this.CheckDatabase.CredentialBase
-                    .OfType<DbCredentialSet>();
+                return this.CheckDatabase.Count("Credentials");
             }
         }
 
@@ -69,13 +68,11 @@ namespace Tests.SqlPersisted
         {
             var testCredentials = this.AddTestCredentialsToDatabase();
 
-            int credentialsCountBefore = this.CheckDatabaseCredentials.Count();
+            int credentialsCountBefore = this.CheckDatabaseCredentialsCount;
             this.PrimaryCredentials.Remove(testCredentials);
-            int credentialsCountAfter = this.CheckDatabaseCredentials.Count();
+            int credentialsCountAfter = this.CheckDatabaseCredentialsCount;
 
-            int baseAfter = this.CheckDatabase.Database
-                .SqlQuery<int>("select Count(Id) from CredentialBase")
-                .FirstOrDefault();
+            int baseAfter = this.CheckDatabase.Count("CredentialBase");
 
             Assert.AreEqual(1, credentialsCountBefore, "credential wasn't added to the database");
             Assert.AreEqual(0, credentialsCountAfter, "credential wasn't removed from the database");

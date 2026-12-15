@@ -1,14 +1,14 @@
 # Include files in the zip packages - this should reflect the wix components
 # better would be to extract the list from the wix components
 return ("AWSSDK.dll",
-"EntityFramework.dll",
-"EntityFramework.xml",
+"Dapper.dll",
 "FlickrNet.dll",
 "FluentValidation.dll",
 "HexEditor.dll",
 "ICSharpCode.SharpZipLib.dll",
 "log4net.dll",
 "log4net.xml",
+"Microsoft.Bcl.AsyncInterfaces.dll",
 "Metro.dll",
 "Plugins\Ica\AxWFICALib.dll",
 #"Plugins\Ica\stdole.dll",

@@ -24,7 +24,6 @@
     <PackageReference Include="System.Numerics.Vectors" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
 	<PackageReference Include="Castle.Core" />
-    <PackageReference Include="EntityFramework" />
 	<PackageReference Include="SharpZipLib" />
 	<PackageReference Include="log4net" />
     <PackageReference Include="Moq" />

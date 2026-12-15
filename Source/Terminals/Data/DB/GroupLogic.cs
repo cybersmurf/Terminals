@@ -228,15 +228,5 @@ namespace Terminals.Data.DB
             return Group.ToString(this, this.Id.ToString());
         }
 
-        internal void LoadFieldsFromReferences()
-        {
-            // loaded at once, so we expect to have the parent group instance also in cache
-            this.parent = this.ParentGroup;
-        }
-
-        internal void FieldsToReferences()
-        {
-            this.ParentGroup = this.parent;
-        }
     }
 }

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.Entity;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Data;
@@ -46,8 +45,7 @@ namespace Tests.SqlPersisted
         public void AddGroup_AddsToDatabase()
         {
             DbGroup childGroup = this.AddGroupAToPrimaryPersistence();
-            DbSet<DbGroup> checkedGroups = this.CheckDatabase.Groups;
-            DbGroup checkedChild = checkedGroups.FirstOrDefault(group => group.Id == childGroup.Id);
+            TestDatabase.GroupRow checkedChild = this.FindCheckedGroupById(childGroup.Id);
             Assert.IsNotNull(checkedChild, "Group wasn't added to the database");
         }
 
@@ -99,12 +97,12 @@ namespace Tests.SqlPersisted
         public void UpdateGroup_SavesParentPropertyToDatabase()
         {
             Tuple<DbGroup, DbGroup> created = this.AssignParentToChildGroup();
-            DbGroup checkedParent = this.FindCheckedGroupById(created.Item1.Id);
-            DbGroup checkedChild = this.FindCheckedGroupById(created.Item2.Id);
+            TestDatabase.GroupRow checkedParent = this.FindCheckedGroupById(created.Item1.Id);
+            TestDatabase.GroupRow checkedChild = this.FindCheckedGroupById(created.Item2.Id);
 
             Assert.IsNotNull(checkedChild, "Child group wasn't added to the database");
             Assert.IsNotNull(checkedParent, "Parent group wasn't added to the database");
-            Assert.AreEqual(1, checkedParent.ChildGroups.Count, "Group wasn't added as child");
+            Assert.AreEqual(1, this.CheckDatabase.CountChildGroups(checkedParent.Id), "Group wasn't added as child");
         }
 
         [TestMethod]
@@ -135,15 +133,14 @@ namespace Tests.SqlPersisted
             childGroup.Name = NEWNAME;
             this.PrimaryPersistence.Groups.Update(childGroup);
 
-            DbGroup checkedChild = this.FindCheckedGroupById(childGroup.Id);
+            TestDatabase.GroupRow checkedChild = this.FindCheckedGroupById(childGroup.Id);
             Assert.IsNotNull(checkedChild, "Group wasn't added to the database");
             Assert.AreEqual(NEWNAME, checkedChild.Name, "Group name wasnt update properly");
         }
 
-        private DbGroup FindCheckedGroupById(int groupId)
+        private TestDatabase.GroupRow FindCheckedGroupById(int groupId)
         {
-            DbSet<DbGroup> checkedGroups = this.CheckDatabase.Groups;
-            return checkedGroups.FirstOrDefault(group => group.Id == groupId);
+            return this.CheckDatabase.FindGroup(groupId);
         }
 
         [TestMethod]
@@ -161,9 +158,9 @@ namespace Tests.SqlPersisted
         public void DeleteGroupReportsGroupDeleted()
         {
             var testGroup = this.AddGroupAToPrimaryPersistence();
-            int storedBefore = this.CheckDatabase.Groups.Count();
+            int storedBefore = this.CheckDatabase.Count("Groups");
             this.PrimaryPersistence.Groups.Delete(testGroup);
-            int storedAfter = this.CheckDatabase.Groups.Count();
+            int storedAfter = this.CheckDatabase.Count("Groups");
 
             this.AssertGroupDeleted(storedAfter, storedBefore);
         }
@@ -188,9 +185,9 @@ namespace Tests.SqlPersisted
         public void RebuildGroups_RemovesEmptyGroups()
         {
             this.AddGroupAToPrimaryPersistence();
-            int storedBefore = this.CheckDatabase.Groups.Count();
+            int storedBefore = this.CheckDatabase.Count("Groups");
             this.PrimaryPersistence.Groups.Rebuild();
-            int storedAfter = this.CheckDatabase.Groups.Count();
+            int storedAfter = this.CheckDatabase.Count("Groups");
 
             this.AssertGroupDeleted(storedAfter, storedBefore);
         }

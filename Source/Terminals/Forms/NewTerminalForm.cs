@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Entity.Validation;
 using System.Windows.Forms;
 using Terminals.Configuration;
 using Terminals.Connections;
@@ -216,29 +215,11 @@ namespace Terminals
 
                 return true;
             }
-            catch (DbEntityValidationException entityValidation)
-            {
-                EntityLogValidationErrors(entityValidation);
-                this.ShowErrorMessageBox("Unable to save favorite, because database constrains are not satisfied");
-                return false;
-            }
             catch (Exception e)
             {
                 Logging.Info("Fill Favorite Failed", e);
                 this.ShowErrorMessageBox(e.Message);
                 return false;
-            }
-        }
-
-        private static void EntityLogValidationErrors(DbEntityValidationException entityValidation)
-        {
-            Logging.Error("Entity exception", entityValidation);
-            foreach (DbEntityValidationResult validationResult in entityValidation.EntityValidationErrors)
-            {
-                foreach (DbValidationError propertyError in validationResult.ValidationErrors)
-                {
-                    Logging.Error(string.Format("Validation error '{0}': {1}", propertyError.PropertyName, propertyError.ErrorMessage));
-                }
             }
         }
 

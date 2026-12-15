@@ -32,11 +32,11 @@
       <Component Id="AWSSDKDll" Guid="DBF4B812-5D46-4A8A-9777-13E21FA92C8A">
         <File Source="..\..\Resources\Libraries\AmazonS3\AWSSDK.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
-      <Component Id="EntityFrameworkdll" Guid="BA34A96D-0A5D-402E-A01C-5B20B89C4973">
-        <File Source="$(var.Terminals.TargetDir)\EntityFramework.dll" KeyPath="yes" Checksum="yes"/>
+      <Component Id="Dapperdll" Guid="AFA6FA18-9692-4D1C-A011-53E189BDD388">
+        <File Source="$(var.Terminals.TargetDir)\Dapper.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
-      <Component Id="EntityFrameworkXml" Guid="C64657D8-F6AF-4A58-8E23-05EBFA8411C1">
-        <File Source="$(var.Terminals.TargetDir)EntityFramework.xml" KeyPath="yes" Checksum="yes"/>
+      <Component Id="BclAsyncInterfacesdll" Guid="08409636-5196-4A03-A84F-D518DD003764">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="FlickrNetdll" Guid="1A7B8896-0BCD-4B2A-BB92-D204164D010B">
         <File Source="..\..\Resources\Libraries\Flicker\FlickrNet.dll" KeyPath="yes" Checksum="yes"/>

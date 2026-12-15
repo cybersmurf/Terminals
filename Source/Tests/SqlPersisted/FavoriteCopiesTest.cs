@@ -84,7 +84,7 @@ namespace Tests.SqlPersisted
 
         private void AssertCopyInSecondaryPersistence(IFavorite source)
         {
-            int stored = this.CheckDatabase.Favorites.Count();
+            int stored = this.CheckDatabase.Count("Favorites");
             Assert.AreEqual(2, stored, "Favorites count doesn't match after copy added to the persistence");
         }
 

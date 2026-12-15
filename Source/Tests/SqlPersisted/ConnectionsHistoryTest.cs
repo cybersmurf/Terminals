@@ -62,9 +62,7 @@ namespace Tests.SqlPersisted
 
         private int GetExpectedHistoryCount()
         {
-            return this.CheckDatabase
-                .Database.SqlQuery<int>("select Count(FavoriteId) from History")
-                .FirstOrDefault();
+            return this.CheckDatabase.Count("History");
         }
 
         [TestMethod]
@@ -77,7 +75,7 @@ namespace Tests.SqlPersisted
                 .First();
 
             Assert.IsNotNull(resultFavorite, "History favorite wasn't resolved");
-            var recordedHistory = this.CheckDatabase.Database.SqlQuery<DateTime>("select Date from History")
+            DateTime recordedHistory = this.CheckDatabase.Query<DateTime>("select Date from History")
                 .First();
             Assert.AreEqual(recordedHistory, Moment.Now, "Correct date wasn't delivered to the store");
         }

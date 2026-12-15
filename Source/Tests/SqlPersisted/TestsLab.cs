@@ -57,7 +57,7 @@ namespace Tests.SqlPersisted
         /// <summary>
         /// Gets second connector to lab database. Used to check, if data reached the store
         /// </summary>
-        internal Database CheckDatabase { get; private set; }
+        internal TestDatabase CheckDatabase { get; private set; }
 
         internal IFavorites PrimaryFavorites
         {
@@ -87,7 +87,7 @@ namespace Tests.SqlPersisted
             this.SetDeploymentDirConnectionString();
 
             // first reset the database password, then continue with other initializations
-            this.CheckDatabase = DatabaseConnections.CreateInstance();
+            this.CheckDatabase = new TestDatabase(this.settings.ConnectionString);
             this.CheckDatabase.UpdateMasterPassword(String.Empty);
 
             this.PrimaryPersistence = CreateSqlPersistence();
@@ -140,30 +140,31 @@ namespace Tests.SqlPersisted
         {
             const string DELETE_COMMAND = @"DELETE FROM ";
             // first clear dependences from both Favorites and groups table because of constraints
-            System.Data.Entity.Database checkQueries = this.CheckDatabase.Database;
+            TestDatabase checkQueries = this.CheckDatabase;
             this.SetTrustWorthyOn(checkQueries);
 
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "FavoritesInGroup");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "History");
+            checkQueries.Execute(DELETE_COMMAND + "FavoritesInGroup");
+            checkQueries.Execute(DELETE_COMMAND + "History");
 
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "Favorites");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "BeforeConnectExecute");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "Security");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "DisplayOptions");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "Groups");
+            checkQueries.Execute(DELETE_COMMAND + "BeforeConnectExecute");
+            checkQueries.Execute(DELETE_COMMAND + "Security");
+            checkQueries.Execute(DELETE_COMMAND + "DisplayOptions");
+            checkQueries.Execute(DELETE_COMMAND + "Favorites");
+            checkQueries.Execute("UPDATE Groups SET ParentId = NULL");
+            checkQueries.Execute(DELETE_COMMAND + "Groups");
 
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "CredentialBase");
-            checkQueries.ExecuteSqlCommand(DELETE_COMMAND + "Credentials");
+            checkQueries.Execute(DELETE_COMMAND + "Credentials");
+            checkQueries.Execute(DELETE_COMMAND + "CredentialBase");
         }
 
         /// <summary>
         /// Apply this command to be able run dotCover from test runner environment wiht host protection.
         /// </summary>
-        private void SetTrustWorthyOn(System.Data.Entity.Database checkQueries)
+        private void SetTrustWorthyOn(TestDatabase checkQueries)
         {
             string mdfFile = Path.Combine(this.TestContext.DeploymentDirectory, DBF_FILE_NAME);
             string strustworthyCommand = string.Format(@"ALTER DATABASE ""{0}"" SET TRUSTWORTHY ON", mdfFile);
-            checkQueries.ExecuteSqlCommand(strustworthyCommand);
+            checkQueries.Execute(strustworthyCommand);
         }
 
         /// <summary>
@@ -191,7 +192,7 @@ namespace Tests.SqlPersisted
 
         protected void AssertStoredCredentialsCount()
         {
-            int storedCredentials = this.CheckDatabase.CredentialBase.Count();
+            int storedCredentials = this.CheckDatabase.Count("CredentialBase");
             Assert.AreEqual(1, storedCredentials, "Apply credentials changed the credentials count");
         }
     }
