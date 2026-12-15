@@ -151,13 +151,17 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 - [x] Opravená chyba: úprava oblíbené položky bez načtených vlastností protokolu přepsala nastavení RDP výchozími hodnotami. Vlastnosti se teď zapisují jen po načtení nebo změně.
 - Otevřené: sloupec `Version` (SQL Server `timestamp`) se čte po zápisu kvůli porovnání změn; pro další databáze ho nahradí přenositelné řešení (fáze 3, souvisí s optimistickým zamykáním ve fázi 4).
 
-### Fáze 3 – Nové databáze (3–4 týdny)
-- [ ] **SQLite** (lokální soubor; ideální pro testy v CI bez serveru).
-- [ ] **PostgreSQL**.
-- [ ] **MariaDB / MySQL** (MySqlConnector).
-- [ ] UI pro volbu provideru a editor připojení, vytvoření schématu jedním tlačítkem.
-- [ ] CI: matice testů podle provideru (SQLite vždy; PostgreSQL a MySQL jako služby na runneru).
-- [ ] Dokumentace: aktualizovat `Store-data-in-SQL-database.md`.
+### Fáze 3 – Nové databáze (hotovo 15. 12. 2026)
+- [x] **SQLite** (Microsoft.Data.Sqlite 10.0.16, poslední verze pro netstandard2.0): lokální soubor, schéma se vytvoří samo při startu. Výchozí soubor `Terminals.db` v datové složce aplikace. Nevhodné pro sdílení souboru přes síť.
+- [x] **PostgreSQL** (Npgsql 8.0.9, poslední verze pro netstandard2.0; Npgsql 8 už nemá podporu, aktualizace přijde s přechodem na .NET 8+). Verze řádku je systémový sloupec `xmin`, seznamy v SQL se překládají na `= ANY(@x)`.
+- [x] **MariaDB / MySQL** (MySqlConnector 3.0.0). Verze řádku je `DATETIME(6) ... ON UPDATE CURRENT_TIMESTAMP(6)`, takže nejsou potřeba práva na triggery.
+- [x] Společné změny: `SqlDatabase.OpenUnitOfWork` nahradil `TransactionScope` (jedno spojení, žádná distribuovaná transakce), `Version` je 64bitové číslo (SQL Server přes `CAST`), `DatabaseConnections` a `SqlPersistence` používají nastavený dialekt.
+- [x] UI: v panelu úložiště volba typu databáze; SQL Server má dál svůj editor, ostatní připojovací řetězec (SQLite i výběr souboru). Tlačítko **Create schema** vytvoří nebo aktualizuje tabulky; test připojení a změna hesla databáze pracují s vybraným typem.
+- [x] Testy: sdílená sada běží proti SQL Serveru, SQLite (vždy, bez serveru), PostgreSQL, MySQL a MariaDB (servery podle proměnných `TERMINALS_TEST_POSTGRESQL`, `TERMINALS_TEST_MYSQL`, `TERMINALS_TEST_MARIADB`, jinak se přeskočí). Lokálně 492 testů, 3 přeskočené (všechny servery v Dockeru).
+- [x] CI: PostgreSQL (služba v obrazu) a MySQL (binárky v obrazu, dočasná datová složka). MariaDB v obrazu GitHubu není, testuje se jen lokálně.
+- [x] Instalátor a zip balíček obsahují nové knihovny včetně nativních `e_sqlite3.dll` (x64 i x86) a dříve chybějících `System.Memory` apod. Instalátor (WiX 3) se lokálně ani v CI nesestavuje, ověřena jen konzistence souborů WiX.
+- [x] Dokumentace: `Store-data-in-SQL-database.md` přepsána (podporované databáze, vytvoření schématu, připojovací řetězce, testy).
+- Otevřené: kopírování dat mezi úložišti (fáze 4); migrace stávající SQL Server databáze na nové sloupce zatím není potřeba (schéma verze 1 je pro všechny databáze stejné).
 
 ### Fáze 4 – Migrace dat a týmová práce (3–4 týdny)
 - [ ] Průvodce kopírováním dat mezi úložišti.
