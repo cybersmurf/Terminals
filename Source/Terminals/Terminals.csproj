@@ -195,6 +195,8 @@
     <Compile Include="Data\Interfaces\IFavorites.cs" />
     <Compile Include="Data\Interfaces\IGroups.cs" />
     <Compile Include="Data\Interfaces\IPersistence.cs" />
+    <Compile Include="Data\OtherStore.cs" />
+    <Compile Include="Data\PersistenceCopy.cs" />
     <Compile Include="Data\PersistenceFactory.cs" />
     <Compile Include="Data\Sql\DbCommands.cs" />
     <Compile Include="Data\Sql\DbSession.cs" />

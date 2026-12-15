@@ -1315,6 +1315,12 @@ namespace Terminals
                 frm.ShowDialog();
         }
 
+        private void CopyDataToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (var form = new CopyDataForm(this.persistence, this.connectionManager, this.favoriteIcons))
+                form.ShowDialog(this);
+        }
+
         private void ManageConnectionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             using (OrganizeFavoritesForm conMgr = this.CreateOrganizeFavoritesForm())

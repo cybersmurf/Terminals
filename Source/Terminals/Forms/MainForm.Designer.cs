@@ -55,6 +55,7 @@ namespace Terminals
             this.newTerminalToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItemImport = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItemExport = new System.Windows.Forms.ToolStripMenuItem();
+            this.toolStripMenuItemCopyData = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripSeparator();
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.viewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -355,6 +356,7 @@ namespace Terminals
             this.newTerminalToolStripMenuItem,
             this.toolStripMenuItemImport,
             this.toolStripMenuItemExport,
+            this.toolStripMenuItemCopyData,
             this.toolStripMenuItem1,
             this.exitToolStripMenuItem});
             this.fileToolStripMenuItem.Name = "fileToolStripMenuItem";
@@ -387,6 +389,14 @@ namespace Terminals
             this.toolStripMenuItemExport.Text = "&Export connections";
             this.toolStripMenuItemExport.ToolTipText = "Opens export dialog to select connections to export into a xml file.";
             this.toolStripMenuItemExport.Click += new System.EventHandler(this.ExportConnectionsListToolStripMenuItem_Click);
+            // 
+            // toolStripMenuItemCopyData
+            // 
+            this.toolStripMenuItemCopyData.Name = "toolStripMenuItemCopyData";
+            this.toolStripMenuItemCopyData.Size = new System.Drawing.Size(215, 22);
+            this.toolStripMenuItemCopyData.Text = "&Copy data between stores...";
+            this.toolStripMenuItemCopyData.ToolTipText = "Copies connections, groups and credentials between the favorites file and databases.";
+            this.toolStripMenuItemCopyData.Click += new System.EventHandler(this.CopyDataToolStripMenuItem_Click);
             // 
             // toolStripMenuItem1
             // 
@@ -1210,6 +1220,7 @@ namespace Terminals
         private System.Windows.Forms.ToolStripSeparator extendedSeparator;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItemImport;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItemExport;
+        private System.Windows.Forms.ToolStripMenuItem toolStripMenuItemCopyData;
         private System.Windows.Forms.Panel pnlTagsFavorites;
         private System.Windows.Forms.Panel pnlHideTagsFavorites;
         private System.Windows.Forms.PictureBox pbHideTagsFavorites;

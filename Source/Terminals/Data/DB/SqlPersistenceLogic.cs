@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Timers;
@@ -69,6 +70,13 @@ namespace Terminals.Data.DB
 
         private readonly ConnectionManager connectionManager;
 
+        private readonly Func<string> databasePassword;
+
+        /// <summary>
+        /// The clock runs only in the application, not in temporary instance used e.g. to copy data.
+        /// </summary>
+        private bool clockAssigned;
+
         public PersistenceSecurity Security { get { return this.security; } }
 
         /// <summary>
@@ -81,9 +89,23 @@ namespace Terminals.Data.DB
         {
         }
 
+        /// <summary>
+        /// Creates persistence of the database configured in application settings.
+        /// </summary>
         internal SqlPersistence(FavoriteIcons favoriteIcons, ConnectionManager connectionManager, IDbDialect dialect)
+            : this(favoriteIcons, connectionManager, new SqlDatabase(dialect, () => Settings.Instance.ConnectionString),
+                  () => Settings.Instance.DatabaseMasterPassword)
         {
-            this.Database = new SqlDatabase(dialect, () => Settings.Instance.ConnectionString);
+        }
+
+        /// <summary>
+        /// Creates persistence of any database, e.g. to copy data from or to another database.
+        /// </summary>
+        internal SqlPersistence(FavoriteIcons favoriteIcons, ConnectionManager connectionManager,
+            SqlDatabase database, Func<string> databasePassword)
+        {
+            this.Database = database;
+            this.databasePassword = databasePassword;
             this.favoriteIcons = favoriteIcons;
             this.connectionManager = connectionManager;
             this.reLoadClock = new Timer(DEFAULT_REFRESH_INTERVAL);
@@ -103,7 +125,8 @@ namespace Terminals.Data.DB
         {
             // nothing to save, because changes are already committed by each operation
             this.Dispatcher.EndDelayedUpdate();
-            this.reLoadClock.Start();
+            if (this.clockAssigned)
+                this.reLoadClock.Start();
         }
 
         public bool Initialize()
@@ -125,7 +148,7 @@ namespace Terminals.Data.DB
             if (!this.TryMigrateOnStartup())
                 return false;
 
-            string databasePassword = Settings.Instance.DatabaseMasterPassword;
+            string databasePassword = this.databasePassword();
             if (DatabaseConnections.TestConnection(this.Database, databasePassword).Successful)
             {
                 bool updatedKey = this.security.UpdateDatabaseKey(this.Database, databasePassword);
@@ -172,6 +195,7 @@ namespace Terminals.Data.DB
             // this forces the clock to run the updates in gui thread, because Entity framework isn't thread safe
             this.reLoadClock.SynchronizingObject = synchronizer;
             this.reLoadClock.Elapsed += new ElapsedEventHandler(this.OnReLoadClockElapsed);
+            this.clockAssigned = true;
             this.reLoadClock.Start();
         }
 
