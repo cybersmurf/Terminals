@@ -13,9 +13,6 @@
       <Component Id="HexEditorDll" Guid="A280B61A-9FA2-469C-9DC0-1D356FA35603">
         <File Id="___var.HexEditor.TargetPath_" Source="$(var.HexEditor.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
-      <Component Id="MetroDll" Guid="8737AA17-03D4-4E4E-81F9-734029698ECF">
-        <File Id="___var.Metro.TargetPath_" Source="$(var.Metro.TargetPath)" KeyPath="yes" Checksum="yes" />
-      </Component>
       <Component Id="SharpPcapDll" Guid="29188BD1-307E-4CD0-9750-BF294FD0E902">
         <File Id="___var.Terminals.TargetDir_SharpPcap.dll" Source="$(var.Terminals.TargetDir)SharpPcap.dll" KeyPath="yes" Checksum="yes" />
       </Component>

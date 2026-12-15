@@ -12,9 +12,7 @@ namespace Terminals.Network
         }
         private void timer1_Tick(object sender, EventArgs e)
         {
-            Metro.TransportLayer.Tcp.TcpConnection[] connections = Metro.TransportLayer.Tcp.TcpConnectionManager.GetCurrentTcpConnections();
-            //this.dataGridView1.DataSource = null;
-            this.dataGridView1.DataSource = connections;
+            this.dataGridView1.DataSource = LocalNetwork.GetTcpConnections();
         }
 
         private void LocalConnections_Load(object sender, EventArgs e)

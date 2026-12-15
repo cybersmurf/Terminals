@@ -29,7 +29,6 @@
       Terminals.Common.TargetPath=$(TerminalsBinDir)Terminals.Common.dll;
       Terminals.External.TargetPath=$(TerminalsBinDir)Terminals.External.dll;
       HexEditor.TargetPath=$(TerminalsBinDir)HexEditor.dll;
-      Metro.TargetPath=$(TerminalsBinDir)Metro.dll;
       TabControl.TargetPath=$(TerminalsBinDir)TabControl.dll;
       VncSharp.TargetPath=$(TerminalsPluginsDir)Vnc\VncSharp.dll;
       zlib.net.TargetPath=$(TerminalsPluginsDir)Vnc\zlib.net.dll;

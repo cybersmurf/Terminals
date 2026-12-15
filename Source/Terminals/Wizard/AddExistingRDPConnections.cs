@@ -1,25 +1,20 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
+using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Windows.Forms;
-using Metro;
-using Metro.Scanning;
 using Terminals.Connections;
 using Terminals.Data;
 using Terminals.Integration.Import;
+using Terminals.Network;
 
 namespace Terminals.Wizard
 {
     internal partial class AddExistingRDPConnections : UserControl
     {
-        private MethodInvoker _miv;
-        private NetworkInterfaceList _nil;
-        private IPAddress _endPointAddress;
-        private List<TcpSynScanner> _scannerList = new List<TcpSynScanner>(1275);
-        private int _scannerCount = 0;
-        private int _pendingRequests = 0;
-        private object _uiElementsLock = new object();
+        private CancellationTokenSource discoveryCancellation;
+        private int pendingRequests;
 
         private ConnectionManager connectionManager;
 
@@ -35,22 +30,14 @@ namespace Terminals.Wizard
             InitializeComponent();
 
             this.dataGridView1.Visible = false;
-            _miv = new MethodInvoker(this.UpdateConnections);
-            try
-            {
-                _nil = new NetworkInterfaceList();
-            }
-            catch (Exception exc)
-            {
-                Logging.Error("Could not new up Metro.NetworkInterfaceList in AddExistingRDPConnections", exc);
-            }
+            this.Disposed += (sender, args) => this.CancelDiscovery();
         }
 
         public void StartImport(ConnectionManager connectionManager)
         {
             this.connectionManager = connectionManager;
             ImportFromRegistry();
-            ScanInterfaceList();
+            ScanLocalNetwork();
         }
 
         private void ImportFromRegistry()
@@ -63,135 +50,85 @@ namespace Terminals.Wizard
         }
 
         /// <summary>
-        /// then kick up the port scan for the entire subnet
+        /// Looks for the supported protocol ports on all computers in the local network (last address number 1-254).
         /// </summary>
-        private void ScanInterfaceList()
+        private async void ScanLocalNetwork()
         {
-            if (this._nil != null)
-            {
-                try
-                {
-                    foreach (NetworkInterface face in this._nil.Interfaces)
-                    {
-                        if (face.IsEnabled && !face.isLoopback)
-                        {
-                            this._endPointAddress = face.Address;
-                            break;
-                        }
-                    }
+            if (this.discoveryCancellation != null)
+                return;
 
-                    ThreadPool.QueueUserWorkItem(new WaitCallback(this.ScanSubnet), null);
-                }
-                catch (Exception e)
+            this.discoveryCancellation = new CancellationTokenSource();
+            CancellationToken cancellation = this.discoveryCancellation.Token;
+            try
+            {
+                IPAddress localAddress = LocalNetwork.GetPreferredAddress();
+                if (localAddress != null)
                 {
-                    Logging.Error("Port Scan error", e);
+                    List<IPAddress> addresses = TcpPortScanner.GetAddresses(localAddress, 1, 254);
+                    List<int> ports = this.connectionManager.SupportedPorts()
+                        .Select(port => (int)port)
+                        .Where(TcpPortScanner.IsValidPort)
+                        .Distinct()
+                        .ToList();
+                    this.pendingRequests = addresses.Count * ports.Count;
+                    this.UpdateConnections();
+                    var scanner = new TcpPortScanner();
+                    await scanner.ScanAsync(addresses, ports, this.OnPortProbed, cancellation);
                 }
             }
+            catch (Exception e)
+            {
+                Logging.Error("Port Scan error", e);
+            }
+            finally
+            {
+                this.discoveryCancellation.Dispose();
+                this.discoveryCancellation = null;
+                this.pendingRequests = 0;
+            }
+
+            if (!cancellation.IsCancellationRequested && !this.IsDisposed)
+                this.CompleteDiscovery();
         }
 
         internal void CancelDiscovery()
         {
+            if (this.discoveryCancellation != null)
+                this.discoveryCancellation.Cancel();
+        }
+
+        private void CompleteDiscovery()
+        {
+            this.UpdateConnections();
+            if (this.OnDiscoveryCompleted != null)
+                this.OnDiscoveryCompleted();
+        }
+
+        // called from worker threads
+        private void OnPortProbed(PortScanResult result)
+        {
+            if (result.IsOpen)
+                this.AddFavorite(result.RemoteEndPoint);
+
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
             try
             {
-                if (_scannerCount > 0)
-                {
-                    foreach (TcpSynScanner scanner in _scannerList)
-                    {
-                        if (scanner.Running)
-                            scanner.CancelScan();
-                    }
-                }
+                this.BeginInvoke(new Action(this.ProbeFinished));
             }
-            catch (Exception e)
+            catch (InvalidOperationException)
             {
-                Logging.Info("Cancel Discovery", e);
+                // the wizard was closed meanwhile
             }
         }
 
-        private void Scanner_ScanComplete()
+        private void ProbeFinished()
         {
-            try
-            {
-                lock (_uiElementsLock)
-                {
-                    _scannerCount--;
-                }
+            if (this.pendingRequests > 0)
+                this.pendingRequests--;
 
-                this.Invoke(_miv);
-            }
-            catch (Exception e)
-            {
-                Logging.Error("Scanner Complete Error", e);
-            }
-        }
-
-        private void ScanSubnet(object nullstate)
-        {
-            try
-            {
-                _pendingRequests = 254 * 5;
-                string ipAddress = _endPointAddress.ToString();
-                string start = ipAddress.Substring(0, ipAddress.LastIndexOf('.')) + ".";
-                for (int x = 1; x < 255; x++)
-                {
-                    IPAddress address = IPAddress.Parse(start + x.ToString());
-                    ThreadPool.QueueUserWorkItem(new WaitCallback(ScanMachine), address);
-                }
-            }
-            catch (Exception e)
-            {
-                Logging.Error("Scan Subnet Error", e);
-            }
-
-            this.Invoke(_miv);
-        }
-
-        private void ScanMachine(object machine)
-        {
-            try
-            {
-                TcpSynScanner scanner;
-                scanner = new TcpSynScanner(new IPEndPoint(_endPointAddress, 0));
-                scanner.PortReply += new TcpPortReplyHandler(Scanner_PortReply);
-                scanner.ScanComplete += new TcpPortScanComplete(Scanner_ScanComplete);
-
-                IPAddress address = (IPAddress)machine;
-                _scannerList.Add(scanner);
-                scanner.StartScan(address, this.connectionManager.SupportedPorts(), 1000, 100, true);
-                _scannerCount++;
-            }
-            catch (Exception)
-            {
-                //its safe to ignore exceptions here as well  
-                //Terminals.Logging.Log.Info("", e); 
-                lock (_uiElementsLock)
-                {
-                    _pendingRequests = _pendingRequests - 5;
-                }
-            }
-
-            if (!this.IsDisposed)
-                this.Invoke(_miv);
-
-            Application.DoEvents();
-        }
-
-        private void Scanner_PortReply(IPEndPoint remoteEndPoint, TcpPortState state)
-        {
-            try
-            {
-                lock (_uiElementsLock) _pendingRequests--;
-                if (state == TcpPortState.Opened)
-                {
-                    AddFavorite(remoteEndPoint);
-                }
-
-                this.Invoke(_miv);
-            }
-            catch (Exception e)
-            {
-                Logging.Error("Scanner Port Reply", e);
-            }
+            this.UpdateConnections();
         }
 
         private void AddFavorite(IPEndPoint endPoint)
@@ -222,20 +159,14 @@ namespace Terminals.Wizard
 
         private void UpdateConnections()
         {
-            try
+            int discovered;
+            lock (this.DiscoveredConnections)
             {
-                ConnectionsCountLabel.Text = this.DiscoveredConnections.Count.ToString();
-                PendingRequestsLabel.Text = _pendingRequests.ToString();
-
-                if (_pendingRequests <= 0 && OnDiscoveryCompleted != null)
-                    OnDiscoveryCompleted();
-
-                Application.DoEvents();
+                discovered = this.DiscoveredConnections.Count;
             }
-            catch (Exception e)
-            {
-                Logging.Error("Update Connections", e);
-            }
+
+            ConnectionsCountLabel.Text = discovered.ToString();
+            PendingRequestsLabel.Text = this.pendingRequests.ToString();
         }
 
         /// <summary>
