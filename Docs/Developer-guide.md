@@ -56,8 +56,6 @@ It is also possible to provide new protocol specific connection extension see [W
 ## External components
 
 * [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) (no modifications)
-* Amazon S3 component from Amazon SDK [Amazon SDK for .NET](http://aws.amazon.com/sdkfornet/)
-* zLib compression library [zLib](http://www.componentace.com/)
 * VNC client library [VncSharp](http://cdot.senecac.on.ca/projects/vncsharp/)
 * [Log4Net](http://logging.apache.org/log4net/)
 * Packet manipulation library [SharpPcap](http://www.tamirgal.com/blog/page/SharpPcap.aspx)

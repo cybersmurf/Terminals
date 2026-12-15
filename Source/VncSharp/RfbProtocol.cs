@@ -685,52 +685,57 @@ namespace VncSharp
 		}
 
         /// <summary>
-        /// ZRLE compressed binary reader, used by ZrleRectangle.
+        /// ZRLE compressed binary reader, used by ZrleRectangle. All reading methods return the decompressed data.
         /// </summary>
 		public sealed class ZRLECompressedReader : BinaryReader
 		{
-			MemoryStream zlibMemoryStream;
-			ComponentAce.Compression.Libs.zlib.ZOutputStream zlibDecompressedStream;
-			BinaryReader uncompressedReader;
+			private const int MAX_COMPRESSED_SIZE = 64 * 1024 * 1024;
 
-			public ZRLECompressedReader(Stream uncompressedStream) : base(uncompressedStream)
+			private readonly Stream compressedStream;
+			private readonly ZlibChunkStream decompressed;
+
+			public ZRLECompressedReader(Stream compressedStream)
+				: this(compressedStream, new ZlibChunkStream())
 			{
-				zlibMemoryStream = new MemoryStream();
-				zlibDecompressedStream = new ComponentAce.Compression.Libs.zlib.ZOutputStream(zlibMemoryStream);
-				uncompressedReader = new BinaryReader(zlibMemoryStream);
 			}
 
-			public override byte ReadByte()
+			private ZRLECompressedReader(Stream compressedStream, ZlibChunkStream decompressed)
+				: base(decompressed)
 			{
-				return uncompressedReader.ReadByte();
+				this.compressedStream = compressedStream;
+				this.decompressed = decompressed;
 			}
 
-			public override byte[] ReadBytes(int count)
-			{
-				return uncompressedReader.ReadBytes(count);
-			}
-
+			/// <summary>
+			/// Reads the compressed data of next rectangle from the connection.
+			/// </summary>
 			public void DecodeStream()
 			{
-				// Reset position to use same buffer
-				zlibMemoryStream.Position = 0;
-
-				// Get compressed stream length to read
-				byte[] buff = new byte[4];
-				if (this.BaseStream.Read(buff, 0, 4) != 4)
-					throw new Exception("ZRLE decoder: Invalid compressed stream size");
+				byte[] size = ReadExactly(4, "ZRLE decoder: Invalid compressed stream size");
 
 				// BigEndian to LittleEndian conversion
-				int compressedBufferSize = (int)(buff[3] | buff[2] << 8 | buff[1] << 16 | buff[0] << 24);
-				if (compressedBufferSize > 64 * 1024 * 1024)
-					throw new Exception("ZRLE decoder: Invalid compressed data size");
+				int compressedBufferSize = size[3] | size[2] << 8 | size[1] << 16 | size[0] << 24;
+				if (compressedBufferSize < 0 || compressedBufferSize > MAX_COMPRESSED_SIZE)
+					throw new InvalidDataException("ZRLE decoder: Invalid compressed data size");
 
-				// Decode stream
-				int pos = 0;
-				while (pos++ < compressedBufferSize)
-					zlibDecompressedStream.WriteByte(this.BaseStream.ReadByte());
+				byte[] compressed = ReadExactly(compressedBufferSize, "ZRLE decoder: Compressed data are incomplete");
+				this.decompressed.AppendCompressed(compressed, 0, compressed.Length);
+			}
 
-				zlibMemoryStream.Position = 0;
+			private byte[] ReadExactly(int count, string error)
+			{
+				var data = new byte[count];
+				int received = 0;
+				while (received < count)
+				{
+					int read = this.compressedStream.Read(data, received, count - received);
+					if (read <= 0)
+						throw new EndOfStreamException(error);
+
+					received += read;
+				}
+
+				return data;
 			}
 		}
 	}

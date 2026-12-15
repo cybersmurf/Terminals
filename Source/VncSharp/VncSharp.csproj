@@ -18,7 +18,4 @@
     <EmbeddedResource Include="Resources\vnccursor.cur" />
     <EmbeddedResource Include="Resources\vncviewer.ico" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\zlib.net\zlib.net.csproj" />
-  </ItemGroup>
 </Project>
