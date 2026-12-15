@@ -46,6 +46,68 @@ namespace Tests.UserInterface
             Assert.IsTrue(options.Security.EnableEntraIdAuthentication);
         }
 
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public void SecurityControl_CredentialProtectionAndKdcProxy_AreLoadedAndSaved(bool remoteGuard, bool restrictedAdmin)
+        {
+            var options = new RdpOptions();
+            options.Security.RemoteCredentialGuard = remoteGuard;
+            options.Security.RestrictedAdmin = restrictedAdmin;
+            options.Security.KdcProxyName = "kdc.example.test";
+            IFavorite favorite = CreateFavorite(options);
+
+            using (var control = new RdpSecurityControl())
+            {
+                control.LoadFrom(favorite);
+                options.Security.RemoteCredentialGuard = !remoteGuard;
+                options.Security.RestrictedAdmin = !restrictedAdmin;
+                options.Security.KdcProxyName = null;
+                control.SaveTo(favorite);
+            }
+
+            Assert.AreEqual(remoteGuard, options.Security.RemoteCredentialGuard);
+            Assert.AreEqual(restrictedAdmin, options.Security.RestrictedAdmin);
+            Assert.AreEqual("kdc.example.test", options.Security.KdcProxyName);
+        }
+
+        [TestMethod]
+        public void LocalResourcesControl_MicrophoneAndLocation_AreLoadedAndSaved()
+        {
+            var options = new RdpOptions();
+            options.Redirect.Microphone = true;
+            options.Redirect.Location = true;
+            IFavorite favorite = CreateFavorite(options);
+
+            using (var control = new RdpLocalResourcesControl())
+            {
+                control.LoadFrom(favorite);
+                options.Redirect.Microphone = false;
+                options.Redirect.Location = false;
+                control.SaveTo(favorite);
+            }
+
+            Assert.IsTrue(options.Redirect.Microphone);
+            Assert.IsTrue(options.Redirect.Location);
+        }
+
+        [TestMethod]
+        public void ExtendedSettingsControl_HardwareGraphics_IsLoadedAndSaved()
+        {
+            var options = new RdpOptions();
+            options.UserInterface.HardwareGraphics = true;
+            IFavorite favorite = CreateFavorite(options);
+
+            using (var control = new RdpExtendedSettingsControl())
+            {
+                control.LoadFrom(favorite);
+                options.UserInterface.HardwareGraphics = false;
+                control.SaveTo(favorite);
+            }
+
+            Assert.IsTrue(options.UserInterface.HardwareGraphics);
+        }
+
         private static IFavorite CreateFavorite(RdpOptions options)
         {
             var favorite = new Mock<IFavorite> { DefaultValue = DefaultValue.Mock };

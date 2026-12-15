@@ -44,6 +44,7 @@ namespace Terminals.Plugins.Rdp
             userInterface.LoadBalanceInfo = favorite.LoadBalanceInfo;
             userInterface.UseMultimon = favorite.UseMultimon;
             userInterface.SelectedMonitors = favorite.SelectedMonitors;
+            userInterface.HardwareGraphics = favorite.HardwareGraphics;
         }
 
         private void ToTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -63,6 +64,8 @@ namespace Terminals.Plugins.Rdp
             redirect.Printers = favorite.RedirectPrinters;
             redirect.SmartCards = favorite.RedirectSmartCards;
             redirect.Sounds = favorite.Sounds;
+            redirect.Microphone = favorite.RedirectMicrophone;
+            redirect.Location = favorite.RedirectLocation;
         }
 
         private void ToSecurity(FavoriteConfigurationElement favorite, RdpSecurityOptions security)
@@ -72,6 +75,9 @@ namespace Terminals.Plugins.Rdp
             security.Enabled = favorite.EnableSecuritySettings;
             security.EnableTLSAuthentication = favorite.EnableTLSAuthentication;
             security.EnableEntraIdAuthentication = favorite.EnableEntraIdAuthentication;
+            security.RemoteCredentialGuard = favorite.RemoteCredentialGuard;
+            security.RestrictedAdmin = favorite.RestrictedAdmin;
+            security.KdcProxyName = favorite.KdcProxyName;
             security.StartProgram = favorite.SecurityStartProgram;
             security.WorkingFolder = favorite.SecurityWorkingFolder;
         }
@@ -141,6 +147,7 @@ namespace Terminals.Plugins.Rdp
             favorite.LoadBalanceInfo = userInterface.LoadBalanceInfo;
             favorite.UseMultimon = userInterface.UseMultimon;
             favorite.SelectedMonitors = userInterface.SelectedMonitors;
+            favorite.HardwareGraphics = userInterface.HardwareGraphics;
         }
 
         private void FromTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -160,6 +167,8 @@ namespace Terminals.Plugins.Rdp
             favorite.RedirectPrinters = redirect.Printers;
             favorite.RedirectSmartCards = redirect.SmartCards;
             favorite.Sounds = redirect.Sounds;
+            favorite.RedirectMicrophone = redirect.Microphone;
+            favorite.RedirectLocation = redirect.Location;
         }
 
         private void FromSecurity(FavoriteConfigurationElement favorite, RdpSecurityOptions security)
@@ -169,6 +178,9 @@ namespace Terminals.Plugins.Rdp
             favorite.EnableSecuritySettings = security.Enabled;
             favorite.EnableTLSAuthentication = security.EnableTLSAuthentication;
             favorite.EnableEntraIdAuthentication = security.EnableEntraIdAuthentication;
+            favorite.RemoteCredentialGuard = security.RemoteCredentialGuard;
+            favorite.RestrictedAdmin = security.RestrictedAdmin;
+            favorite.KdcProxyName = security.KdcProxyName ?? string.Empty;
             favorite.SecurityStartProgram = security.StartProgram;
             favorite.SecurityWorkingFolder = security.WorkingFolder;
         }

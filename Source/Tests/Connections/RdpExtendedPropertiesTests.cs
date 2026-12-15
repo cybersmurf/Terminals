@@ -82,6 +82,87 @@ namespace Tests.Connections
         }
 
         [TestMethod]
+        public void SessionProperties_Default_OnlySwitchOffMicrophone()
+        {
+            List<KeyValuePair<string, object>> properties = RdpExtendedProperties.GetSessionProperties(new RdpOptions());
+
+            Assert.AreEqual(1, properties.Count);
+            Assert.AreEqual(RdpExtendedProperties.AUDIO_CAPTURE_DEVICE, properties[0].Key);
+            Assert.AreEqual("none", properties[0].Value);
+        }
+
+        [TestMethod]
+        public void SessionProperties_AllOptions_UseDocumentedNames()
+        {
+            var options = new RdpOptions();
+            options.Security.RemoteCredentialGuard = true;
+            options.Security.KdcProxyName = " kdc.example.test ";
+            options.Redirect.Microphone = true;
+            options.Redirect.Location = true;
+            options.UserInterface.HardwareGraphics = true;
+
+            var properties = new Dictionary<string, object>();
+            foreach (KeyValuePair<string, object> property in RdpExtendedProperties.GetSessionProperties(options))
+                properties.Add(property.Key, property.Value);
+
+            Assert.AreEqual(true, properties["RedirectedAuthentication"]);
+            Assert.AreEqual("kdc.example.test", properties["KDCProxyName"]);
+            Assert.AreEqual("default", properties["AudioCaptureDevice"]);
+            Assert.AreEqual(true, properties["EnableLocationRedirection"]);
+            Assert.AreEqual(true, properties["EnableHardwareMode"]);
+            Assert.IsFalse(properties.ContainsKey("RestrictedLogon"));
+        }
+
+        [TestMethod]
+        public void SessionProperties_RestrictedAdmin_UsesRestrictedLogon()
+        {
+            var options = new RdpOptions();
+            options.Security.RestrictedAdmin = true;
+
+            List<KeyValuePair<string, object>> properties = RdpExtendedProperties.GetSessionProperties(options);
+
+            Assert.AreEqual("RestrictedLogon", properties[0].Key);
+            Assert.AreEqual(true, properties[0].Value);
+            Assert.IsTrue(RdpExtendedProperties.RequiresNetworkLevelAuthentication(options.Security));
+            Assert.IsFalse(RdpExtendedProperties.RequiresNetworkLevelAuthentication(new RdpSecurityOptions()));
+        }
+
+        [TestMethod]
+        public void SetProperty_Supported_PassesValueToClient()
+        {
+            var settings = new FakeExtendedSettings();
+
+            Assert.IsTrue(RdpExtendedProperties.SetProperty(settings, "KDCProxyName", "kdc.example.test"));
+
+            Assert.AreEqual("kdc.example.test", settings.Properties["KDCProxyName"]);
+        }
+
+        [TestMethod]
+        public void ConfigFavorite_SecurityRedirectAndGraphics_AreConvertedBothWays()
+        {
+            var options = new RdpOptions();
+            options.Security.RestrictedAdmin = true;
+            options.Security.KdcProxyName = "kdc.example.test";
+            options.Redirect.Microphone = true;
+            options.Redirect.Location = true;
+            options.UserInterface.HardwareGraphics = true;
+            var configFavorite = new FavoriteConfigurationElement();
+            new RdpOptionsConverter().ToConfigFavorite(CreateContext(options, configFavorite));
+            var clone = (FavoriteConfigurationElement)configFavorite.Clone();
+
+            var loaded = new RdpOptions();
+            new RdpOptionsConverter().FromConfigFavorite(CreateContext(loaded, clone));
+            var copy = (RdpOptions)loaded.Copy();
+
+            Assert.IsTrue(copy.Security.RestrictedAdmin);
+            Assert.IsFalse(copy.Security.RemoteCredentialGuard);
+            Assert.AreEqual("kdc.example.test", copy.Security.KdcProxyName);
+            Assert.IsTrue(copy.Redirect.Microphone);
+            Assert.IsTrue(copy.Redirect.Location);
+            Assert.IsTrue(copy.UserInterface.HardwareGraphics);
+        }
+
+        [TestMethod]
         public void ConfigFavorite_NewOptions_AreConvertedBothWays()
         {
             var options = new RdpOptions();

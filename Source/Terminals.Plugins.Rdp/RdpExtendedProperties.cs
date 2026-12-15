@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Terminals.Data;
 
 namespace Terminals.Connections
 {
@@ -18,7 +19,78 @@ namespace Terminals.Connections
         /// </summary>
         internal const string ENABLE_RDS_AAD_AUTH = "EnableRdsAadAuth";
 
+        /// <summary>
+        /// Remote Credential Guard, the signed-in account is used and its credentials aren't sent.
+        /// </summary>
+        internal const string REDIRECTED_AUTHENTICATION = "RedirectedAuthentication";
+
+        /// <summary>
+        /// Restricted Admin mode, credentials aren't delegated to the remote computer.
+        /// </summary>
+        internal const string RESTRICTED_LOGON = "RestrictedLogon";
+
+        /// <summary>
+        /// Kerberos Key Distribution Center proxy (kdcproxyname in rdp files).
+        /// </summary>
+        internal const string KDC_PROXY_NAME = "KDCProxyName";
+
+        /// <summary>
+        /// Audio capture device redirected to the session, "default" or "none" (audiocapturemode in rdp files).
+        /// </summary>
+        internal const string AUDIO_CAPTURE_DEVICE = "AudioCaptureDevice";
+
+        /// <summary>
+        /// Location of this computer used in the session (redirectlocation in rdp files).
+        /// </summary>
+        internal const string ENABLE_LOCATION_REDIRECTION = "EnableLocationRedirection";
+
+        /// <summary>
+        /// Hardware assisted graphics decoding.
+        /// </summary>
+        internal const string ENABLE_HARDWARE_MODE = "EnableHardwareMode";
+
+        internal const string DEFAULT_AUDIO_CAPTURE_DEVICE = "default";
+
+        internal const string NO_AUDIO_CAPTURE_DEVICE = "none";
+
         private static readonly char[] MONITOR_SEPARATORS = { ',', ';', ' ' };
+
+        /// <summary>
+        /// Returns extended properties of security, redirection and graphics options in order they have to be assigned.
+        /// Options which are switched off aren't assigned, except microphone, which is switched off explicitly.
+        /// </summary>
+        internal static List<KeyValuePair<string, object>> GetSessionProperties(RdpOptions options)
+        {
+            var properties = new List<KeyValuePair<string, object>>();
+            RdpSecurityOptions security = options.Security;
+            if (security.RemoteCredentialGuard)
+                properties.Add(new KeyValuePair<string, object>(REDIRECTED_AUTHENTICATION, true));
+            else if (security.RestrictedAdmin)
+                properties.Add(new KeyValuePair<string, object>(RESTRICTED_LOGON, true));
+
+            string kdcProxyName = security.KdcProxyName == null ? string.Empty : security.KdcProxyName.Trim();
+            if (kdcProxyName.Length > 0)
+                properties.Add(new KeyValuePair<string, object>(KDC_PROXY_NAME, kdcProxyName));
+
+            string captureDevice = options.Redirect.Microphone ? DEFAULT_AUDIO_CAPTURE_DEVICE : NO_AUDIO_CAPTURE_DEVICE;
+            properties.Add(new KeyValuePair<string, object>(AUDIO_CAPTURE_DEVICE, captureDevice));
+
+            if (options.Redirect.Location)
+                properties.Add(new KeyValuePair<string, object>(ENABLE_LOCATION_REDIRECTION, true));
+
+            if (options.UserInterface.HardwareGraphics)
+                properties.Add(new KeyValuePair<string, object>(ENABLE_HARDWARE_MODE, true));
+
+            return properties;
+        }
+
+        /// <summary>
+        /// Remote Credential Guard and Restricted Admin mode need network level authentication (CredSSP).
+        /// </summary>
+        internal static bool RequiresNetworkLevelAuthentication(RdpSecurityOptions security)
+        {
+            return security.RemoteCredentialGuard || security.RestrictedAdmin;
+        }
 
         /// <summary>
         /// Returns monitor identifiers separated by comma, empty string for no monitors
@@ -67,7 +139,11 @@ namespace Terminals.Connections
             return SetProperty(clientOcx, ENABLE_RDS_AAD_AUTH, true);
         }
 
-        private static bool SetProperty(object clientOcx, string name, object value)
+        /// <summary>
+        /// Returns false, if the client doesn't support extended settings. Fails with COMException,
+        /// if the client doesn't know the property.
+        /// </summary>
+        internal static bool SetProperty(object clientOcx, string name, object value)
         {
             var settings = clientOcx as IMsRdpExtendedSettings;
             if (settings == null)

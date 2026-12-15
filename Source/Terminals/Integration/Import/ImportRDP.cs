@@ -50,6 +50,9 @@ namespace Terminals.Integration.Import
         internal const string USEMULTIMON = "use multimon:i:";
         internal const string SELECTEDMONITORS = "selectedmonitors:s:";
         internal const string ENABLERDSAADAUTH = "enablerdsaadauth:i:";
+        internal const string AUDIOCAPTUREMODE = "audiocapturemode:i:";
+        internal const string REDIRECTLOCATION = "redirectlocation:i:";
+        internal const string KDCPROXYNAME = "kdcproxyname:s:";
 
         #endregion
 
@@ -202,6 +205,15 @@ namespace Terminals.Integration.Import
                     break;
                 case ENABLERDSAADAUTH:
                     favorite.EnableEntraIdAuthentication = ParseBoolean(propertyValue);
+                    break;
+                case AUDIOCAPTUREMODE:
+                    favorite.RedirectMicrophone = ParseBoolean(propertyValue);
+                    break;
+                case REDIRECTLOCATION:
+                    favorite.RedirectLocation = ParseBoolean(propertyValue);
+                    break;
+                case KDCPROXYNAME:
+                    favorite.KdcProxyName = propertyValue.Trim();
                     break;
             }
         }

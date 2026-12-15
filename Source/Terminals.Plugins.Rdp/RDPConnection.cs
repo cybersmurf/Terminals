@@ -371,6 +371,26 @@ namespace Terminals.Connections
             return false;
         }
 
+        private void ConfigureSessionProperties(RdpOptions rdpOptions)
+        {
+            object clientOcx = this.client.GetOcx();
+            foreach (KeyValuePair<string, object> property in RdpExtendedProperties.GetSessionProperties(rdpOptions))
+            {
+                try
+                {
+                    if (!RdpExtendedProperties.SetProperty(clientOcx, property.Key, property.Value))
+                    {
+                        Logging.Info("Remote desktop client doesn't support extended settings, newer options aren't used.");
+                        return;
+                    }
+                }
+                catch (Exception exception) when (exception is COMException || exception is ArgumentException)
+                {
+                    Logging.Info(string.Format("Remote desktop client doesn't support '{0}'.", property.Key), exception);
+                }
+            }
+        }
+
         private void ConfigureDisplayScale()
         {
             RdpScaleFactors scale = RdpScaleFactors.FromDpi(this.DeviceDpi);
@@ -605,9 +625,13 @@ namespace Terminals.Connections
             if (rdpOptions.Security.EnableTLSAuthentication)
                 this.client.AdvancedSettings5.AuthenticationLevel = 2;
 
-            this.nonScriptable.EnableCredSspSupport = rdpOptions.Security.EnableNLAAuthentication;
+            bool requiresCredSsp = RdpExtendedProperties.RequiresNetworkLevelAuthentication(rdpOptions.Security);
+            this.nonScriptable.EnableCredSspSupport = rdpOptions.Security.EnableNLAAuthentication || requiresCredSsp;
             // Entra ID sign-in asks for the account in web dialog, stored password isn't used
             bool entraIdSignIn = rdpOptions.Security.EnableEntraIdAuthentication && this.ConfigureEntraIdAuthentication();
+            this.ConfigureSessionProperties(rdpOptions);
+            // Remote Credential Guard always uses the signed-in Windows account, stored password isn't sent
+            bool signedInAccount = rdpOptions.Security.RemoteCredentialGuard;
 
             var audioMode = (int)rdpOptions.Redirect.Sounds;
             this.client.SecuredSettings2.AudioRedirectionMode = (audioMode >= 0 && audioMode <= 2) ? audioMode : 0;
@@ -618,7 +642,7 @@ namespace Terminals.Connections
             this.client.Domain = security.Domain;
             try
             {
-                if (!entraIdSignIn && !String.IsNullOrEmpty(security.Password))
+                if (!entraIdSignIn && !signedInAccount && !String.IsNullOrEmpty(security.Password))
                 {
                     if (this.nonScriptable != null)
                         this.nonScriptable.ClearTextPassword = security.Password;

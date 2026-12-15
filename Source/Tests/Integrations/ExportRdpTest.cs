@@ -46,6 +46,9 @@ LoadBalanceInfo:s:
 use multimon:i:0
 selectedmonitors:s:
 enablerdsaadauth:i:0
+audiocapturemode:i:0
+redirectlocation:i:0
+kdcproxyname:s:
 ";
 
         private ExportRdp exporter;

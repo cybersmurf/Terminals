@@ -106,6 +106,9 @@ namespace Terminals.Integration.Export
             AppendPropertyLine(fileContent, ImportRDP.USEMULTIMON, ConvertToString(favorite.UseMultimon));
             AppendPropertyLine(fileContent, ImportRDP.SELECTEDMONITORS, favorite.SelectedMonitors);
             AppendPropertyLine(fileContent, ImportRDP.ENABLERDSAADAUTH, ConvertToString(favorite.EnableEntraIdAuthentication));
+            AppendPropertyLine(fileContent, ImportRDP.AUDIOCAPTUREMODE, ConvertToString(favorite.RedirectMicrophone));
+            AppendPropertyLine(fileContent, ImportRDP.REDIRECTLOCATION, ConvertToString(favorite.RedirectLocation));
+            AppendPropertyLine(fileContent, ImportRDP.KDCPROXYNAME, favorite.KdcProxyName);
 
             return fileContent.ToString();
         }

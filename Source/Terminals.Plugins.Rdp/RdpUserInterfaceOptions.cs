@@ -35,6 +35,11 @@ namespace Terminals.Data
         /// </summary>
         public String SelectedMonitors { get; set; }
 
+        /// <summary>
+        /// Remote desktop client tries to decode graphics by graphics card.
+        /// </summary>
+        public Boolean HardwareGraphics { get; set; }
+
         [XmlIgnore]
         public Int32 PerformanceFlags
         {
@@ -78,6 +83,7 @@ namespace Terminals.Data
                     LoadBalanceInfo = this.LoadBalanceInfo,
                     UseMultimon = this.UseMultimon,
                     SelectedMonitors = this.SelectedMonitors,
+                    HardwareGraphics = this.HardwareGraphics
                 };
         }
     }

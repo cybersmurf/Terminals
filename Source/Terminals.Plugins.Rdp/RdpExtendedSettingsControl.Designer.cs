@@ -46,6 +46,7 @@
             this.AcceleratorPassthroughCheckBox = new System.Windows.Forms.CheckBox();
             this.EnableCompressionCheckbox = new System.Windows.Forms.CheckBox();
             this.EnableBitmapPersistenceCheckbox = new System.Windows.Forms.CheckBox();
+            this.HardwareGraphicsCheckbox = new System.Windows.Forms.CheckBox();
             this.AllowBackgroundInputCheckBox = new System.Windows.Forms.CheckBox();
             this.label30 = new System.Windows.Forms.Label();
             this.SuspendLayout();
@@ -214,6 +215,16 @@
             this.EnableBitmapPersistenceCheckbox.Text = "Enable Bitmap Persistence";
             this.EnableBitmapPersistenceCheckbox.UseVisualStyleBackColor = true;
             // 
+            // HardwareGraphicsCheckbox
+            // 
+            this.HardwareGraphicsCheckbox.AutoSize = true;
+            this.HardwareGraphicsCheckbox.Location = new System.Drawing.Point(242, 63);
+            this.HardwareGraphicsCheckbox.Name = "HardwareGraphicsCheckbox";
+            this.HardwareGraphicsCheckbox.Size = new System.Drawing.Size(167, 17);
+            this.HardwareGraphicsCheckbox.TabIndex = 43;
+            this.HardwareGraphicsCheckbox.Text = "Hardware Graphics Decoding";
+            this.HardwareGraphicsCheckbox.UseVisualStyleBackColor = true;
+            // 
             // AllowBackgroundInputCheckBox
             // 
             this.AllowBackgroundInputCheckBox.AutoSize = true;
@@ -255,6 +266,7 @@
             this.Controls.Add(this.AcceleratorPassthroughCheckBox);
             this.Controls.Add(this.EnableCompressionCheckbox);
             this.Controls.Add(this.EnableBitmapPersistenceCheckbox);
+            this.Controls.Add(this.HardwareGraphicsCheckbox);
             this.Controls.Add(this.AllowBackgroundInputCheckBox);
             this.Controls.Add(this.label30);
             this.Name = "RdpExtendedSettingsControl";
@@ -284,6 +296,7 @@
         private System.Windows.Forms.CheckBox AcceleratorPassthroughCheckBox;
         private System.Windows.Forms.CheckBox EnableCompressionCheckbox;
         private System.Windows.Forms.CheckBox EnableBitmapPersistenceCheckbox;
+        private System.Windows.Forms.CheckBox HardwareGraphicsCheckbox;
         private System.Windows.Forms.CheckBox AllowBackgroundInputCheckBox;
         private System.Windows.Forms.Label label30;
     }

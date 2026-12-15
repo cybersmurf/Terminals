@@ -38,6 +38,16 @@ namespace Terminals.Data
             }
         }
 
+        /// <summary>
+        /// Local microphone is redirected to the remote session (audiocapturemode in rdp files).
+        /// </summary>
+        public Boolean Microphone { get; set; }
+
+        /// <summary>
+        /// Remote session uses location of this computer (redirectlocation in rdp files).
+        /// </summary>
+        public Boolean Location { get; set; }
+
         public String drives { get; set; }
         [XmlIgnore]
         public List<String> Drives
@@ -80,6 +90,8 @@ namespace Terminals.Data
                     Devices = this.Devices,
                     Sounds = this.Sounds,
                     Clipboard = this.Clipboard,
+                    Microphone = this.Microphone,
+                    Location = this.Location,
                     drives = this.drives
                 };
         }

@@ -31,6 +31,8 @@
             this.btnDrives = new System.Windows.Forms.Button();
             this.cmbSounds = new System.Windows.Forms.ComboBox();
             this.chkRedirectSmartcards = new System.Windows.Forms.CheckBox();
+            this.chkMicrophone = new System.Windows.Forms.CheckBox();
+            this.chkLocation = new System.Windows.Forms.CheckBox();
             this.label8 = new System.Windows.Forms.Label();
             this.chkRedirectClipboard = new System.Windows.Forms.CheckBox();
             this.label9 = new System.Windows.Forms.Label();
@@ -74,6 +76,26 @@
             this.chkRedirectSmartcards.Text = "Redirect Smart ca&rds";
             this.chkRedirectSmartcards.UseVisualStyleBackColor = true;
             // 
+            // chkMicrophone
+            // 
+            this.chkMicrophone.AutoSize = true;
+            this.chkMicrophone.Location = new System.Drawing.Point(121, 143);
+            this.chkMicrophone.Name = "chkMicrophone";
+            this.chkMicrophone.Size = new System.Drawing.Size(80, 17);
+            this.chkMicrophone.TabIndex = 13;
+            this.chkMicrophone.Text = "&Microphone";
+            this.chkMicrophone.UseVisualStyleBackColor = true;
+            // 
+            // chkLocation
+            // 
+            this.chkLocation.AutoSize = true;
+            this.chkLocation.Location = new System.Drawing.Point(229, 143);
+            this.chkLocation.Name = "chkLocation";
+            this.chkLocation.Size = new System.Drawing.Size(67, 17);
+            this.chkLocation.TabIndex = 14;
+            this.chkLocation.Text = "Locati&on";
+            this.chkLocation.UseVisualStyleBackColor = true;
+            // 
             // label8
             // 
             this.label8.AutoSize = true;
@@ -107,7 +129,7 @@
             // btnBrowseShare
             // 
             this.btnBrowseShare.Image = global::Terminals.Plugins.Rdp.Properties.Resources.folder;
-            this.btnBrowseShare.Location = new System.Drawing.Point(420, 157);
+            this.btnBrowseShare.Location = new System.Drawing.Point(420, 177);
             this.btnBrowseShare.Name = "btnBrowseShare";
             this.btnBrowseShare.Size = new System.Drawing.Size(30, 24);
             this.btnBrowseShare.TabIndex = 11;
@@ -126,7 +148,7 @@
             // 
             // txtDesktopShare
             // 
-            this.txtDesktopShare.Location = new System.Drawing.Point(121, 157);
+            this.txtDesktopShare.Location = new System.Drawing.Point(121, 177);
             this.txtDesktopShare.Name = "txtDesktopShare";
             this.txtDesktopShare.Size = new System.Drawing.Size(293, 20);
             this.txtDesktopShare.TabIndex = 10;
@@ -144,7 +166,7 @@
             // label10
             // 
             this.label10.AutoSize = true;
-            this.label10.Location = new System.Drawing.Point(6, 159);
+            this.label10.Location = new System.Drawing.Point(6, 179);
             this.label10.Name = "label10";
             this.label10.Size = new System.Drawing.Size(81, 13);
             this.label10.TabIndex = 9;
@@ -157,6 +179,8 @@
             this.Controls.Add(this.btnDrives);
             this.Controls.Add(this.cmbSounds);
             this.Controls.Add(this.chkRedirectSmartcards);
+            this.Controls.Add(this.chkMicrophone);
+            this.Controls.Add(this.chkLocation);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.chkRedirectClipboard);
             this.Controls.Add(this.label9);
@@ -177,6 +201,8 @@
         private System.Windows.Forms.Button btnDrives;
         private System.Windows.Forms.ComboBox cmbSounds;
         private System.Windows.Forms.CheckBox chkRedirectSmartcards;
+        private System.Windows.Forms.CheckBox chkMicrophone;
+        private System.Windows.Forms.CheckBox chkLocation;
         private System.Windows.Forms.Label label8;
         private System.Windows.Forms.CheckBox chkRedirectClipboard;
         private System.Windows.Forms.Label label9;

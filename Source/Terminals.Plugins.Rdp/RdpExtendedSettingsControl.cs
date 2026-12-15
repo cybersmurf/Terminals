@@ -52,6 +52,7 @@ namespace Terminals.Forms.EditFavorite
             userInterface.EnableCompression = this.EnableCompressionCheckbox.Checked;
             userInterface.BitmapPeristence = this.EnableBitmapPersistenceCheckbox.Checked;
             userInterface.AllowBackgroundInput = this.AllowBackgroundInputCheckBox.Checked;
+            userInterface.HardwareGraphics = this.HardwareGraphicsCheckbox.Checked;
             userInterface.LoadBalanceInfo = this.txtLoadBalanceInfo.Text;
         }
 
@@ -100,6 +101,7 @@ namespace Terminals.Forms.EditFavorite
             this.EnableCompressionCheckbox.Checked = userInterface.EnableCompression;
             this.EnableBitmapPersistenceCheckbox.Checked = userInterface.BitmapPeristence;
             this.AllowBackgroundInputCheckBox.Checked = userInterface.AllowBackgroundInput;
+            this.HardwareGraphicsCheckbox.Checked = userInterface.HardwareGraphics;
             this.txtLoadBalanceInfo.Text = userInterface.LoadBalanceInfo;
         }
     }

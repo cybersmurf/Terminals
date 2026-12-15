@@ -59,3 +59,17 @@ Import and export of `.rdp` files keeps both options (`use multimon`, `selectedm
 
 ## Sign in with Microsoft Entra ID
 Remote computers joined to Microsoft Entra ID accept sign-in by the Entra ID account. In connection properties on RDP > Security tab page check "Sign in with Microsoft Entra ID". The Remote Desktop client asks for the account in its own sign-in window, the password stored in Terminals isn't used. Use the computer name, not its IP address. It requires Windows 10 or 11 with current Remote Desktop client. Import and export of `.rdp` files keeps the option (`enablerdsaadauth`).
+
+## Protect credentials on the remote computer
+RDP > Security tab page has "Protect credentials" list:
+* "Restricted Admin mode" - your credentials aren't delegated to the remote computer, so they can't be stolen there. The account needs administrator rights on the remote computer and the remote computer has to allow this mode. Connections from the remote computer to other computers use the remote computer account.
+* "Remote Credential Guard" - Kerberos requests of the session are redirected back to your computer. The signed-in Windows account is always used, a password stored in Terminals isn't sent. Both computers have to be in the same or trusted Active Directory domain and the remote computer has to allow it.
+
+Both options need network level authentication, Terminals switch it on for them. Remote Desktop client older than Windows 10 ignores them. The `.rdp` file format has no documented property for them, so import and export of `.rdp` files doesn't keep them.
+
+"KDC proxy" is the fully qualified name of a Kerberos Key Distribution Center proxy, which allows Kerberos authentication from outside of the domain network. Import and export of `.rdp` files keeps it (`kdcproxyname`).
+
+## Microphone, location and graphics
+RDP > Local resources tab page has "Microphone" and "Location" check boxes. Microphone redirects the default audio capture device, without it the microphone isn't redirected. Location gives the remote session the location of this computer. Import and export of `.rdp` files keeps both options (`audiocapturemode`, `redirectlocation`).
+RDP > Extended settings tab page has "Hardware Graphics Decoding", which lets the Remote Desktop client decode the graphics by the graphics card.
+Camera and WebAuthn redirection aren't available, because the Remote Desktop control has no documented interface for them.

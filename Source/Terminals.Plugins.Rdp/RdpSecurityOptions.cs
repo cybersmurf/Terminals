@@ -16,6 +16,23 @@ namespace Terminals.Data
         /// </summary>
         public Boolean EnableEntraIdAuthentication { get; set; }
 
+        /// <summary>
+        /// Remote Credential Guard: Kerberos requests are redirected back to this computer,
+        /// the signed-in Windows account is used and its credentials aren't sent to the remote computer.
+        /// </summary>
+        public Boolean RemoteCredentialGuard { get; set; }
+
+        /// <summary>
+        /// Restricted Admin mode: credentials aren't delegated to the remote computer.
+        /// Ignored, if <see cref="RemoteCredentialGuard"/> is used.
+        /// </summary>
+        public Boolean RestrictedAdmin { get; set; }
+
+        /// <summary>
+        /// Fully qualified name of Kerberos Key Distribution Center proxy (kdcproxyname in rdp files).
+        /// </summary>
+        public String KdcProxyName { get; set; }
+
         private string workingFolder;
         public String WorkingFolder
         {
@@ -51,6 +68,9 @@ namespace Terminals.Data
                     EnableNLAAuthentication = this.EnableNLAAuthentication,
                     EnableTLSAuthentication = this.EnableTLSAuthentication,
                     EnableEntraIdAuthentication = this.EnableEntraIdAuthentication,
+                    RemoteCredentialGuard = this.RemoteCredentialGuard,
+                    RestrictedAdmin = this.RestrictedAdmin,
+                    KdcProxyName = this.KdcProxyName,
                     WorkingFolder = this.WorkingFolder,
                     StartProgram = this.StartProgram
                 };

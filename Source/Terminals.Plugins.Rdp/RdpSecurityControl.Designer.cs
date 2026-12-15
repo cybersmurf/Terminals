@@ -40,6 +40,10 @@
             this.EnableTLSAuthenticationCheckbox = new System.Windows.Forms.CheckBox();
             this.EnableEncryptionCheckbox = new System.Windows.Forms.CheckBox();
             this.EntraIdAuthenticationCheckbox = new System.Windows.Forms.CheckBox();
+            this.lblCredentialProtection = new System.Windows.Forms.Label();
+            this.cmbCredentialProtection = new System.Windows.Forms.ComboBox();
+            this.lblKdcProxyName = new System.Windows.Forms.Label();
+            this.txtKdcProxyName = new System.Windows.Forms.TextBox();
             this.panel2.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -163,10 +167,52 @@
             this.EntraIdAuthenticationCheckbox.Text = "Sign in with Microsoft Entra ID";
             this.EntraIdAuthenticationCheckbox.UseVisualStyleBackColor = true;
             // 
+            // lblCredentialProtection
+            // 
+            this.lblCredentialProtection.AutoSize = true;
+            this.lblCredentialProtection.Location = new System.Drawing.Point(197, 49);
+            this.lblCredentialProtection.Name = "lblCredentialProtection";
+            this.lblCredentialProtection.Size = new System.Drawing.Size(103, 13);
+            this.lblCredentialProtection.TabIndex = 37;
+            this.lblCredentialProtection.Text = "Protect credentials:";
+            // 
+            // cmbCredentialProtection
+            // 
+            this.cmbCredentialProtection.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbCredentialProtection.FormattingEnabled = true;
+            this.cmbCredentialProtection.Items.AddRange(new object[] {
+            "No",
+            "Restricted Admin mode",
+            "Remote Credential Guard"});
+            this.cmbCredentialProtection.Location = new System.Drawing.Point(310, 46);
+            this.cmbCredentialProtection.Name = "cmbCredentialProtection";
+            this.cmbCredentialProtection.Size = new System.Drawing.Size(170, 21);
+            this.cmbCredentialProtection.TabIndex = 38;
+            // 
+            // lblKdcProxyName
+            // 
+            this.lblKdcProxyName.AutoSize = true;
+            this.lblKdcProxyName.Location = new System.Drawing.Point(197, 76);
+            this.lblKdcProxyName.Name = "lblKdcProxyName";
+            this.lblKdcProxyName.Size = new System.Drawing.Size(63, 13);
+            this.lblKdcProxyName.TabIndex = 39;
+            this.lblKdcProxyName.Text = "KDC proxy:";
+            // 
+            // txtKdcProxyName
+            // 
+            this.txtKdcProxyName.Location = new System.Drawing.Point(310, 73);
+            this.txtKdcProxyName.Name = "txtKdcProxyName";
+            this.txtKdcProxyName.Size = new System.Drawing.Size(170, 20);
+            this.txtKdcProxyName.TabIndex = 40;
+            // 
             // RdpSecurityControl
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.Controls.Add(this.txtKdcProxyName);
+            this.Controls.Add(this.lblKdcProxyName);
+            this.Controls.Add(this.cmbCredentialProtection);
+            this.Controls.Add(this.lblCredentialProtection);
             this.Controls.Add(this.EntraIdAuthenticationCheckbox);
             this.Controls.Add(this.EnableEncryptionCheckbox);
             this.Controls.Add(this.EnableNLAAuthenticationCheckbox);
@@ -197,5 +243,9 @@
         private System.Windows.Forms.CheckBox EnableTLSAuthenticationCheckbox;
         private System.Windows.Forms.CheckBox EntraIdAuthenticationCheckbox;
         private System.Windows.Forms.CheckBox EnableEncryptionCheckbox;
+        private System.Windows.Forms.Label lblCredentialProtection;
+        private System.Windows.Forms.ComboBox cmbCredentialProtection;
+        private System.Windows.Forms.Label lblKdcProxyName;
+        private System.Windows.Forms.TextBox txtKdcProxyName;
     }
 }

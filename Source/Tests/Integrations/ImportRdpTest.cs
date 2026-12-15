@@ -68,6 +68,21 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void MicrophoneLocationAndKdcProxy_Imports_Values()
+        {
+            string content = ExportRdpTest.EXPECTED_CONTENT
+                .Replace("audiocapturemode:i:0", "audiocapturemode:i:1")
+                .Replace("redirectlocation:i:0", "redirectlocation:i:1")
+                .Replace("kdcproxyname:s:", "kdcproxyname:s:kdc.example.test ");
+            var fromModified = ImportFileContent(this.TestContext, content);
+            Assert.IsTrue(fromModified[0].RedirectMicrophone);
+            Assert.IsTrue(fromModified[0].RedirectLocation);
+            Assert.AreEqual("kdc.example.test", fromModified[0].KdcProxyName);
+            Assert.IsFalse(imported[0].RedirectMicrophone, "Disabled by default");
+            Assert.IsFalse(imported[0].RedirectLocation, "Disabled by default");
+        }
+
+        [TestMethod]
         public void ServerNameWithPort_Imports_CorrectPort()
         {
             string modifiedContent = CreatePortInServerName();

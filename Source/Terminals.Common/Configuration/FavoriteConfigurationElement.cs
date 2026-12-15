@@ -99,6 +99,12 @@ namespace Terminals
                                                        EnableTLSAuthentication = this.EnableTLSAuthentication,
                                                        EnableNLAAuthentication = this.EnableNLAAuthentication,
                                                        EnableEntraIdAuthentication = this.EnableEntraIdAuthentication,
+                                                       RemoteCredentialGuard = this.RemoteCredentialGuard,
+                                                       RestrictedAdmin = this.RestrictedAdmin,
+                                                       KdcProxyName = this.KdcProxyName,
+                                                       RedirectMicrophone = this.RedirectMicrophone,
+                                                       RedirectLocation = this.RedirectLocation,
+                                                       HardwareGraphics = this.HardwareGraphics,
                                                        UseMultimon = this.UseMultimon,
                                                        SelectedMonitors = this.SelectedMonitors,
                                                        LoadBalanceInfo = this.LoadBalanceInfo,
@@ -1618,6 +1624,84 @@ namespace Terminals
             set
             {
                 this["enableEntraIdAuthentication"] = value;
+            }
+        }
+
+        [ConfigurationProperty("remoteCredentialGuard", IsRequired = false, DefaultValue = false)]
+        public bool RemoteCredentialGuard
+        {
+            get
+            {
+                return (bool)this["remoteCredentialGuard"];
+            }
+            set
+            {
+                this["remoteCredentialGuard"] = value;
+            }
+        }
+
+        [ConfigurationProperty("restrictedAdmin", IsRequired = false, DefaultValue = false)]
+        public bool RestrictedAdmin
+        {
+            get
+            {
+                return (bool)this["restrictedAdmin"];
+            }
+            set
+            {
+                this["restrictedAdmin"] = value;
+            }
+        }
+
+        [ConfigurationProperty("kdcProxyName", IsRequired = false, DefaultValue = "")]
+        public string KdcProxyName
+        {
+            get
+            {
+                return (string)this["kdcProxyName"];
+            }
+            set
+            {
+                this["kdcProxyName"] = value;
+            }
+        }
+
+        [ConfigurationProperty("redirectMicrophone", IsRequired = false, DefaultValue = false)]
+        public bool RedirectMicrophone
+        {
+            get
+            {
+                return (bool)this["redirectMicrophone"];
+            }
+            set
+            {
+                this["redirectMicrophone"] = value;
+            }
+        }
+
+        [ConfigurationProperty("redirectLocation", IsRequired = false, DefaultValue = false)]
+        public bool RedirectLocation
+        {
+            get
+            {
+                return (bool)this["redirectLocation"];
+            }
+            set
+            {
+                this["redirectLocation"] = value;
+            }
+        }
+
+        [ConfigurationProperty("hardwareGraphics", IsRequired = false, DefaultValue = false)]
+        public bool HardwareGraphics
+        {
+            get
+            {
+                return (bool)this["hardwareGraphics"];
+            }
+            set
+            {
+                this["hardwareGraphics"] = value;
             }
         }
 
