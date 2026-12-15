@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -25,6 +26,29 @@ namespace Terminals.Updates
         /// Shared, because HttpClient is designed to be reused for whole application lifetime.
         /// </summary>
         private static readonly Lazy<HttpClient> httpClient = new Lazy<HttpClient>(CreateHttpClient);
+
+        /// <summary>
+        /// Shared client with Terminals user agent, also used to download the release packages.
+        /// </summary>
+        internal static HttpClient HttpClient
+        {
+            get { return httpClient.Value; }
+        }
+
+        /// <summary>
+        /// Gets true, if this process runs the .NET (not .NET Framework) version of Terminals.
+        /// </summary>
+        internal static bool IsDotNetVersion
+        {
+            get
+            {
+#if NETFRAMEWORK
+                return false;
+#else
+                return true;
+#endif
+            }
+        }
 
         private static HttpClient CreateHttpClient()
         {
@@ -101,19 +125,54 @@ namespace Terminals.Updates
 
             if (feed != null)
             {
-                Release newvestRssItem = SelectNewvestRssItem(feed, currentVersion);
-                if (newvestRssItem != null)
-                    return new ReleaseInfo(newvestRssItem.Published, newvestRssItem.Version.ToString());
+                Release newest = SelectNewestRelease(feed, currentVersion);
+                if (newest != null)
+                    return CreateReleaseInfo(newest);
             }
 
             return ReleaseInfo.NotAvailable;
         }
 
-        private static Release SelectNewvestRssItem(Release[] feed, Version currentVersion)
+        private static ReleaseInfo CreateReleaseInfo(Release release)
         {
-            return feed.Where(item => item.Version > currentVersion)
+            DateTime published = release.Published ?? DateTime.MinValue;
+            return new ReleaseInfo(published, release.Version.ToString())
+            {
+                PageUrl = release.PageUrl,
+                Package = SelectPackage(release.Assets, IsDotNetVersion)
+            };
+        }
+
+        /// <summary>
+        /// Drafts, pre-releases and tags, which aren't versions, are ignored.
+        /// </summary>
+        internal static Release SelectNewestRelease(IEnumerable<Release> feed, Version currentVersion)
+        {
+            return feed.Where(item => item != null && !item.Draft && !item.Prerelease)
+                       .Where(item => item.Version != null && item.Version > currentVersion)
                        .OrderByDescending(selected => selected.Version)
                        .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Selects the portable zip package for the running Terminals version.
+        /// Packages are named "Terminals_v{version}.zip" for .NET Framework and "Terminals_v{version}_net10.zip" for .NET.
+        /// </summary>
+        internal static ReleaseAsset SelectPackage(IEnumerable<ReleaseAsset> assets, bool dotNetVersion)
+        {
+            if (assets == null)
+                return null;
+
+            return assets.Where(asset => asset != null && !string.IsNullOrEmpty(asset.DownloadUrl) &&
+                                         !string.IsNullOrEmpty(asset.Name) &&
+                                         asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+                                         asset.Name.StartsWith("Terminals", StringComparison.OrdinalIgnoreCase))
+                         .FirstOrDefault(asset => IsDotNetPackage(asset.Name) == dotNetVersion);
+        }
+
+        private static bool IsDotNetPackage(string name)
+        {
+            return name.IndexOf("_net1", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

@@ -14,11 +14,21 @@ namespace Terminals.Updates
         internal DateTime Published { get; private set; }
         internal string Version { get; private set; }
 
+        /// <summary>
+        /// Web page of the release, null if unknown.
+        /// </summary>
+        internal string PageUrl { get; set; }
+
+        /// <summary>
+        /// Package for the running version of Terminals (.NET Framework or .NET), null if not attached.
+        /// </summary>
+        internal ReleaseAsset Package { get; set; }
+
         private static readonly ReleaseInfo notAvailable = new ReleaseInfo(DateTime.MinValue, "Not available")
             {
                 NewAvailable = false
             };
-                
+
         /// <summary>
         /// Gets result of update check in a case new release is not available.
         /// </summary>

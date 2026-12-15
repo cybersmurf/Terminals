@@ -1,0 +1,118 @@
+name: Release
+
+# Builds, tests and packs both versions of Terminals and creates DRAFT GitHub release with the packages.
+# The draft has to be reviewed and published manually. Push of tag "v<version>" matching the version
+# in Source\Terminals\Properties\Common.AssemblyInfo.cs starts the workflow, e.g.:
+#   git tag v5.0.0 && git push origin v5.0.0
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, e.g. v5.0.0'
+        required: true
+
+permissions:
+  contents: write # create the draft release
+
+jobs:
+  release:
+    runs-on: windows-2025-vs2026
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(\d+\.\d+\.\d+)$') { throw "Tag '$env:RELEASE_TAG' isn't in format v<major>.<minor>.<patch>." }
+          $version = $Matches[1]
+          $versionLine = (Select-String -Path Source\Terminals\Properties\Common.AssemblyInfo.cs 'AssemblyVersion').Line
+          if ($versionLine -notmatch '"(\d+\.\d+\.\d+)\.\*"') { throw "Version wasn't found in Common.AssemblyInfo.cs." }
+          if ($Matches[1] -ne $version) { throw "Tag version $version doesn't match assembly version $($Matches[1])." }
+          Add-Content $env:GITHUB_ENV "RELEASE_VERSION=$version"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Build solution
+        run: msbuild Source\Terminals.sln -restore -m -nologo -verbosity:minimal -p:Configuration=Release "-p:Platform=Mixed Platforms"
+
+      - name: Start SQL LocalDB
+        shell: pwsh
+        run: |
+          $localDb = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          if (-not $localDb) {
+            $localDb = Get-ChildItem "$env:ProgramW6432\Microsoft SQL Server" -Recurse -Filter SqlLocalDB.exe | Select-Object -First 1
+          }
+          if (-not $localDb) { throw "SQL LocalDB isn't installed on the build agent." }
+          $exe = if ($localDb.Source) { $localDb.Source } else { $localDb.FullName }
+          & $exe start MSSQLLocalDB
+
+      - name: Test
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vstest = & $vswhere -latest -products * -find "**\TestPlatform\vstest.console.exe" | Select-Object -First 1
+          if (-not $vstest) { throw "vstest.console.exe wasn't found." }
+          $failed = $false
+          foreach ($framework in 'net4.8', 'net10.0-windows') {
+            & $vstest "Build\Output\Release\$framework\Tests.dll" /logger:"trx;LogFileName=test_results_$framework.trx" /ResultsDirectory:TestResults
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          .\Build\PackNet48.ps1
+          .\Build\PackNet10.ps1
+          $packages = "Build\Output\Terminals_v$($env:RELEASE_VERSION).zip", "Build\Output\Terminals_v$($env:RELEASE_VERSION)_net10.zip"
+          $lines = foreach ($package in $packages) {
+            if (-not (Test-Path $package)) { throw "Package $package wasn't created." }
+            $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $package -Leaf)"
+          }
+          Set-Content -Path Build\Output\SHA256SUMS.txt -Value $lines -Encoding ascii
+
+      - name: Winget manifests
+        shell: pwsh
+        run: |
+          $zip = "Terminals_v$($env:RELEASE_VERSION).zip"
+          .\Build\New-WingetManifest.ps1 -Version $env:RELEASE_VERSION -ZipPath "Build\Output\$zip" `
+            -InstallerUrl "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$($env:RELEASE_TAG)/$zip" `
+            -RepositoryUrl "https://github.com/$($env:GITHUB_REPOSITORY)"
+
+      - name: Upload winget manifests
+        uses: actions/upload-artifact@v7
+        with:
+          name: winget-manifests
+          path: Build/Output/winget
+          if-no-files-found: error
+
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = "Build/Output/Terminals_v$($env:RELEASE_VERSION).zip",
+                   "Build/Output/Terminals_v$($env:RELEASE_VERSION)_net10.zip",
+                   "Build/Output/SHA256SUMS.txt"
+          gh release view $env:RELEASE_TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $env:RELEASE_TAG exists, replacing its packages."
+            gh release upload $env:RELEASE_TAG @files --clobber
+          } else {
+            gh release create $env:RELEASE_TAG @files --draft --verify-tag --generate-notes --title "Terminals $($env:RELEASE_VERSION)"
+          }
+          if ($LASTEXITCODE -ne 0) { throw "GitHub release wasn't created." }

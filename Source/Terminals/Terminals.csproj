@@ -211,6 +211,7 @@
     <Compile Include="Updates\PasswordsV2Update.cs" />
     <Compile Include="Updates\Release.cs" />
     <Compile Include="Updates\ReleaseInfo.cs" />
+    <Compile Include="Updates\UpdateDownloader.cs" />
     <Compile Include="Updates\TerminalsUpdates.cs">
       <DependentUpon>TerminalsUpdates.xsd</DependentUpon>
     </Compile>

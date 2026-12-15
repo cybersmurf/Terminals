@@ -28,19 +28,51 @@ namespace Terminals.Services
 
         internal static void AskIfShowReleasePage(Settings settings, ReleaseInfo releaseInfo)
         {
-            string message = string.Format("Version:{0}\r\nPublished:{1}\r\nDo you want to show the Terminals home page?",
-                                            releaseInfo.Version, releaseInfo.Published);
+            ReleaseAsset package = releaseInfo.Package;
+            string question = package != null
+                ? string.Format("Do you want to download the package {0} ({1:0.0} MB) to your Downloads folder?",
+                                package.Name, package.Size / (1024.0 * 1024.0))
+                : "Do you want to show the release page?";
+            string message = string.Format("Version:{0}\r\nPublished:{1}\r\n{2}", releaseInfo.Version, releaseInfo.Published, question);
             YesNoDisableResult answer = YesNoDisableForm.ShowDialog("New release is available", message);
             if (answer.Result == DialogResult.Yes)
-                ShowReleasePage();
+            {
+                if (package != null)
+                    DownloadRelease(releaseInfo);
+                else
+                    ShowReleasePage(releaseInfo);
+            }
 
             if (answer.Disable)
                 settings.NeverShowTerminalsWindow = true;
         }
 
-        internal static void ShowReleasePage()
+        internal static void ShowReleasePage(ReleaseInfo releaseInfo = null)
         {
-            OpenPath(TerminalsReleasesUrl);
+            string url = releaseInfo != null && !string.IsNullOrEmpty(releaseInfo.PageUrl) ? releaseInfo.PageUrl : TerminalsReleasesUrl;
+            OpenPath(url);
+        }
+
+        /// <summary>
+        /// Downloads the package in background, when finished, shows the file in Explorer.
+        /// Has to be called from GUI thread, the continuation returns to it.
+        /// </summary>
+        private static async void DownloadRelease(ReleaseInfo releaseInfo)
+        {
+            try
+            {
+                var downloader = new UpdateDownloader(UpdateManager.HttpClient);
+                string folder = UpdateDownloader.GetDownloadsFolder();
+                string file = await downloader.DownloadAsync(releaseInfo.Package, folder, System.Threading.CancellationToken.None);
+                Process.Start("explorer.exe", "/select,\"" + file + "\"");
+            }
+            catch (Exception exception)
+            {
+                Logging.Error("Unable to download the new release package", exception);
+                string message = string.Format("Unable to download the new release:\r\n{0}\r\nDo you want to show the release page?", exception.Message);
+                if (MessageBox.Show(message, "Terminals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    ShowReleasePage(releaseInfo);
+            }
         }
 
         internal static void OpenAuthorPage()

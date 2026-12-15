@@ -481,6 +481,11 @@ namespace Terminals
             settings.CreateSavedConnectionsList(activeConnections.ToArray());
         }
 
+        /// <summary>
+        /// Release found by last update check, null if there is no newer release.
+        /// </summary>
+        private ReleaseInfo newRelease;
+
         private void CheckForNewRelease()
         {
             var updateManager = new UpdateManager();
@@ -491,6 +496,9 @@ namespace Terminals
         private void CheckForNewRelease(Task<ReleaseInfo> downloadTask)
         {
             ReleaseInfo downloaded = downloadTask.Result;
+            if (downloaded.NewAvailable)
+                this.newRelease = downloaded;
+
             if (downloaded.NewAvailable && !settings.NeverShowTerminalsWindow)
                 ExternalLinks.AskIfShowReleasePage(this.settings, downloaded);
 
@@ -1378,7 +1386,10 @@ namespace Terminals
 
         private void UpdateToolStripItem_Click(object sender, EventArgs e)
         {
-            ExternalLinks.ShowReleasePage();
+            if (this.newRelease != null)
+                ExternalLinks.AskIfShowReleasePage(this.settings, this.newRelease);
+            else
+                ExternalLinks.ShowReleasePage();
         }
 
         private void ClearHistoryToolStripMenuItem_Click(object sender, EventArgs e)
