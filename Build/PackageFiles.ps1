@@ -2,7 +2,6 @@
 # better would be to extract the list from the wix components
 return ("Dapper.dll",
 "FluentValidation.dll",
-"HexEditor.dll",
 "ICSharpCode.SharpZipLib.dll",
 "log4net.dll",
 "log4net.xml",

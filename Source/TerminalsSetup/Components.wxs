@@ -10,9 +10,6 @@
       <Component Id="TerminalsCommon" Guid="E00CC8C9-011E-4627-9ECC-4A842F2511DC">
         <File Id="___var.Terminals.Common.TargetPath_" Source="$(var.Terminals.Common.TargetPath)" KeyPath="yes" Checksum="yes" />
       </Component>
-      <Component Id="HexEditorDll" Guid="A280B61A-9FA2-469C-9DC0-1D356FA35603">
-        <File Id="___var.HexEditor.TargetPath_" Source="$(var.HexEditor.TargetPath)" KeyPath="yes" Checksum="yes" />
-      </Component>
       <Component Id="SharpPcapDll" Guid="29188BD1-307E-4CD0-9750-BF294FD0E902">
         <File Id="___var.Terminals.TargetDir_SharpPcap.dll" Source="$(var.Terminals.TargetDir)SharpPcap.dll" KeyPath="yes" Checksum="yes" />
       </Component>

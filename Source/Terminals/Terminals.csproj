@@ -497,10 +497,6 @@
     <PackageReference Include="System.Management" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\HexEditor\HexEditor.csproj">
-      <Project>{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}</Project>
-      <Name>HexEditor</Name>
-    </ProjectReference>
     <ProjectReference Include="..\TabControl\TabControl.csproj">
       <Project>{3D54DB4B-DC8A-44AA-8EE0-4EDF58CE1331}</Project>
       <Name>TabControl</Name>

@@ -26,6 +26,8 @@ namespace Terminals
 
         private int updateScheduled;
 
+        private int hexBytesPerLine = 8;
+
         private List<LibPcapLiveDevice> devices = new List<LibPcapLiveDevice>();
 
         private LibPcapLiveDevice device;
@@ -300,7 +302,7 @@ namespace Terminals
             if (packet == null)
                 return;
 
-            this.hexBox1.ByteProvider = new Be.Windows.Forms.DynamicByteProvider(packet.Data);
+            this.ShowHexView(packet);
             this.textBox1.Text = Encoding.Default.GetString(packet.Data);
             this.treeView1.BeginUpdate();
             this.treeView1.Nodes.Clear();
@@ -320,14 +322,17 @@ namespace Terminals
 
         private void PacketCapture_Resize(object sender, EventArgs e)
         {
-            if (hexBox1.Width > 640)
-            {
-                hexBox1.BytesPerLine = 16;
-            }
-            else
-            {
-                hexBox1.BytesPerLine = 8;
-            }
+            int bytesPerLine = this.hexBox1.Width > 640 ? 16 : 8;
+            if (bytesPerLine == this.hexBytesPerLine)
+                return;
+
+            this.hexBytesPerLine = bytesPerLine;
+            this.ShowHexView(this.listBox1.SelectedItem as CapturedPacket);
+        }
+
+        private void ShowHexView(CapturedPacket packet)
+        {
+            this.hexBox1.Text = packet == null ? string.Empty : HexDump.Format(packet.Data, this.hexBytesPerLine);
         }
 
         private enum CaptureState

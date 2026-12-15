@@ -18,8 +18,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TabControl", "TabControl\Ta
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VncSharp", "VncSharp\VncSharp.csproj", "{E0695F0F-0FAF-44BC-AE55-A1FCBFE70271}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HexEditor", "HexEditor\HexEditor.csproj", "{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests\Tests.csproj", "{81B4C28B-5B10-4A53-B0AC-9E8F72733139}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Setup", "Setup", "{BC0E69F2-1AE0-4E09-BDC7-C3753ACEB24A}"
@@ -103,18 +101,6 @@ Global
 		{E0695F0F-0FAF-44BC-AE55-A1FCBFE70271}.Release|Any CPU.Build.0 = Release|Any CPU
 		{E0695F0F-0FAF-44BC-AE55-A1FCBFE70271}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
 		{E0695F0F-0FAF-44BC-AE55-A1FCBFE70271}.Release|Mixed Platforms.Build.0 = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Debug|Mixed Platforms.Build.0 = Debug|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.DistributionRelease|Any CPU.ActiveCfg = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.DistributionRelease|Any CPU.Build.0 = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.DistributionRelease|Mixed Platforms.ActiveCfg = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.DistributionRelease|Mixed Platforms.Build.0 = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Release|Any CPU.Build.0 = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
-		{405E4F74-CE98-4BDC-8B78-F3293F4F7BBF}.Release|Mixed Platforms.Build.0 = Release|Any CPU
 		{81B4C28B-5B10-4A53-B0AC-9E8F72733139}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{81B4C28B-5B10-4A53-B0AC-9E8F72733139}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{81B4C28B-5B10-4A53-B0AC-9E8F72733139}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU

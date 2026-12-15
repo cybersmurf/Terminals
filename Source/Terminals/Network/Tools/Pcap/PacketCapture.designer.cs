@@ -25,7 +25,7 @@
         private void InitializeComponent() {
             this.StopCaptureButton = new System.Windows.Forms.Button();
             this.comboBox1 = new System.Windows.Forms.ComboBox();
-            this.hexBox1 = new Be.Windows.Forms.HexBox();
+            this.hexBox1 = new System.Windows.Forms.TextBox();
             this.CaptureButton = new System.Windows.Forms.Button();
             this.listBox1 = new System.Windows.Forms.ListBox();
             this.propertyGrid1 = new System.Windows.Forms.PropertyGrid();
@@ -90,20 +90,16 @@
             // 
             // hexBox1
             // 
-            this.hexBox1.BytesPerLine = 8;
             this.hexBox1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.hexBox1.Font = new System.Drawing.Font("Courier New", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.hexBox1.LineInfoForeColor = System.Drawing.Color.Empty;
-            this.hexBox1.LineInfoVisible = true;
             this.hexBox1.Location = new System.Drawing.Point(3, 3);
+            this.hexBox1.Multiline = true;
             this.hexBox1.Name = "hexBox1";
             this.hexBox1.ReadOnly = true;
-            this.hexBox1.ShadowSelectionColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(60)))), ((int)(((byte)(188)))), ((int)(((byte)(255)))));
+            this.hexBox1.ScrollBars = System.Windows.Forms.ScrollBars.Both;
             this.hexBox1.Size = new System.Drawing.Size(547, 301);
-            this.hexBox1.StringViewVisible = true;
             this.hexBox1.TabIndex = 2;
-            this.hexBox1.UseFixedBytesPerLine = true;
-            this.hexBox1.VScrollBarVisible = true;
+            this.hexBox1.WordWrap = false;
             // 
             // CaptureButton
             // 
@@ -399,7 +395,7 @@
 
         private System.Windows.Forms.Button StopCaptureButton;
         private System.Windows.Forms.ComboBox comboBox1;
-        private Be.Windows.Forms.HexBox hexBox1;
+        private System.Windows.Forms.TextBox hexBox1;
         private System.Windows.Forms.Button CaptureButton;
         private System.Windows.Forms.ListBox listBox1;
         private System.Windows.Forms.PropertyGrid propertyGrid1;
