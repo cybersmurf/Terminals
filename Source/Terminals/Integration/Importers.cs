@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using Terminals.Data;
+using Terminals.Integration.Import.MRemoteNG;
 using Terminals.Integration.Import.RdcMan;
 
 namespace Terminals.Integration.Import
@@ -12,9 +13,15 @@ namespace Terminals.Integration.Import
     {
         private readonly IPersistence persistence;
 
+        /// <summary>
+        /// mRemoteNG shares the xml extension with Terminals format, so it is resolved by file content.
+        /// </summary>
+        private readonly ImportMRemoteNG mRemoteNgImporter;
+
         public Importers(IPersistence persistence)
         {
             this.persistence = persistence;
+            this.mRemoteNgImporter = new ImportMRemoteNG(persistence);
         }
 
         internal string GetProvidersDialogFilter()
@@ -25,6 +32,7 @@ namespace Terminals.Integration.Import
             // work with copy because it is modified
             Dictionary<string, IImport> extraImporters = new Dictionary<string, IImport>(providers);
             AddTerminalsImporter(extraImporters, stringBuilder);
+            AddProviderFilter(stringBuilder, this.mRemoteNgImporter);
 
             foreach (KeyValuePair<string, IImport> importer in extraImporters)
             {
@@ -53,12 +61,21 @@ namespace Terminals.Integration.Import
         /// </summary>
         internal List<FavoriteConfigurationElement> ImportFavorites(String Filename)
         {
-            IImport importer = FindProvider(Filename);
+            IImport importer = this.ResolveProvider(Filename);
 
             if (importer == null)
                 return new List<FavoriteConfigurationElement>();
 
             return importer.ImportFavorites(Filename);
+        }
+
+        private IImport ResolveProvider(string fileName)
+        {
+            IImport importer = FindProvider(fileName);
+            if (importer is ImportTerminals && ImportMRemoteNG.IsMRemoteNGFile(fileName))
+                return this.mRemoteNgImporter;
+
+            return importer;
         }
 
         internal List<FavoriteConfigurationElement> ImportFavorites(String[] files)

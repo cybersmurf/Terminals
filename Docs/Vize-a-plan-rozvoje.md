@@ -207,11 +207,17 @@ Cílem je .NET 10 (LTS do listopadu 2028), protože podpora .NET 8 skončila v l
 Možná rozšíření náhrad: systémový dialog Sdílet ve Windows 10/11 pro snímky (jen ve verzi pro .NET 10); cíl zálohy „S3“ nebo kompatibilní úložiště (MinIO, Wasabi, Cloudflare R2) přes současné AWSSDK.S3, které podporuje .NET Framework 4.7.2+ i .NET 8+; obnova ze zálohy přímo v aplikaci.
 
 ### Fáze 5 – Další rozvoj (podle priorit)
+Postup od 15. 12. 2026: import mRemoteNG → bezpečnost hesel → distribuce a aktualizace → platforma a vzhled.
+
+Hotovo:
+- **Import mRemoteNG** (15. 12. 2026): soubor `confCons.xml` verze 2.x se importuje stejnou volbou jako ostatní formáty. Má stejnou příponu `.xml` jako export Terminals, proto se rozpozná podle kořenového prvku `Connections`. Hesla se dešifrují výchozím heslem mRemoteNG, nebo heslem, které zadá uživatel (tři pokusy). Podporované šifrování: AES-GCM s PBKDF2 (verze 2.6 a novější, i šifrování celého souboru) a starší AES-CBC (do verze 2.5). Vlastní dekodér GCM (`GcmDecryptor`) je nutný, protože mRemoteNG používá 128bitový nonce a .NET Framework AES-GCM nemá. Složky se převedou na štítek podle nejbližší složky a hodnoty s příznakem `Inherit*` se převezmou ze složky. Protokoly RDP, VNC, SSH1/SSH2, Telnet, HTTP(S) a ICA se importují; Rlogin, RAW, PowerShell a další se přeskočí a zapíšou do logu. Nepodporuje se soubor chráněný účtem Windows (DPAPI) a jiná šifra než AES/GCM. Testovací soubory generuje vlastní skript s nezávislou implementací šifrování; ověřeno i na referenčních souborech mRemoteNG (nejsou v repozitáři kvůli licenci GPL).
+
+Zbývá:
 - **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit knihovny pro .NET 2.0 (zbývá SharpPcap s WinPcap); WebView2 místo IE; High-DPI, tmavý režim.
 - **Bezpečnost:** externí trezory hesel (Windows Credential Manager, KeePass, Bitwarden, Vault, Azure Key Vault), silnější KDF s migrací uložených hesel, DPAPI pro konfiguraci.
 - **Týmové funkce:** soukromé a sdílené složky, role a práva (napojení na skupiny AD/LDAP).
 - **Protokoly:** dokončit integraci PuTTY (#46), RD Gateway, více monitorů.
-- **Import:** mRemoteNG, Royal TS, aktualizace RDCMan.
+- **Import:** Royal TS, aktualizace RDCMan.
 - **Distribuce:** podepsané buildy, winget a MSIX, aktualizace z GitHub Releases.
 
 ## 6. Otevřená rozhodnutí

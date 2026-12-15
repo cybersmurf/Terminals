@@ -199,6 +199,22 @@
       <Link>RdcManInheritedProperties.rdg</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="..\..\Resources\TestData\mRemoteNG_v25_legacy.xml">
+      <Link>mRemoteNG_v25_legacy.xml</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\Resources\TestData\mRemoteNG_v26_default.xml">
+      <Link>mRemoteNG_v26_default.xml</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\Resources\TestData\mRemoteNG_v26_fullencryption.xml">
+      <Link>mRemoteNG_v26_fullencryption.xml</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\Resources\TestData\mRemoteNG_v26_password.xml">
+      <Link>mRemoteNG_v26_password.xml</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="..\..\Resources\TestData\RdcManRootServers.rdg">
       <Link>RdcManRootServers.rdg</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Connections Name="Connections" Export="False" Protected="Z7nPVAKV3cmGijixNCdPRQiNbCyXcKSGWtqeNOFaaI9QPCBQ1COYFW4Qfan/FYHL" ConfVersion="2.5">
+    <Node Name="Rdp server" Type="Connection" Descr="Main RDP" Username="admin" Domain="CORP" Password="hkS37zbOe6TwHszPsltAi2lTZ0ozAcvfkR/NEeWvFoo=" Hostname="rdp.example.test" Protocol="RDP" Port="3390" Colors="Colors24Bit" Resolution="Res1024x768" RedirectSound="DoNotPlay" RedirectPrinters="True" RedirectPorts="False" RedirectSmartCards="True" RedirectClipboard="False" ConnectToConsole="True" RDGatewayUsageMethod="Always" RDGatewayHostname="gw.example.test" RDGatewayUseConnectionCredentials="No" RDGatewayUsername="gwuser" RDGatewayDomain="GW" />
+    <Node Name="Servers, Production" Type="Container" Expanded="True" Descr="" Username="groupuser" Domain="GROUP" Password="we12gNpweDSuaV4LZtNtf1xbfmMQKTxEN24CJ4ErTew=" Hostname="" Protocol="RDP" Port="3389" Resolution="SmartSize" ConnectToConsole="True">
+        <Node Name="Inherited rdp" Type="Connection" Descr="" Username="local" Domain="LOCAL" Password="JChv0aJqUvuE1Z7OA1bHg51nsCoqsrB1KNYTkyVe7L4=" Hostname="inherit.example.test" Protocol="RDP" Port="3389" Resolution="Fullscreen" Colors="Colors16Bit" InheritUsername="True" InheritDomain="True" InheritPassword="True" InheritResolution="True" InheritUseConsoleSession="True" ConnectToConsole="False" />
+        <Node Name="Linux" Type="Container" Expanded="True" Descr="" Username="" Domain="" Password="" Hostname="" Protocol="RDP" Port="3389">
+            <Node Name="Old ssh" Type="Connection" Descr="" Username="root" Domain="" Password="gioTVraFU5yHcVcW9tU4Ozvl/mSCRdclYWWiY87NjwM=" Hostname="ssh1.example.test" Protocol="SSH1" Port="22" />
+            <Node Name="Ssh server" Type="Connection" Descr="" Username="deploy" Domain="" Password="RZ12XudijhMzu8n+fOHTnJaeOPbcrFTcqyVyUMXMAjs=" Hostname="ssh2.example.test" Protocol="SSH2" Port="2222" />
+        </Node>
+        <Node Name="Vnc server" Type="Connection" Descr="" Username="" Domain="" Password="7si+qtkWzK2ucxpsaw8kqr8qr8GKrcua6M7Y3GyYt0g=" Hostname="vnc.example.test" Protocol="VNC" Port="5901" />
+    </Node>
+    <Node Name="Other" Type="Container" Expanded="True" Descr="" Username="" Domain="" Password="" Hostname="" Protocol="RDP" Port="3389">
+        <Node Name="Telnet switch" Type="Connection" Descr="" Username="" Domain="" Password="" Hostname="switch.example.test" Protocol="Telnet" Port="23" />
+        <Node Name="Intranet" Type="Connection" Descr="" Username="" Domain="" Password="" Hostname="intranet.example.test" Protocol="HTTP" Port="8080" />
+        <Node Name="Portal" Type="Connection" Descr="" Username="" Domain="" Password="" Hostname="https://portal.example.test/app" Protocol="HTTPS" Port="443" />
+        <Node Name="Citrix" Type="Connection" Descr="" Username="" Domain="" Password="" Hostname="citrix.example.test" Protocol="ICA" Port="1494" />
+        <Node Name="Unsupported rlogin" Type="Connection" Descr="" Username="" Domain="" Password="" Hostname="rlogin.example.test" Protocol="Rlogin" Port="513" />
+    </Node>
+</Connections>
