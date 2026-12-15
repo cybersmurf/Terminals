@@ -38,6 +38,7 @@ namespace Tests.Persistence
         {
             // Atleast to be able assign new connection string. Becasue of this we need application restart after persistence is changed.
             settings.PersistenceSecurity = new SqlPersistenceSecurity();
+            settings.DatabaseProvider = SqlServerDialect.ID;
             settings.ConnectionString = ConnectionString;
         }
 

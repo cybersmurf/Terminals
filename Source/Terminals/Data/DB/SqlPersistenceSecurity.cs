@@ -1,5 +1,6 @@
 using System;
 using Terminals.Configuration;
+using Terminals.Data.Sql;
 using Terminals.Security;
 
 namespace Terminals.Data.DB
@@ -25,9 +26,14 @@ namespace Terminals.Data.DB
 
         internal bool UpdateDatabaseKey(string connectionString, string databasePassword)
         {
+            return this.UpdateDatabaseKey(DatabaseConnections.CreateDatabase(connectionString), databasePassword);
+        }
+
+        internal bool UpdateDatabaseKey(SqlDatabase database, string databasePassword)
+        {
             try
             {
-                string databaseStoredKey = DatabaseConnections.TryGetMasterPasswordHash(connectionString);
+                string databaseStoredKey = DatabaseConnections.TryGetMasterPasswordHash(database);
                 this.persistenceKeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(databasePassword, databaseStoredKey);
                 return true;
             }

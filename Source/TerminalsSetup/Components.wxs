@@ -38,6 +38,30 @@
       <Component Id="BclAsyncInterfacesdll" Guid="08409636-5196-4A03-A84F-D518DD003764">
         <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
+      <Component Id="MicrosoftDataSqlitedll" Guid="49D37105-560E-4A47-AA38-DB15D2EE1AA7">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Data.Sqlite.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SQLitePCLRawbatteriesdll" Guid="4CB4FEF8-7FDC-401E-98FD-45D3BE6CB058">
+        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.batteries_v2.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SQLitePCLRawcoredll" Guid="6EB31320-C720-4F08-BA43-D92ADC463FAE">
+        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.core.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SQLitePCLRawproviderdll" Guid="5C86D0C3-ACB0-4A63-9FE6-07D93426B7E5">
+        <File Source="$(var.Terminals.TargetDir)\SQLitePCLRaw.provider.dynamic_cdecl.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemBuffersdll" Guid="4C1C8A73-5225-40D0-93D7-7C63A5DEC608">
+        <File Source="$(var.Terminals.TargetDir)\System.Buffers.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemMemorydll" Guid="BAC3979B-293D-4875-9254-064ADDC0916C">
+        <File Source="$(var.Terminals.TargetDir)\System.Memory.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemNumericsVectorsdll" Guid="FD35BC05-2DE8-4B15-9D68-69BC7531A3D8">
+        <File Source="$(var.Terminals.TargetDir)\System.Numerics.Vectors.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemRuntimeCompilerServicesUnsafedll" Guid="83A1E2D6-6DF3-4CA3-BEBB-66A2F2ED08FF">
+        <File Source="$(var.Terminals.TargetDir)\System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
       <Component Id="FlickrNetdll" Guid="1A7B8896-0BCD-4B2A-BB92-D204164D010B">
         <File Source="..\..\Resources\Libraries\Flicker\FlickrNet.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
@@ -86,6 +110,14 @@
       </Component>
       <Component Id="Threading.Extensions" Guid="A95FC395-272E-4C67-A783-9EB980FFE31C">
         <File Source="$(var.Terminals.TargetDir)\System.Threading.Tasks.Extensions.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="SqliteNativeComponents">
+      <Component Id="esqlite3x64dll" Guid="C274830F-A338-4BA6-B4A4-1040E631EFD6" Directory="SQLITEX64FOLDER">
+        <File Id="esqlite3x64" Source="$(var.Terminals.TargetDir)\runtimes\win-x64\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="esqlite3x86dll" Guid="779EF3E4-B7DB-43DE-B990-60279B12D553" Directory="SQLITEX86FOLDER">
+        <File Id="esqlite3x86" Source="$(var.Terminals.TargetDir)\runtimes\win-x86\native\e_sqlite3.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="IcaComponents" Directory="ICAFOLDER">

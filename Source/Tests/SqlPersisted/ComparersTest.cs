@@ -21,12 +21,12 @@ namespace Tests.SqlPersisted
         /// <summary>
         /// After first update
         /// </summary>
-        private readonly DbFavorite favoriteA2 = new DbFavorite { Id = 1, Version = new byte[] { 0, 0, 0, 0, 0, 0, 0, 1 } };
+        private readonly DbFavorite favoriteA2 = new DbFavorite { Id = 1, Version = 1 };
 
         /// <summary>
         /// After second update
         /// </summary>
-        private readonly DbFavorite favoriteA3 = new DbFavorite { Id = 1, Version = new byte[] { 0, 0, 0, 0, 0, 0, 0, 2 } };
+        private readonly DbFavorite favoriteA3 = new DbFavorite { Id = 1, Version = 2 };
 
         private readonly DbFavorite favoriteB = new DbFavorite { Id = 2 };
 

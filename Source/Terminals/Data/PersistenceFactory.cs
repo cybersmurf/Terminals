@@ -51,7 +51,7 @@ namespace Terminals.Data
                 return this.CreateFilePersistence();
 
             IDbDialect dialect = this.dialects.Find(this.settings.DatabaseProvider);
-            if (dialect is SqlServerDialect)
+            if (dialect != null)
                 return new SqlPersistence(this.favoriteIcons, this.connectionManager, dialect);
 
             // e.g. configuration created by newer version, behave like the database isn't available

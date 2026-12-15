@@ -25,6 +25,7 @@
       <ComponentGroupRef Id="VncComponents" />
       <ComponentGroupRef Id="WebComponents" />
       <ComponentGroupRef Id="PuttyComponents" />
+      <ComponentGroupRef Id="SqliteNativeComponents" />
       <ComponentRef Id="ApplicationShortcut" />
     </Feature>
 
@@ -44,6 +45,14 @@
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFilesFolder">
         <Directory Id="INSTALLFOLDER" Name="Terminals" >
+          <Directory Id="RUNTIMESFOLDER" Name="runtimes">
+            <Directory Id="SQLITEX64ROOT" Name="win-x64">
+              <Directory Id="SQLITEX64FOLDER" Name="native" />
+            </Directory>
+            <Directory Id="SQLITEX86ROOT" Name="win-x86">
+              <Directory Id="SQLITEX86FOLDER" Name="native" />
+            </Directory>
+          </Directory>
           <Directory Id="PLUGINSFOLDER" Name="Plugins">
             <Directory Id="ICAFOLDER" Name="Ica" />
             <Directory Id="RDPFOLDER" Name="Rdp" />

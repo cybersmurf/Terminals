@@ -43,7 +43,7 @@ namespace Terminals.Data.DB
 
         internal static TestConnectionResult UpdateMastrerPassord(string connectionString, string oldPassword, string newPassword)
         {
-            TestConnectionResult oldPasswordCheck = DatabaseConnections.TestConnection(connectionString, oldPassword);
+            TestConnectionResult oldPasswordCheck = DatabaseConnections.TestConnection(DatabaseConnections.CreateDatabase(connectionString), oldPassword);
             if (!oldPasswordCheck.Successful)
                 return oldPasswordCheck;
 

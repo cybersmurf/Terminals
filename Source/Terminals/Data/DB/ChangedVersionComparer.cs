@@ -1,6 +1,4 @@
-﻿using System.Linq;
-
-namespace Terminals.Data.DB
+﻿namespace Terminals.Data.DB
 {
     /// <summary>
     /// Checks, whether favorites have identical Ids, but version has changed
@@ -22,7 +20,7 @@ namespace Terminals.Data.DB
                 return true;
             }
 
-            return !source.Version.SequenceEqual(target.Version);
+            return source.Version.Value != target.Version.Value;
         }
     }
 }

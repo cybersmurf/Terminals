@@ -26,6 +26,13 @@ namespace Terminals.Data.Sql
         string DefaultConnectionString { get; }
 
         /// <summary>
+        /// Gets the flag, if the database schema is created or upgraded automatically, when the persistence starts.
+        /// Usually only for local databases owned by the user, server databases are upgraded by administrator,
+        /// because common users don't have rights to change the schema.
+        /// </summary>
+        bool MigratesOnStartup { get; }
+
+        /// <summary>
         /// Gets the flag, if the dialect is able to search for servers in the network.
         /// </summary>
         bool SupportsServerDiscovery { get; }
@@ -70,6 +77,13 @@ namespace Terminals.Data.Sql
         /// <param name="insertSql">Not null insert command into one table</param>
         /// <param name="idColumn">Name of the identity column (not quoted)</param>
         string AppendSelectIdentity(string insertSql, string idColumn);
+
+        /// <summary>
+        /// Gets select list expression (already in [bracket] syntax) reading the row version column as 64 bit integer
+        /// named by the column. The row version changes with each update of the row.
+        /// </summary>
+        /// <param name="column">Name of the row version column (not quoted)</param>
+        string SelectRowVersion(string column);
 
         /// <summary>
         /// Gets query returning number of tables with name given by @TableName parameter in current database.

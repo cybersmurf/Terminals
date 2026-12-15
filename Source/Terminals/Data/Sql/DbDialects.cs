@@ -26,7 +26,7 @@ namespace Terminals.Data.Sql
         }
 
         internal DbDialects()
-            : this(new SqlServerDialect())
+            : this(new SqlServerDialect(), new SqliteDialect())
         {
         }
 

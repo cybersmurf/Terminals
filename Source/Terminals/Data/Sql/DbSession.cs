@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
-using System.Transactions;
 using Dapper;
 
 namespace Terminals.Data.Sql
@@ -12,8 +11,8 @@ namespace Terminals.Data.Sql
     /// One opened database connection, optionally with transaction.
     /// All commands are written with [bracket] quoted identifiers and translated by the dialect.
     /// Dispose without <see cref="Commit"/> rolls back the transaction.
-    /// If there is an ambient transaction (TransactionScope), the connection is enlisted in it
-    /// and no local transaction is started.
+    /// A nested session (see <see cref="SqlDatabase.OpenUnitOfWork"/>) shares the connection and transaction
+    /// of its owner; its Commit and Dispose do nothing, the owner decides.
     /// </summary>
     internal sealed class DbSession : IDisposable
     {
@@ -21,19 +20,31 @@ namespace Terminals.Data.Sql
 
         private readonly DbConnection connection;
 
+        private readonly DbSession owner;
+
+        private readonly Action disposed;
+
         private DbTransaction transaction;
 
         internal IDbDialect Dialect { get { return this.dialect; } }
 
+        internal bool IsNested { get { return this.owner != null; } }
+
         internal DbSession(IDbDialect dialect, string connectionString, bool useTransaction)
+            : this(dialect, connectionString, useTransaction, null)
+        {
+        }
+
+        internal DbSession(IDbDialect dialect, string connectionString, bool useTransaction, Action disposed)
         {
             this.dialect = dialect;
+            this.disposed = disposed;
             this.connection = dialect.CreateConnection(connectionString);
 
             try
             {
                 this.connection.Open();
-                if (useTransaction && Transaction.Current == null)
+                if (useTransaction)
                     this.transaction = this.connection.BeginTransaction();
             }
             catch
@@ -43,12 +54,32 @@ namespace Terminals.Data.Sql
             }
         }
 
+        private DbSession(DbSession owner)
+        {
+            this.owner = owner;
+            this.dialect = owner.dialect;
+            this.connection = owner.connection;
+        }
+
+        private DbTransaction Transaction
+        {
+            get { return this.owner != null ? this.owner.transaction : this.transaction; }
+        }
+
+        /// <summary>
+        /// Creates session sharing this session connection and transaction.
+        /// </summary>
+        internal DbSession CreateNested()
+        {
+            return new DbSession(this.owner ?? this);
+        }
+
         /// <summary>
         /// Executes the command and returns number of affected rows.
         /// </summary>
         internal int Execute(string sql, object parameters = null)
         {
-            return this.connection.Execute(this.dialect.TranslateSql(sql), parameters, this.transaction);
+            return this.connection.Execute(this.dialect.TranslateSql(sql), parameters, this.Transaction);
         }
 
         /// <summary>
@@ -56,18 +87,18 @@ namespace Terminals.Data.Sql
         /// </summary>
         internal List<T> Query<T>(string sql, object parameters = null)
         {
-            return this.connection.Query<T>(this.dialect.TranslateSql(sql), parameters, this.transaction)
+            return this.connection.Query<T>(this.dialect.TranslateSql(sql), parameters, this.Transaction)
                 .ToList();
         }
 
         internal T QueryFirstOrDefault<T>(string sql, object parameters = null)
         {
-            return this.connection.QueryFirstOrDefault<T>(this.dialect.TranslateSql(sql), parameters, this.transaction);
+            return this.connection.QueryFirstOrDefault<T>(this.dialect.TranslateSql(sql), parameters, this.Transaction);
         }
 
         internal T ExecuteScalar<T>(string sql, object parameters = null)
         {
-            return this.connection.ExecuteScalar<T>(this.dialect.TranslateSql(sql), parameters, this.transaction);
+            return this.connection.ExecuteScalar<T>(this.dialect.TranslateSql(sql), parameters, this.Transaction);
         }
 
         /// <summary>
@@ -80,12 +111,12 @@ namespace Terminals.Data.Sql
         {
             string translated = this.dialect.TranslateSql(insertSql);
             string sql = this.dialect.AppendSelectIdentity(translated, idColumn);
-            return this.connection.ExecuteScalar<int>(sql, parameters, this.transaction);
+            return this.connection.ExecuteScalar<int>(sql, parameters, this.Transaction);
         }
 
         internal void Commit()
         {
-            if (this.transaction == null)
+            if (this.IsNested || this.transaction == null)
                 return;
 
             this.transaction.Commit();
@@ -95,10 +126,14 @@ namespace Terminals.Data.Sql
 
         public void Dispose()
         {
+            if (this.IsNested)
+                return;
+
             if (this.transaction != null)
                 this.transaction.Dispose();
 
             this.connection.Dispose();
+            this.disposed?.Invoke();
         }
     }
 }

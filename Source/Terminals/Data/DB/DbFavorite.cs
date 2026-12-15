@@ -19,8 +19,9 @@
 
         /// <summary>
         /// Gets or sets the stamp changed by the database on each change of the row.
+        /// Null, if not loaded from database yet.
         /// </summary>
-        public byte[] Version { get; set; }
+        public long? Version { get; set; }
 
         public DbBeforeConnectExecute ExecuteBeforeConnect { get; set; }
 

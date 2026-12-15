@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Drawing;
 using System.Linq;
-using System.Transactions;
 using Terminals.Connections;
 using Terminals.Data.Sql;
 
@@ -16,7 +15,7 @@ namespace Terminals.Data.DB
     internal class Favorites : IFavorites, IEnumerable<DbFavorite>
     {
         private const string SELECT_BY_PROTOCOLS =
-            @"SELECT [Id], [Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], [Version]
+            @"SELECT [Id], [Name], [Protocol], [Port], [ServerName], [NewWindow], [DesktopShare], [Notes], {0}
               FROM [Favorites] WHERE [Protocol] IN @Protocols";
 
         private const string SELECT_CREDENTIAL_BASES =
@@ -192,11 +191,11 @@ namespace Terminals.Data.DB
         {
             try
             {
-                using (var transaction = new TransactionScope())
+                using (DbSession unitOfWork = this.Database.OpenUnitOfWork())
                 {
-                    // do it in transaction, because here we do more things at once
+                    // do it in one transaction, because here we do more things at once
                     this.TryUpdateFavorite(favorite, newGroups);
-                    transaction.Complete();
+                    unitOfWork.Commit();
                 }
             }
             catch (DbException exception)
@@ -402,7 +401,8 @@ namespace Terminals.Data.DB
 
             using (DbSession session = this.Database.Open())
             {
-                List<DbFavorite> favorites = session.Query<DbFavorite>(SELECT_BY_PROTOCOLS, new { Protocols = knownProtocols });
+                List<DbFavorite> favorites = session.Query<DbFavorite>(string.Format(SELECT_BY_PROTOCOLS, session.Dialect.SelectRowVersion("Version")),
+                    new { Protocols = knownProtocols });
                 favorites.ForEach(this.PrepareFavorite);
                 return favorites;
             }

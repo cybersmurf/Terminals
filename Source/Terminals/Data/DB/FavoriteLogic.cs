@@ -28,7 +28,7 @@ namespace Terminals.Data.DB
 
         private const string COUNT = "SELECT COUNT(*) FROM [Favorites] WHERE [Id] = @Id";
 
-        private const string SELECT_VERSION = "SELECT [Version] FROM [Favorites] WHERE [Id] = @Id";
+        private const string SELECT_VERSION = "SELECT {0} FROM [Favorites] WHERE [Id] = @Id";
 
         private Groups groups;
 
@@ -318,7 +318,8 @@ namespace Terminals.Data.DB
         /// </summary>
         internal void LoadVersion(DbSession session)
         {
-            this.Version = session.QueryFirstOrDefault<byte[]>(SELECT_VERSION, new { this.Id });
+            string sql = string.Format(SELECT_VERSION, session.Dialect.SelectRowVersion("Version"));
+            this.Version = session.QueryFirstOrDefault<long?>(sql, new { this.Id });
         }
 
         private object ToParameters(bool withProperties)

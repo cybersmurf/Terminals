@@ -6,6 +6,7 @@ using Terminals.Configuration;
 using Terminals.Connections;
 using Terminals.Data;
 using Terminals.Data.DB;
+using Terminals.Data.Sql;
 using Tests.Connections;
 using Tests.FilePersisted;
 using Tests.Persistence;
@@ -93,8 +94,13 @@ namespace Tests.SqlPersisted
 
         internal static SqlPersistence CreateSqlPersistence(ConnectionManager connectionManager)
         {
+            return CreateSqlPersistence(connectionManager, new SqlServerDialect());
+        }
+
+        internal static SqlPersistence CreateSqlPersistence(ConnectionManager connectionManager, IDbDialect dialect)
+        {
             var icons = TestConnectionManager.CreateTestFavoriteIcons();
-            var persistence = new SqlPersistence(icons, connectionManager);
+            var persistence = new SqlPersistence(icons, connectionManager, dialect);
             persistence.Initialize();
             return persistence;
         }

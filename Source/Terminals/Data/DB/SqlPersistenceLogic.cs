@@ -122,9 +122,13 @@ namespace Terminals.Data.DB
 
         private bool TryInitializeDatabase()
         {
-            if (DatabaseConnections.TestConnection())
+            if (!this.TryMigrateOnStartup())
+                return false;
+
+            string databasePassword = Settings.Instance.DatabaseMasterPassword;
+            if (DatabaseConnections.TestConnection(this.Database, databasePassword).Successful)
             {
-                bool updatedKey = this.security.UpdateDatabaseKey();
+                bool updatedKey = this.security.UpdateDatabaseKey(this.Database, databasePassword);
 
                 if (updatedKey)
                 {
@@ -134,6 +138,23 @@ namespace Terminals.Data.DB
             }
 
             return false;
+        }
+
+        private bool TryMigrateOnStartup()
+        {
+            if (!this.Database.Dialect.MigratesOnStartup)
+                return true;
+
+            try
+            {
+                new SchemaMigrator(this.Database).Migrate();
+                return true;
+            }
+            catch (System.Exception exception)
+            {
+                Logging.Error("Unable to create or upgrade the database schema", exception);
+                return false;
+            }
         }
 
         private void UpdatePasswordsByNewMasterPassword(string newMasterKey)

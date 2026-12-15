@@ -133,10 +133,10 @@ namespace Terminals.Forms
             return settings.DatabaseMasterPassword;
         }
 
-        private static TestConnectionResult TryTestDatabaseConnection(object objectState)
+        private TestConnectionResult TryTestDatabaseConnection(object objectState)
         {
             var connectionParams = objectState as Tuple<string, string>;
-            return DatabaseConnections.ValidateDatabaseConnection(connectionParams.Item1, connectionParams.Item2);
+            return DatabaseConnections.ValidateDatabaseConnection(this.dialect, connectionParams.Item1, connectionParams.Item2);
         }
 
         private void ShowConnectionTestResult(Task<TestConnectionResult> antecedent)

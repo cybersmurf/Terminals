@@ -30,6 +30,8 @@ namespace Terminals.Data.Sql
             }
         }
 
+        public bool MigratesOnStartup { get { return false; } }
+
         public bool SupportsServerDiscovery { get { return true; } }
 
         internal SqlServerDialect()
@@ -84,6 +86,12 @@ namespace Terminals.Data.Sql
         public string AppendSelectIdentity(string insertSql, string idColumn)
         {
             return insertSql + "; SELECT CAST(SCOPE_IDENTITY() AS int);";
+        }
+
+        public string SelectRowVersion(string column)
+        {
+            // timestamp (rowversion) is 8 bytes big endian number
+            return string.Format("CAST([{0}] AS bigint) AS [{0}]", column);
         }
 
         private static string ToServerConnectionString(string connectionString)
