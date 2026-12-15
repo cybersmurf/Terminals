@@ -168,7 +168,7 @@ Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
 - [x] **Inkrementální obnova:** každých 30 s se načtou jen identifikátory a verze řádků, celé záznamy jen u nových a změněných spojení; nezměněná spojení si nechávají načtené detaily (dříve se zahazovaly všechny). Místo `LastModified` se používá verze řádku, protože správně zachytí i smazání a nezávisí na hodinách klientů.
 - [x] **Optimistické zamykání:** `UPDATE ... WHERE Id = @Id AND <verze> = @Version`. Při konfliktu se transakce vrátí a dialog ukáže, kdo, kdy a odkud spojení změnil a které hodnoty se liší; uživatel zvolí přepsání, nebo zahození svých změn. Změny jen detailů (hromadné akce) mění verzi řádku také; MySQL ji nastavuje explicitně. Skupiny a uložené přihlašovací údaje zůstávají „poslední zápis vyhrává“.
 - [x] **Audit (schéma verze 2):** `Favorites.ModifiedAt/ModifiedBy/ModifiedFrom`, `History.UserName/MachineName` ve všech čtyřech dialektech. Aplikace pozná verzi schématu a se starším schématem pracuje dál bez auditu (serverové databáze se aktualizují jen tlačítkem *Create schema*).
-- [x] Testy: sdílená sada souběhu a auditu (13 testů) pro SQL Server, SQLite, PostgreSQL, MySQL a MariaDB, kopírování soubor ↔ SQLite s heslem databáze, staré schéma bez auditu, text dialogu. Lokálně 566 testů, 3 přeskočené.
+- [x] Testy: sdílená sada souběhu a auditu (12 testů) pro SQL Server, SQLite, PostgreSQL, MySQL a MariaDB, kopírování soubor ↔ SQLite s heslem databáze, staré schéma bez auditu, text dialogu. Lokálně 566 testů, 3 přeskočené.
 - Otevřené: konflikty u skupin a uložených přihlašovacích údajů, zobrazení auditu v UI (např. ve vlastnostech spojení), kopírování historie.
 
 ### Fáze 5 – Další rozvoj (podle priorit)
