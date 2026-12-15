@@ -42,6 +42,11 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         internal const long MAX_TOTAL_SIZE = 64L * 1024 * 1024;
 
+        /// <summary>
+        /// Average size of name, extra field and comment of one central directory record.
+        /// </summary>
+        private const int MAX_DIRECTORY_RECORD = 512;
+
         private const int END_OF_DIRECTORY_LENGTH = 22;
 
         private const uint END_OF_DIRECTORY_SIGNATURE = 0x06054b50;
@@ -187,15 +192,16 @@ namespace Terminals.Integration.Import.JumpDesktop
         }
 
         /// <summary>
-        /// Counts the real records of the central directory, the same way ZipArchive reads them:
+        /// Checks the real records of the central directory, the same way ZipArchive reads them:
         /// from the directory offset while the record signature matches. Declared count and size
-        /// in the end record aren't trusted. Archive without end record is left to ZipArchive, which rejects it.
-        /// ZIP64 archives are refused, Jump Desktop doesn't create them.
+        /// in the end record aren't trusted. Refused are archives without end record in the last 64 KB,
+        /// split archives and ZIP64 archives; Jump Desktop doesn't create them.
         /// </summary>
         internal static bool IsDirectoryAllowed(Stream file, int maxEntries)
         {
             int tailLength = (int)Math.Min(file.Length, END_OF_DIRECTORY_LENGTH + ushort.MaxValue);
-            byte[] tail = ReadAt(file, file.Length - tailLength, tailLength);
+            long tailStart = file.Length - tailLength;
+            byte[] tail = ReadAt(file, tailStart, tailLength);
             if (tail == null)
                 return false;
 
@@ -204,38 +210,51 @@ namespace Terminals.Integration.Import.JumpDesktop
                 if (BitConverter.ToUInt32(tail, index) != END_OF_DIRECTORY_SIGNATURE)
                     continue;
 
-                bool zip64Locator = index >= ZIP64_LOCATOR_LENGTH &&
-                                    BitConverter.ToUInt32(tail, index - ZIP64_LOCATOR_LENGTH) == ZIP64_LOCATOR_SIGNATURE;
+                int disk = BitConverter.ToUInt16(tail, index + 4);
+                int directoryDisk = BitConverter.ToUInt16(tail, index + 6);
+                int diskEntries = BitConverter.ToUInt16(tail, index + 8);
                 int entries = BitConverter.ToUInt16(tail, index + 10);
                 uint directorySize = BitConverter.ToUInt32(tail, index + 12);
                 uint directoryOffset = BitConverter.ToUInt32(tail, index + 16);
-                if (zip64Locator || entries == ushort.MaxValue || directorySize == uint.MaxValue || directoryOffset == uint.MaxValue)
+                if (disk != 0 || directoryDisk != 0 || diskEntries != entries || entries == ushort.MaxValue ||
+                    directorySize == uint.MaxValue || directoryOffset == uint.MaxValue || HasZip64Locator(file, tailStart + index))
                     return false;
 
-                return CountDirectoryRecords(file, directoryOffset, maxEntries) <= maxEntries;
+                return IsDirectorySmall(file, directoryOffset, maxEntries);
             }
 
-            return true;
+            return false;
+        }
+
+        private static bool HasZip64Locator(Stream file, long endOfDirectoryPosition)
+        {
+            byte[] locator = ReadAt(file, endOfDirectoryPosition - ZIP64_LOCATOR_LENGTH, ZIP64_LOCATOR_LENGTH);
+            return locator != null && BitConverter.ToUInt32(locator, 0) == ZIP64_LOCATOR_SIGNATURE;
         }
 
         /// <summary>
-        /// Stops counting after the limit is exceeded, so the result is at most maxEntries + 1.
+        /// Limits both the number of records and the size of their names, extra fields and comments,
+        /// which ZipArchive keeps in memory.
         /// </summary>
-        private static int CountDirectoryRecords(Stream file, long offset, int maxEntries)
+        private static bool IsDirectorySmall(Stream file, long offset, int maxEntries)
         {
+            long maxVariableBytes = (long)maxEntries * MAX_DIRECTORY_RECORD;
+            long variableBytes = 0;
             int count = 0;
-            while (count <= maxEntries)
+            while (true)
             {
                 byte[] header = ReadAt(file, offset, DIRECTORY_RECORD_LENGTH);
                 if (header == null || BitConverter.ToUInt32(header, 0) != DIRECTORY_RECORD_SIGNATURE)
-                    break;
+                    return true;
 
                 count++;
                 int variableLength = BitConverter.ToUInt16(header, 28) + BitConverter.ToUInt16(header, 30) + BitConverter.ToUInt16(header, 32);
+                variableBytes += variableLength;
+                if (count > maxEntries || variableBytes > maxVariableBytes)
+                    return false;
+
                 offset += DIRECTORY_RECORD_LENGTH + variableLength;
             }
-
-            return count;
         }
 
         /// <summary>

@@ -122,6 +122,47 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void ArchiveWithLongNames_IsDirectoryAllowed_RefusesLargeDirectory()
+        {
+            this.fileName = Path.Combine(Path.GetTempPath(), "Terminals-" + Guid.NewGuid().ToString("N") + ImportJumpDesktop.ARCHIVE_EXTENSION);
+            using (var archive = new ZipArchive(File.Create(this.fileName), ZipArchiveMode.Create))
+            {
+                for (int index = 0; index < 3; index++)
+                    archive.CreateEntry(new string('x', 2000) + index + ".jump");
+            }
+
+            using (FileStream file = File.OpenRead(this.fileName))
+            {
+                Assert.IsFalse(ImportJumpDesktop.IsDirectoryAllowed(file, 3), "Names longer than 512 bytes on average are refused.");
+                Assert.IsTrue(ImportJumpDesktop.IsDirectoryAllowed(file, 12));
+            }
+        }
+
+        [TestMethod]
+        public void DataAfterArchive_IsDirectoryAllowed_RefusesArchiveWithoutEndRecordInTail()
+        {
+            this.WriteArchive(VNC_COMPUTER);
+            using (FileStream file = File.Open(this.fileName, FileMode.Append))
+                file.Write(new byte[70000], 0, 70000);
+
+            using (FileStream file = File.OpenRead(this.fileName))
+                Assert.IsFalse(ImportJumpDesktop.IsDirectoryAllowed(file, 10));
+        }
+
+        [TestMethod]
+        public void SplitArchiveMarks_IsDirectoryAllowed_RefusesArchive()
+        {
+            this.WriteArchive(VNC_COMPUTER);
+            byte[] archive = File.ReadAllBytes(this.fileName);
+            int end = archive.Length - 22;
+            archive[end + 4] = 0xFF; // disk number, ZIP64 sentinel
+            archive[end + 5] = 0xFF;
+
+            using (var file = new MemoryStream(archive))
+                Assert.IsFalse(ImportJumpDesktop.IsDirectoryAllowed(file, 10));
+        }
+
+        [TestMethod]
         public void ArchiveOverTotalSize_LoadArchive_StopsWithinLimit()
         {
             this.WriteArchive(VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER);
