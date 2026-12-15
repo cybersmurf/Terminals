@@ -20,6 +20,7 @@ namespace Terminals.Forms.Controls
         internal const string VAULT_HINT = "Password, or reference to external vault resolved when connecting:\r\n" +
                                            "vault:wincred:<generic credential target>\r\n" +
                                            "vault:bitwarden:<item id or name>\r\n" +
+                                           "vault:keepass:<group>/<entry>[#<attribute>]\r\n" +
                                            "vault:hashicorp:<path>#<field>\r\n" +
                                            "vault:azurekeyvault:<vault name>/<secret name>";
 

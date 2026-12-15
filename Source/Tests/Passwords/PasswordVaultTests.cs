@@ -23,6 +23,94 @@ namespace Tests.Passwords
             this.environment = new FakeVaultEnvironment();
         }
 
+        [TestCleanup]
+        public void Cleanup()
+        {
+            KeePassVault.PasswordPrompt = null;
+        }
+
+        [TestMethod]
+        public void KeePass_WithoutDatabase_Throws()
+        {
+            KeePassVault.PasswordPrompt = failed => "kp-pass";
+            Assert.Throws<VaultException>(() => new KeePassVault(this.environment).GetSecret("Servers/db01"));
+            Assert.AreEqual(0, this.environment.Commands.Count);
+        }
+
+        [TestMethod]
+        public void KeePass_PasswordAskedOnce_PassedByStandardInput()
+        {
+            this.environment.Variables["KEEPASS_DATABASE"] = @"C:\Vaults\team.kdbx";
+            this.environment.CommandOutput = SECRET + "\r\n";
+            int asked = 0;
+            KeePassVault.PasswordPrompt = failed => { asked++; return "kp-pass"; };
+            var vault = new KeePassVault(this.environment);
+
+            Assert.AreEqual(SECRET, vault.GetSecret("Servers/db01"));
+            Assert.AreEqual(SECRET, vault.GetSecret("Servers/db02"));
+
+            Assert.AreEqual(1, asked, "Password has to be kept for next secrets.");
+            Assert.AreEqual(@"keepassxc-cli show|--quiet|--attributes|Password|C:\Vaults\team.kdbx|Servers/db01", this.environment.Commands[0]);
+            Assert.AreEqual("kp-pass", this.environment.LastInput);
+        }
+
+        [TestMethod]
+        public void KeePass_KeyFileOnly_OpensWithoutPassword()
+        {
+            this.environment.Variables["KEEPASS_DATABASE"] = @"C:\Vaults\team.kdbx";
+            this.environment.Variables["KEEPASS_KEYFILE"] = @"C:\Vaults\team.keyx";
+            this.environment.CommandOutput = "admin";
+            KeePassVault.PasswordPrompt = failed => null;
+
+            Assert.AreEqual("admin", new KeePassVault(this.environment).GetSecret("Servers/db01#UserName"));
+
+            Assert.AreEqual(@"keepassxc-cli show|--quiet|--attributes|UserName|--key-file|C:\Vaults\team.keyx|--no-password|C:\Vaults\team.kdbx|Servers/db01",
+                this.environment.Commands[0]);
+        }
+
+        [TestMethod]
+        public void KeePass_FailedCommand_AsksForPasswordAgain()
+        {
+            this.environment.Variables["KEEPASS_DATABASE"] = @"C:\Vaults\team.kdbx";
+            this.environment.CommandOutput = SECRET;
+            var previousFailed = new List<bool>();
+            KeePassVault.PasswordPrompt = failed => { previousFailed.Add(failed); return "kp-pass"; };
+            var vault = new KeePassVault(this.environment);
+            this.environment.FailCommand = true;
+            Assert.Throws<VaultException>(() => vault.GetSecret("Servers/db01"));
+
+            this.environment.FailCommand = false;
+            Assert.AreEqual(SECRET, vault.GetSecret("Servers/db01"));
+
+            CollectionAssert.AreEqual(new[] { false, true }, previousFailed);
+        }
+
+        [TestMethod]
+        public void KeePass_PasswordCanceled_Throws()
+        {
+            this.environment.Variables["KEEPASS_DATABASE"] = @"C:\Vaults\team.kdbx";
+            KeePassVault.PasswordPrompt = failed => null;
+
+            Assert.Throws<VaultException>(() => new KeePassVault(this.environment).GetSecret("Servers/db01"));
+            Assert.AreEqual(0, this.environment.Commands.Count);
+        }
+
+        [TestMethod]
+        public void KeePass_EmptyEntry_Throws()
+        {
+            string attribute;
+            Assert.Throws<VaultException>(() => KeePassVault.SplitAttribute("#Password", out attribute));
+            Assert.AreEqual("Group/Entry", KeePassVault.SplitAttribute("Group/Entry#", out attribute));
+            Assert.AreEqual("Password", attribute);
+        }
+
+        [TestMethod]
+        public void VaultEnvironment_PassesStandardInput()
+        {
+            string output = new VaultEnvironment().RunCommandWithInput("more", "vault-input");
+            Assert.AreEqual("vault-input", output.Trim());
+        }
+
         [TestMethod]
         [DataRow("vault:wincred:TERMSRV/server01", "wincred", "TERMSRV/server01")]
         [DataRow("VAULT:HashiCorp: secret/data/db#password ", "HashiCorp", "secret/data/db#password")]
@@ -286,9 +374,22 @@ namespace Tests.Passwords
                 return this.Variables.TryGetValue(name, out value) ? value : null;
             }
 
+            public string LastInput { get; private set; }
+
+            public bool FailCommand { get; set; }
+
             public string RunCommand(string fileName, params string[] arguments)
             {
+                return this.RunCommandWithInput(fileName, null, arguments);
+            }
+
+            public string RunCommandWithInput(string fileName, string input, params string[] arguments)
+            {
                 this.Commands.Add(fileName + " " + string.Join("|", arguments));
+                this.LastInput = input;
+                if (this.FailCommand)
+                    throw new VaultException("Command failed");
+
                 return this.CommandOutput;
             }
 

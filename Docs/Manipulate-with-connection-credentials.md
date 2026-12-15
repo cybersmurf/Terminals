@@ -10,5 +10,15 @@ Stored credentials can be shared between connections. When opening a connection 
 Even if no stored credential is selected in connection properties, you can store user name and password by selecting "Save password" check box. In this case credentials aren't saved in credential manager and you can't share them across connections. User name and domain are always saved in connection settings.
 There is also possibility to define default credentials. These are used always, when new connection is created and you don't type custom values for user name and domain. To define default credentials go to "Tools" > "Options" and fill text boxes under "Security" > "Default password".
 
+## Passwords from external vaults
+Instead of the password itself you can type a reference to a password stored in an external vault. Terminals obtain the password only when the connection is opened and never store it. The reference has format `vault:<provider>:<reference>`:
+* `vault:wincred:<target>` - generic credential of the current user in Windows Credential Manager.
+* `vault:bitwarden:<item id or name>` - Bitwarden CLI `bw`. Unlock the vault first by `bw unlock` and set the session key in the `BW_SESSION` environment variable.
+* `vault:keepass:<group>/<entry>[#<attribute>]` - KeePass database (.kdbx) read by KeePassXC CLI `keepassxc-cli`, which has to be on the `PATH` (it is part of KeePassXC). Set the database file in the `KEEPASS_DATABASE` environment variable and optionally a key file in `KEEPASS_KEYFILE`. Terminals ask for the database password once and keep it in memory until they are closed; a database protected only by a key file is opened without asking. The attribute is `Password` by default, e.g. `vault:keepass:Servers/db01` or `vault:keepass:Servers/db01#UserName`.
+* `vault:hashicorp:<path>#<field>` - HashiCorp Vault, server and token in `VAULT_ADDR` and `VAULT_TOKEN` environment variables.
+* `vault:azurekeyvault:<vault name>/<secret name>` - Azure Key Vault, sign in by Azure CLI `az login` first.
+
+If the password can't be obtained, the connection gets an empty password and the reason is written to the log.
+
 ## Protect my connections with master password
 Because Terminals stores credentials on your disk, there is always possibility, that someone else can use your credentials. To improve the application security, you can define "master password" to protect your credentials at once. If this password is defined, you can't start Terminals application without it. To define this password go to "Tools" > "Options" and navigate to the "Security" > "Master password". You will be prompted to type the password twice. If confirmation doesn't match, you will be informed. Next time you Terminals application starts, you have to provide the master password. To remove the master password, go to the same dialog and use "Clear master password" button.

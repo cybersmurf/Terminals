@@ -69,6 +69,106 @@ namespace Terminals.Security.Vaults
     }
 
     /// <summary>
+    /// "vault:keepass:group/entry#attribute" - attribute (default Password) of KeePass entry using KeePassXC CLI "keepassxc-cli".
+    /// Database file is taken from KEEPASS_DATABASE environment variable, optional key file from KEEPASS_KEYFILE.
+    /// Database password is asked once by <see cref="PasswordPrompt"/>, kept only in memory and passed by standard input.
+    /// Database protected only by key file is opened without asking.
+    /// </summary>
+    internal class KeePassVault : IPasswordVault
+    {
+        private const string DEFAULT_ATTRIBUTE = "Password";
+
+        private readonly IVaultEnvironment environment;
+
+        private readonly object passwordLock = new object();
+
+        private string databasePassword;
+
+        private bool previousPasswordFailed;
+
+        public KeePassVault(IVaultEnvironment environment)
+        {
+            this.environment = environment;
+        }
+
+        /// <summary>
+        /// Asks the user for the database password, the argument is true, if the previous password failed.
+        /// Returns null, if the user canceled it. Registered by the application, without it only key file can be used.
+        /// </summary>
+        internal static Func<bool, string> PasswordPrompt { get; set; }
+
+        public string Name { get { return "keepass"; } }
+
+        public string GetSecret(string reference)
+        {
+            string database = this.environment.GetVariable("KEEPASS_DATABASE");
+            if (string.IsNullOrEmpty(database))
+                throw new VaultException("KeePass vault requires KEEPASS_DATABASE environment variable with path to the database file.");
+
+            string attribute;
+            string entry = SplitAttribute(reference, out attribute);
+            string keyFile = this.environment.GetVariable("KEEPASS_KEYFILE");
+            bool hasKeyFile = !string.IsNullOrEmpty(keyFile);
+
+            lock (this.passwordLock)
+            {
+                string password = this.ResolvePassword(hasKeyFile);
+                var arguments = new List<string> { "show", "--quiet", "--attributes", attribute };
+                if (hasKeyFile)
+                    arguments.AddRange(new[] { "--key-file", keyFile });
+
+                if (string.IsNullOrEmpty(password))
+                    arguments.Add("--no-password");
+
+                arguments.Add(database);
+                arguments.Add(entry);
+
+                try
+                {
+                    string output = this.environment.RunCommandWithInput("keepassxc-cli", password, arguments.ToArray());
+                    this.databasePassword = password;
+                    this.previousPasswordFailed = false;
+                    return output.TrimEnd('\r', '\n');
+                }
+                catch (VaultException)
+                {
+                    // the password may be wrong, ask again next time
+                    this.databasePassword = null;
+                    this.previousPasswordFailed = true;
+                    throw;
+                }
+            }
+        }
+
+        private string ResolvePassword(bool hasKeyFile)
+        {
+            if (this.databasePassword != null)
+                return this.databasePassword;
+
+            Func<bool, string> prompt = PasswordPrompt;
+            string password = prompt != null ? prompt(this.previousPasswordFailed) : null;
+            if (password == null && !hasKeyFile)
+                throw new VaultException("KeePass database password wasn't entered.");
+
+            return password ?? string.Empty;
+        }
+
+        internal static string SplitAttribute(string reference, out string attribute)
+        {
+            int separator = reference.LastIndexOf('#');
+            attribute = separator < 0 ? DEFAULT_ATTRIBUTE : reference.Substring(separator + 1);
+            if (attribute.Length == 0)
+                attribute = DEFAULT_ATTRIBUTE;
+
+            string entry = separator < 0 ? reference : reference.Substring(0, separator);
+            if (string.IsNullOrWhiteSpace(entry))
+                throw new VaultException("KeePass reference has to be 'group/entry[#attribute]'.");
+
+            return entry;
+        }
+    }
+
+    /// <summary>
     /// "vault:hashicorp:path#field" - field of HashiCorp Vault secret using HTTP API, e.g. "secret/data/servers/db01#password".
     /// Field defaults to "password". Supports KV version 2 (data.data) and version 1 (data).
     /// Server and token are taken from VAULT_ADDR and VAULT_TOKEN environment variables, optional VAULT_NAMESPACE.

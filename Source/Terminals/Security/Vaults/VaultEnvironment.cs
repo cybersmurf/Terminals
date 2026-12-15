@@ -23,6 +23,11 @@ namespace Terminals.Security.Vaults
         string RunCommand(string fileName, params string[] arguments);
 
         /// <summary>
+        /// Like <see cref="RunCommand"/>, but writes the input as one line to standard input of the tool.
+        /// </summary>
+        string RunCommandWithInput(string fileName, string input, params string[] arguments);
+
+        /// <summary>
         /// Returns response body of HTTP GET request, throws <see cref="VaultException"/> on failure.
         /// </summary>
         string HttpGet(Uri uri, IDictionary<string, string> headers);
@@ -43,6 +48,11 @@ namespace Terminals.Security.Vaults
         /// Tools installed by npm or Azure CLI are batch files (bw.cmd, az.cmd), so they are started by cmd.exe.
         /// </summary>
         public string RunCommand(string fileName, params string[] arguments)
+        {
+            return this.RunCommandWithInput(fileName, null, arguments);
+        }
+
+        public string RunCommandWithInput(string fileName, string input, params string[] arguments)
         {
             var commandLine = new StringBuilder("/d /c \"").Append(fileName);
             foreach (string argument in arguments)
@@ -67,6 +77,9 @@ namespace Terminals.Security.Vaults
             {
                 using (Process process = Process.Start(startInfo))
                 {
+                    if (input != null)
+                        process.StandardInput.WriteLine(input);
+
                     // no interactive prompts, the tool has to fail instead of waiting for input
                     process.StandardInput.Close();
                     Task<string> output = process.StandardOutput.ReadToEndAsync();

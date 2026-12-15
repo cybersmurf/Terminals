@@ -36,6 +36,7 @@ namespace Terminals.Security.Vaults
             {
                 new WindowsCredentialVault(),
                 new BitwardenVault(environment),
+                new KeePassVault(environment),
                 new HashiCorpVault(environment),
                 new AzureKeyVault(environment)
             });

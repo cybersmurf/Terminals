@@ -9,6 +9,8 @@ using Terminals.Configuration;
 using Terminals.Connections;
 using Terminals.Data;
 using Terminals.Forms;
+using Terminals.Security;
+using Terminals.Security.Vaults;
 using Terminals.Updates;
 using System.Runtime.ExceptionServices;
 using System.Security;
@@ -73,6 +75,7 @@ namespace Terminals
             UpdateConflictDialog.RegisterDataEventHandler(persistence.Dispatcher);
             persistence.Dispatcher.AccessDenied += message => MessageBox.Show(message, "Terminals - access denied",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            KeePassVault.PasswordPrompt = previousFailed => RequestPassword.AskForPassword("KeePass database password", previousFailed);
             StartAutomaticBackup(settings);
 
             RunMainForm(persistence, connectionManager, favoriteIcons, commandLine);

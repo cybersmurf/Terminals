@@ -55,6 +55,27 @@ namespace Terminals.Security
             }
         }
 
+        /// <summary>
+        /// Asks for password of other secret store, returns null, if the user canceled it.
+        /// Shown on the UI thread, also when called from other thread.
+        /// </summary>
+        internal static string AskForPassword(string title, bool previousFailed)
+        {
+            Form owner = Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null;
+            if (owner != null && owner.InvokeRequired)
+                return (string)owner.Invoke(new Func<string, bool, string>(AskForPassword), title, previousFailed);
+
+            using (var requestPassword = new RequestPassword())
+            {
+                requestPassword.Text = title;
+                if (previousFailed)
+                    requestPassword.SetWrongPasswordInfo();
+
+                requestPassword.ShowDialog(owner);
+                return requestPassword.DialogResult == DialogResult.OK ? requestPassword.Password : null;
+            }
+        }
+
         private static AuthenticationPrompt CreatePromptResults(RequestPassword requestPassword)
         {
             bool canceled = requestPassword.DialogResult == DialogResult.Cancel;
