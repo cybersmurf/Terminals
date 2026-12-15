@@ -2,8 +2,10 @@
 using System.Diagnostics;
 using System.Linq;
 using System.Timers;
+using Terminals.Configuration;
 using Terminals.Connections;
 using Terminals.Data.History;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
@@ -69,8 +71,19 @@ namespace Terminals.Data.DB
 
         public PersistenceSecurity Security { get { return this.security; } }
 
+        /// <summary>
+        /// Gets the database access used by all stores, which don't use Entity framework.
+        /// </summary>
+        internal SqlDatabase Database { get; }
+
         internal SqlPersistence(FavoriteIcons favoriteIcons, ConnectionManager connectionManager)
+            : this(favoriteIcons, connectionManager, new SqlServerDialect())
         {
+        }
+
+        internal SqlPersistence(FavoriteIcons favoriteIcons, ConnectionManager connectionManager, IDbDialect dialect)
+        {
+            this.Database = new SqlDatabase(dialect, () => Settings.Instance.ConnectionString);
             this.favoriteIcons = favoriteIcons;
             this.connectionManager = connectionManager;
             this.reLoadClock = new Timer(DEFAULT_REFRESH_INTERVAL);
@@ -99,7 +112,7 @@ namespace Terminals.Data.DB
                 return false;
 
             this.groups = new Groups();
-            this.credentials = new StoredCredentials(this.Dispatcher);
+            this.credentials = new StoredCredentials(this.Dispatcher, this.Database);
             this.favorites = new Favorites(this, this.groups, this.credentials, this.connectionManager, this.favoriteIcons);
             this.groups.AssignStores(this.Dispatcher, this.favorites);
             this.connectionHistory = new ConnectionHistory(this.favorites, this.Dispatcher);

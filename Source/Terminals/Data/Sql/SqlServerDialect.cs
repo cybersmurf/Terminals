@@ -67,6 +67,17 @@ namespace Terminals.Data.Sql
             }
         }
 
+        public string TranslateSql(string sql)
+        {
+            // all commands are written in SQL Server syntax
+            return sql;
+        }
+
+        public string AppendSelectIdentity(string insertSql, string idColumn)
+        {
+            return insertSql + "; SELECT CAST(SCOPE_IDENTITY() AS int);";
+        }
+
         private static string ToServerConnectionString(string connectionString)
         {
             var builder = new SqlConnectionStringBuilder(connectionString);

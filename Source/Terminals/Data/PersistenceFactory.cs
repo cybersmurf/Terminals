@@ -52,7 +52,7 @@ namespace Terminals.Data
 
             IDbDialect dialect = this.dialects.Find(this.settings.DatabaseProvider);
             if (dialect is SqlServerDialect)
-                return new SqlPersistence(this.favoriteIcons, this.connectionManager);
+                return new SqlPersistence(this.favoriteIcons, this.connectionManager, dialect);
 
             // e.g. configuration created by newer version, behave like the database isn't available
             Logging.Error(string.Format("Database provider '{0}' isn't supported. Fall back to File persistence",

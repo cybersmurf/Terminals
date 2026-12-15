@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
-using System.Data.Entity.Infrastructure;
+using System.Data.Common;
 using System.Linq;
+using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
 {
@@ -12,7 +12,32 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class StoredCredentials : ICredentials
     {
+        private const string SELECT_ALL =
+            @"SELECT cb.[Id], cb.[EncryptedUserName], cb.[EncryptedDomain], cb.[EncryptedPassword], c.[Name]
+              FROM [CredentialBase] cb INNER JOIN [Credentials] c ON c.[Id] = cb.[Id]";
+
+        private const string INSERT_BASE =
+            @"INSERT INTO [CredentialBase] ([EncryptedUserName], [EncryptedDomain], [EncryptedPassword])
+              VALUES (@EncryptedUserName, @EncryptedDomain, @EncryptedPassword)";
+
+        private const string INSERT_CREDENTIALS =
+            "INSERT INTO [Credentials] ([Id], [Name]) VALUES (@Id, @Name)";
+
+        private const string UPDATE_BASE =
+            @"UPDATE [CredentialBase] SET [EncryptedUserName] = @EncryptedUserName,
+              [EncryptedDomain] = @EncryptedDomain, [EncryptedPassword] = @EncryptedPassword
+              WHERE [Id] = @Id";
+
+        private const string UPDATE_CREDENTIALS =
+            "UPDATE [Credentials] SET [Name] = @Name WHERE [Id] = @Id";
+
+        private const string DELETE_CREDENTIALS = "DELETE FROM [Credentials] WHERE [Id] = @Id";
+
+        private const string DELETE_BASE = "DELETE FROM [CredentialBase] WHERE [Id] = @Id";
+
         private readonly DataDispatcher dispatcher;
+
+        private readonly SqlDatabase database;
 
         public event EventHandler CredentialsChanged;
 
@@ -20,9 +45,10 @@ namespace Terminals.Data.DB
 
         private bool isLoaded;
 
-        public StoredCredentials(DataDispatcher dispatcher)
+        public StoredCredentials(DataDispatcher dispatcher, SqlDatabase database)
         {
             this.dispatcher = dispatcher;
+            this.database = database;
         }
 
         ICredentialSet ICredentials.this[Guid id]
@@ -67,7 +93,7 @@ namespace Terminals.Data.DB
             {
                 this.TryAdd(toAdd);
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Add, toAdd, this, exception, "Unable to add credential to database");
             }
@@ -76,18 +102,30 @@ namespace Terminals.Data.DB
         private void TryAdd(ICredentialSet toAdd)
         {
             var credentialToAdd = toAdd as DbCredentialSet;
-            AddToDatabase(credentialToAdd);
+            this.AddToDatabase(credentialToAdd);
             this.cache.Add(credentialToAdd);
         }
 
-        private static void AddToDatabase(DbCredentialSet credentialToAdd)
+        private void AddToDatabase(DbCredentialSet credentialToAdd)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.OpenTransaction())
             {
-                database.CredentialBase.Add(credentialToAdd);
-                database.SaveImmediatelyIfRequested();
-                database.Cache.Detach(credentialToAdd);
+                int id = session.Insert(INSERT_BASE, ToBaseParameters(credentialToAdd));
+                session.Execute(INSERT_CREDENTIALS, new { Id = id, credentialToAdd.Name });
+                session.Commit();
+                credentialToAdd.Id = id;
             }
+        }
+
+        private static object ToBaseParameters(DbCredentialSet credential)
+        {
+            return new
+            {
+                credential.Id,
+                credential.EncryptedUserName,
+                credential.EncryptedDomain,
+                credential.EncryptedPassword
+            };
         }
 
         public void Remove(ICredentialSet toRemove)
@@ -96,11 +134,7 @@ namespace Terminals.Data.DB
             {
                 this.TryRemove(toRemove);
             }
-            catch (DbUpdateException)
-            {
-                this.cache.Delete((DbCredentialSet)toRemove);
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Remove, toRemove, this, exception,
                                                   "Unable to remove credential from database.");
@@ -110,17 +144,19 @@ namespace Terminals.Data.DB
         private void TryRemove(ICredentialSet toRemove)
         {
             var credentailToRemove = toRemove as DbCredentialSet;
-            DeleteFromDatabase(credentailToRemove);
+            // if already removed by someone else, it is enough to remove it from the cache
+            this.DeleteFromDatabase(credentailToRemove);
             this.cache.Delete(credentailToRemove);
         }
 
-        private static void DeleteFromDatabase(DbCredentialSet credentailToRemove)
+        private void DeleteFromDatabase(DbCredentialSet credentailToRemove)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.OpenTransaction())
             {
-                database.CredentialBase.Attach(credentailToRemove);
-                database.CredentialBase.Remove(credentailToRemove);
-                database.SaveImmediatelyIfRequested();
+                var parameters = new { credentailToRemove.Id };
+                session.Execute(DELETE_CREDENTIALS, parameters);
+                session.Execute(DELETE_BASE, parameters);
+                session.Commit();
             }
         }
 
@@ -130,11 +166,7 @@ namespace Terminals.Data.DB
             {
                 this.TryUpdate(toUpdate);
             }
-            catch (DbUpdateException) // item already removed
-            {
-                this.cache.Delete((DbCredentialSet)toUpdate);
-            }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 this.dispatcher.ReportActionError(Update, toUpdate, this, exception, "Unable to update credential set.");
             }
@@ -142,14 +174,26 @@ namespace Terminals.Data.DB
 
         private void TryUpdate(ICredentialSet toUpdate)
         {
-            using (Database database = DatabaseConnections.CreateInstance())
-            {
-                var credentialToUpdate = toUpdate as DbCredentialSet;
-                database.CredentialBase.Attach(credentialToUpdate);
-                database.Cache.MarkAsModified(credentialToUpdate);
-                database.SaveImmediatelyIfRequested();
-                database.Cache.Detach(credentialToUpdate);
+            var credentialToUpdate = toUpdate as DbCredentialSet;
+            bool updated = this.UpdateInDatabase(credentialToUpdate);
+
+            if (updated)
                 this.cache.Update(credentialToUpdate);
+            else // item already removed by someone else
+                this.cache.Delete(credentialToUpdate);
+        }
+
+        private bool UpdateInDatabase(DbCredentialSet credentialToUpdate)
+        {
+            using (DbSession session = this.database.OpenTransaction())
+            {
+                int updatedRows = session.Execute(UPDATE_BASE, ToBaseParameters(credentialToUpdate));
+                if (updatedRows == 0)
+                    return false;
+
+                session.Execute(UPDATE_CREDENTIALS, new { credentialToUpdate.Id, credentialToUpdate.Name });
+                session.Commit();
+                return true;
             }
         }
 
@@ -187,18 +231,18 @@ namespace Terminals.Data.DB
             {
                 return TryLoadFromDatabase();
             }
-            catch (EntityException exception)
+            catch (DbException exception)
             {
                 return this.dispatcher.ReportFunctionError(LoadFromDatabase, this, exception,
                     "Unable to load credentials from database.");
             }
         }
 
-        private static List<DbCredentialSet> TryLoadFromDatabase()
+        private List<DbCredentialSet> TryLoadFromDatabase()
         {
-            using (Database database = DatabaseConnections.CreateInstance())
+            using (DbSession session = this.database.Open())
             {
-                return database.CredentialBase.OfType<DbCredentialSet>().ToList();
+                return session.Query<DbCredentialSet>(SELECT_ALL);
             }
         }
 
