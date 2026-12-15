@@ -39,6 +39,8 @@ namespace Terminals.Forms
             this.chkPasswordProtectTerminals.Checked = isMasterPasswordDefined;
             this.PasswordTextbox.Enabled = isMasterPasswordDefined;
             this.ConfirmPasswordTextBox.Enabled = isMasterPasswordDefined;
+            this.chkRememberMasterPassword.Enabled = isMasterPasswordDefined;
+            this.chkRememberMasterPassword.Checked = isMasterPasswordDefined && this.Security.IsMasterPasswordRemembered;
             this.FillTextBoxesByMasterPassword(isMasterPasswordDefined);
         }
 
@@ -71,12 +73,30 @@ namespace Terminals.Forms
                     this.Security.UpdateMasterPassword(this.PasswordTextbox.Text);
                 }
             }
+
+            this.SaveRememberMasterPassword();
+        }
+
+        private void SaveRememberMasterPassword()
+        {
+            bool remember = this.chkPasswordProtectTerminals.Checked && this.chkRememberMasterPassword.Checked;
+            try
+            {
+                this.Security.RememberMasterPassword(remember);
+            }
+            catch (System.ComponentModel.Win32Exception exception)
+            {
+                Logging.Error("Unable to remember master password in Windows Credential Manager", exception);
+                MessageBox.Show(this, "Unable to store the master password in Windows Credential Manager:\r\n" + exception.Message,
+                    "Terminals", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ChkPasswordProtectTerminals_CheckedChanged(object sender, EventArgs e)
         {
             this.PasswordTextbox.Enabled = this.chkPasswordProtectTerminals.Checked;
             this.ConfirmPasswordTextBox.Enabled = this.chkPasswordProtectTerminals.Checked;
+            this.chkRememberMasterPassword.Enabled = this.chkPasswordProtectTerminals.Checked;
             this.lblPasswordsMatch.Visible = this.chkPasswordProtectTerminals.Checked;
             this.revealPwdButton.Enabled = this.chkPasswordProtectTerminals.Checked;
             this.HidePassword();

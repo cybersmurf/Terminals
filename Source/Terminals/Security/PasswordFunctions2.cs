@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,6 +13,9 @@ namespace Terminals.Security
     /// Passwords are stored as text combined of initialization vector + encrypted password.
     /// Master password key and stored password keys are based on random initialization vector.
     /// There is no stored master password key hash.
+    /// Since version 4.1 the stored master password starts with "$pbkdf2-sha256$iterations$" prefix,
+    /// which defines the key derivation. Stored master password without prefix uses legacy PBKDF2-HMAC-SHA1
+    /// with 2121 iterations and is upgraded after next successful login.
     /// To create new master password key:
     /// 1. call <see cref="CalculateStoredMasterPasswordKey"/> method
     /// 2. call <see cref="CalculateMasterPasswordKey(string,string)"/> to get new master password key
@@ -24,9 +28,16 @@ namespace Terminals.Security
     internal class PasswordFunctions2
     {
         /// <summary>
-        /// Recommended minimal value is greater than 1000, we simply use randomly more than 2000
+        /// Original iterations count of the stored master password without format prefix.
         /// </summary>
-        private const int ITERATION_COUNT = 2121;
+        private const int LEGACY_ITERATION_COUNT = 2121;
+
+        /// <summary>
+        /// OWASP recommendation (2023) for PBKDF2-HMAC-SHA256.
+        /// </summary>
+        internal const int CURRENT_ITERATION_COUNT = 600000;
+
+        internal const string SHA256_FORMAT_PREFIX = "$pbkdf2-sha256$";
         
         /// <summary>
         /// Stronger, than in previous version
@@ -48,8 +59,9 @@ namespace Terminals.Security
         /// which should be identical to key, which we are able to generate from entered password</param>
         internal static bool MasterPasswordIsValid(string password, string storedMasterPassword)
         {
+            KeyDerivation derivation = KeyDerivation.Parse(storedMasterPassword);
             // first part is master password key
-            Tuple<byte[], byte[]> keyParts = SplitEncryptedPassword(storedMasterPassword);
+            Tuple<byte[], byte[]> keyParts = SplitEncryptedPassword(derivation.StoredKey);
             // from the second part again first part is salt, second is not encrypted validation key
             Tuple<byte[], byte[]> validationParts = SplitEncryptedPassword(keyParts.Item2);
             
@@ -57,8 +69,30 @@ namespace Terminals.Security
             if (string.IsNullOrEmpty(password) && validationParts.Item1.Length == 0)
                 return true;
 
-            byte[] validationKey = CalculateMasterPasswordKey(password, validationParts.Item1);
-            return validationKey.SequenceEqual(validationParts.Item2);
+            byte[] validationKey = CalculateMasterPasswordKey(password, validationParts.Item1, derivation);
+            return FixedTimeEquals(validationKey, validationParts.Item2);
+        }
+
+        /// <summary>
+        /// Returns true, if the stored master password is defined and uses obsolete key derivation.
+        /// </summary>
+        internal static bool IsLegacyStoredMasterPassword(string storedMasterPassword)
+        {
+            return !string.IsNullOrEmpty(storedMasterPassword) && KeyDerivation.Parse(storedMasterPassword).IsLegacy;
+        }
+
+        private static bool FixedTimeEquals(byte[] left, byte[] right)
+        {
+            if (left.Length != right.Length)
+                return false;
+
+            int difference = 0;
+            for (int index = 0; index < left.Length; index++)
+            {
+                difference |= left[index] ^ right[index];
+            }
+
+            return difference == 0;
         }
 
         /// <summary>
@@ -69,11 +103,12 @@ namespace Terminals.Security
             if (string.IsNullOrEmpty(password))
                 return string.Empty;
 
+            KeyDerivation derivation = KeyDerivation.Current;
             byte[] validationKeySalt = CreateRandomKeySalt();
-            byte[] vaidationKey = CalculateMasterPasswordKey(password, validationKeySalt);
+            byte[] vaidationKey = CalculateMasterPasswordKey(password, validationKeySalt, derivation);
             byte[] validationKeyWithSalt = ConcatenatePasswordParts(validationKeySalt, vaidationKey);
             byte[] masterKeySalt = CreateRandomKeySalt();
-            return ConcatenatePasswordPartsToText(masterKeySalt, validationKeyWithSalt);
+            return derivation.Format(ConcatenatePasswordPartsToText(masterKeySalt, validationKeyWithSalt));
         }
 
         /// <summary>
@@ -88,27 +123,64 @@ namespace Terminals.Security
         {
             if (string.IsNullOrEmpty(password))
                 return string.Empty;
-            byte[] keySalt = SplitEncryptedPassword(storedMasterPassword).Item1;
-            return CalculateMasterPasswordKeyText(password, keySalt);
-        }
-
-        private static string CalculateMasterPasswordKeyText(string password, byte[] keySalt)
-        {
-            byte[] key = CalculateMasterPasswordKey(password, keySalt);
+            KeyDerivation derivation = KeyDerivation.Parse(storedMasterPassword);
+            byte[] keySalt = SplitEncryptedPassword(derivation.StoredKey).Item1;
+            byte[] key = CalculateMasterPasswordKey(password, keySalt, derivation);
             return Convert.ToBase64String(key);
         }
 
-        private static byte[] CalculateMasterPasswordKey(string password, byte[] keySalt)
+        private static byte[] CalculateMasterPasswordKey(string password, byte[] keySalt, KeyDerivation derivation)
         {
-            // SHA1 is the original default, changing it would make the stored passwords unreadable
-#if NETFRAMEWORK
-            using (var rfbk2 = new Rfc2898DeriveBytes(password, keySalt, ITERATION_COUNT))
+            return Pbkdf2.DeriveKey(password, keySalt, derivation.Iterations, derivation.HashAlgorithm, KEY_LENGTH);
+        }
+
+        /// <summary>
+        /// Key derivation parameters stored as prefix of the stored master password.
+        /// </summary>
+        private sealed class KeyDerivation
+        {
+            internal static readonly KeyDerivation Current =
+                new KeyDerivation(HashAlgorithmName.SHA256, CURRENT_ITERATION_COUNT, string.Empty, false);
+
+            private KeyDerivation(HashAlgorithmName hashAlgorithm, int iterations, string storedKey, bool isLegacy)
             {
-                return rfbk2.GetBytes(KEY_LENGTH);
+                this.HashAlgorithm = hashAlgorithm;
+                this.Iterations = iterations;
+                this.StoredKey = storedKey;
+                this.IsLegacy = isLegacy;
             }
-#else
-            return Rfc2898DeriveBytes.Pbkdf2(password, keySalt, ITERATION_COUNT, HashAlgorithmName.SHA1, KEY_LENGTH);
-#endif
+
+            internal HashAlgorithmName HashAlgorithm { get; private set; }
+
+            internal int Iterations { get; private set; }
+
+            /// <summary>
+            /// Base64 encoded stored master password without format prefix.
+            /// </summary>
+            internal string StoredKey { get; private set; }
+
+            internal bool IsLegacy { get; private set; }
+
+            internal static KeyDerivation Parse(string storedMasterPassword)
+            {
+                storedMasterPassword = storedMasterPassword ?? string.Empty;
+                if (!storedMasterPassword.StartsWith(SHA256_FORMAT_PREFIX, StringComparison.Ordinal))
+                    return new KeyDerivation(HashAlgorithmName.SHA1, LEGACY_ITERATION_COUNT, storedMasterPassword, true);
+
+                string parameters = storedMasterPassword.Substring(SHA256_FORMAT_PREFIX.Length);
+                int separator = parameters.IndexOf('$');
+                int iterations;
+                if (separator <= 0 || !int.TryParse(parameters.Substring(0, separator), NumberStyles.None,
+                        CultureInfo.InvariantCulture, out iterations) || iterations <= 0)
+                    throw new FormatException("Stored master password has invalid format.");
+
+                return new KeyDerivation(HashAlgorithmName.SHA256, iterations, parameters.Substring(separator + 1), false);
+            }
+
+            internal string Format(string storedKey)
+            {
+                return SHA256_FORMAT_PREFIX + this.Iterations.ToString(CultureInfo.InvariantCulture) + "$" + storedKey;
+            }
         }
 
         internal static string EncryptPassword(string password, string keyMaterial)

@@ -82,15 +82,11 @@ namespace Tests.Passwords
             string key2 = CalculateNewMasterPasswordKey(MASTERPASSWORD);
             Assert.AreNotEqual(key1, key2, "generated master password key always equals.");
 
-            byte[] keySalt = (byte[])PrivateAccess.InvokeStatic(typeof(PasswordFunctions2), "CreateRandomKeySalt");
-            key1 = CalculateV2Key(keySalt);
-            key2 = CalculateV2Key(keySalt);
+            // the same stored master password contains the same key salt
+            string storedMasterPassword = PasswordFunctions2.CalculateStoredMasterPasswordKey(MASTERPASSWORD);
+            key1 = PasswordFunctions2.CalculateMasterPasswordKey(MASTERPASSWORD, storedMasterPassword);
+            key2 = PasswordFunctions2.CalculateMasterPasswordKey(MASTERPASSWORD, storedMasterPassword);
             Assert.AreEqual(key1, key2, "generated master password doesn't equal.");
-        }
-
-        private static string CalculateV2Key(byte[] keySalt)
-        {
-            return PrivateAccess.InvokeStatic(typeof(PasswordFunctions2), "CalculateMasterPasswordKey", MASTERPASSWORD, keySalt).ToString();
         }
 
         [TestMethod]

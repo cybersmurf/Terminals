@@ -44,6 +44,7 @@ namespace Terminals.Forms
             this.PasswordTextbox = new System.Windows.Forms.TextBox();
             this.lblConfirm = new System.Windows.Forms.Label();
             this.ConfirmPasswordTextBox = new System.Windows.Forms.TextBox();
+            this.chkRememberMasterPassword = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.groupBox3.SuspendLayout();
             this.SuspendLayout();
@@ -66,9 +67,10 @@ namespace Terminals.Forms
             this.groupBox3.Controls.Add(this.PasswordTextbox);
             this.groupBox3.Controls.Add(this.lblConfirm);
             this.groupBox3.Controls.Add(this.ConfirmPasswordTextBox);
+            this.groupBox3.Controls.Add(this.chkRememberMasterPassword);
             this.groupBox3.Location = new System.Drawing.Point(6, 3);
             this.groupBox3.Name = "groupBox3";
-            this.groupBox3.Size = new System.Drawing.Size(500, 112);
+            this.groupBox3.Size = new System.Drawing.Size(500, 140);
             this.groupBox3.TabIndex = 0;
             this.groupBox3.TabStop = false;
             // 
@@ -113,6 +115,16 @@ namespace Terminals.Forms
             this.chkPasswordProtectTerminals.Text = "Password Protect";
             this.chkPasswordProtectTerminals.UseVisualStyleBackColor = true;
             this.chkPasswordProtectTerminals.CheckedChanged += new System.EventHandler(this.ChkPasswordProtectTerminals_CheckedChanged);
+            // 
+            // chkRememberMasterPassword
+            // 
+            this.chkRememberMasterPassword.AutoSize = true;
+            this.chkRememberMasterPassword.Location = new System.Drawing.Point(13, 110);
+            this.chkRememberMasterPassword.Name = "chkRememberMasterPassword";
+            this.chkRememberMasterPassword.Size = new System.Drawing.Size(338, 17);
+            this.chkRememberMasterPassword.TabIndex = 8;
+            this.chkRememberMasterPassword.Text = "Remember in Windows Credential Manager (don't ask at startup)";
+            this.chkRememberMasterPassword.UseVisualStyleBackColor = true;
             // 
             // lblPassword
             // 
@@ -176,5 +188,6 @@ namespace Terminals.Forms
         private TextBox ConfirmPasswordTextBox;
         private Button revealPwdButton;
         private ImageList hideRevealButtonImages;
+        private CheckBox chkRememberMasterPassword;
     }
 }

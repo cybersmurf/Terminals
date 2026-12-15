@@ -192,6 +192,9 @@
     </Compile>
     <Compile Include="ProgramInfo.cs" />
     <Compile Include="Security\PasswordFunctions2.cs" />
+    <Compile Include="Security\Pbkdf2.cs" />
+    <Compile Include="Security\WindowsCredentialStore.cs" />
+    <Compile Include="Security\MasterPasswordStore.cs" />
     <Compile Include="Data\SerializableDictionary.cs" />
     <Compile Include="Data\SerializableSortedDictionary.cs" />
     <Compile Include="Properties\Resources.Designer.cs">

@@ -79,6 +79,7 @@ namespace Terminals.Data
                return this.TryFallbackToPrimaryPersistence(persistence, startupUi);
             }
 
+            persistence.Security.UpgradeKeyDerivationIfRequired();
             return persistence;
         }
 
@@ -95,6 +96,8 @@ namespace Terminals.Data
 
             if (!fallbackInitialized)
                 startupUi.Exit();
+            else
+                newPersistence.Security.UpgradeKeyDerivationIfRequired();
 
             return newPersistence;
         }

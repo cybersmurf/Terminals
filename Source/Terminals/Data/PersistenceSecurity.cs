@@ -13,6 +13,19 @@ namespace Terminals.Data
         private readonly Settings settings = Settings.Instance;
         private bool isAuthenticated;
 
+        /// <summary>
+        /// Validated master password, kept to be able to remember it in Windows Credential Manager
+        /// or upgrade the key derivation after persistence is initialized.
+        /// </summary>
+        private string masterPassword;
+
+        private bool keyDerivationUpgradeRequired;
+
+        /// <summary>
+        /// Allows to replace the Windows Credential Manager in tests.
+        /// </summary>
+        internal IMasterPasswordStore MasterPasswordStore { get; set; }
+
         protected string KeyMaterial { get; private set; }
 
         protected virtual string PersistenceKeyMaterial { get { return this.KeyMaterial; }  }
@@ -30,6 +43,7 @@ namespace Terminals.Data
         internal PersistenceSecurity()
         {
             this.KeyMaterial = string.Empty;
+            this.MasterPasswordStore = new WindowsMasterPasswordStore();
         }
 
         /// <summary>
@@ -39,6 +53,17 @@ namespace Terminals.Data
         internal PersistenceSecurity(PersistenceSecurity sourceSecurity)
         {
             this.KeyMaterial = sourceSecurity.KeyMaterial;
+            this.masterPassword = sourceSecurity.masterPassword;
+            this.keyDerivationUpgradeRequired = sourceSecurity.keyDerivationUpgradeRequired;
+            this.MasterPasswordStore = sourceSecurity.MasterPasswordStore;
+        }
+
+        /// <summary>
+        /// Gets true, if the master password is remembered in Windows Credential Manager.
+        /// </summary>
+        internal bool IsMasterPasswordRemembered
+        {
+            get { return this.MasterPasswordStore.Load() != null; }
         }
 
         internal bool Authenticate(Func<bool, AuthenticationPrompt> knowsUserPassword)
@@ -46,10 +71,33 @@ namespace Terminals.Data
             // don't prompt user third time for password when upgrading passwords from v2
             if (this.isAuthenticated)
                 return true;
-            
+
+            if (this.TryAuthenticateByRememberedPassword())
+            {
+                this.isAuthenticated = true;
+                return true;
+            }
+
             var authentication = new AuthenticationSequence(this.IsMasterPasswordValid, knowsUserPassword);
             this.isAuthenticated = authentication.AuthenticateIfRequired();
             return this.isAuthenticated;
+        }
+
+        private bool TryAuthenticateByRememberedPassword()
+        {
+            if (!this.IsMasterPasswordDefined)
+                return false;
+
+            string remembered = this.MasterPasswordStore.Load();
+            if (remembered == null)
+                return false;
+
+            if (this.IsMasterPasswordValid(remembered))
+                return true;
+
+            Logging.Warn("Master password remembered in Windows Credential Manager isn't valid, it was removed.");
+            this.MasterPasswordStore.Remove();
+            return false;
         }
 
         private Boolean IsMasterPasswordValid(string passwordToCheck)
@@ -59,14 +107,51 @@ namespace Terminals.Data
             if (isValid)
             {
                 this.KeyMaterial = PasswordFunctions2.CalculateMasterPasswordKey(passwordToCheck, storedMasterPassword);
+                this.masterPassword = passwordToCheck;
+                this.keyDerivationUpgradeRequired = PasswordFunctions2.IsLegacyStoredMasterPassword(storedMasterPassword);
                 return true;
             }
 
             return false;
         }
 
+        /// <summary>
+        /// Re-encrypts all passwords by key derived using current key derivation, if the stored master password
+        /// still uses the legacy one. Call only after the persistence was initialized.
+        /// </summary>
+        /// <returns>True, if the upgrade was done.</returns>
+        internal bool UpgradeKeyDerivationIfRequired()
+        {
+            if (!this.keyDerivationUpgradeRequired || string.IsNullOrEmpty(this.masterPassword))
+                return false;
+
+            try
+            {
+                this.UpdateMasterPassword(this.masterPassword);
+                Logging.Info("Master password key derivation was upgraded to PBKDF2-HMAC-SHA256.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Logging.Error("Unable to upgrade master password key derivation", exception);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Stores the current master password to Windows Credential Manager or removes it from there.
+        /// </summary>
+        internal void RememberMasterPassword(bool remember)
+        {
+            if (remember && this.IsMasterPasswordDefined && !string.IsNullOrEmpty(this.masterPassword))
+                this.MasterPasswordStore.Save(this.masterPassword);
+            else
+                this.MasterPasswordStore.Remove();
+        }
+
         internal void UpdateMasterPassword(string newPassword)
         {
+            bool remembered = this.IsMasterPasswordRemembered;
             string storedMasterPassword = PasswordFunctions2.CalculateStoredMasterPasswordKey(newPassword);
             string newMasterKey = PasswordFunctions2.CalculateMasterPasswordKey(newPassword, storedMasterPassword);
 
@@ -78,6 +163,11 @@ namespace Terminals.Data
             this.settings.UpdateConfigurationPasswords(newMasterKey, storedMasterPassword);
             // finish transaction, the passwords now reflect the new key
             this.KeyMaterial = newMasterKey;
+            this.masterPassword = newPassword;
+            this.keyDerivationUpgradeRequired = false;
+
+            if (remembered)
+                this.RememberMasterPassword(true);
         }
 
         /// <summary>
