@@ -40,6 +40,40 @@ jobs:
           & $exe start MSSQLLocalDB
           & $exe info MSSQLLocalDB
 
+      # PostgreSQL is part of the image as disabled service, user and password are documented by the image
+      - name: Start PostgreSQL
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $service = Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $service) { Write-Host "::warning::PostgreSQL isn't installed, its tests are skipped."; exit 0 }
+          Set-Service -Name $service.Name -StartupType Manual
+          Start-Service -Name $service.Name
+          Add-Content $env:GITHUB_ENV "TERMINALS_TEST_POSTGRESQL=Host=localhost;Port=5432;Username=postgres;Password=root"
+
+      # MySQL binaries are part of the image, the server runs with temporary data directory and root without password
+      - name: Start MySQL
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $mysqld = Get-Command mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+          if (-not $mysqld) {
+            $mysqld = Get-ChildItem "$env:ProgramW6432\MySQL", 'C:\tools' -Recurse -Filter mysqld.exe -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $mysqld) { Write-Host "::warning::MySQL isn't installed, its tests are skipped."; exit 0 }
+          Write-Host "Using $mysqld"
+          Get-Service -Name 'mysql*' -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
+          $data = Join-Path $env:RUNNER_TEMP 'mysql-data'
+          & $mysqld --initialize-insecure "--datadir=$data"
+          if ($LASTEXITCODE -ne 0) { throw "MySQL data directory wasn't initialized." }
+          Start-Process -FilePath $mysqld -ArgumentList "--datadir=$data", '--port=3306' -WindowStyle Hidden
+          for ($i = 0; $i -lt 30; $i++) {
+            if ((Test-NetConnection localhost -Port 3306 -WarningAction SilentlyContinue).TcpTestSucceeded) { break }
+            Start-Sleep -Seconds 2
+          }
+          Add-Content $env:GITHUB_ENV "TERMINALS_TEST_MYSQL=Server=localhost;Port=3306;User ID=root"
+
       - name: Test
         shell: pwsh
         run: |
