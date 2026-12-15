@@ -3,44 +3,68 @@ name: CI
 on:
   push:
     branches: [ '*' ]
+  pull_request:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write # test report
+
 jobs:
   build:
-    # because of legacy dotnet 4.8
-    runs-on: windows-2025
+    # .NET Framework 4.8, Visual Studio 2026 and SQL LocalDB are part of the image
+    runs-on: windows-2025-vs2026
 
     steps:
-      - uses: actions/checkout@v3
-      - name: Setup-msbuild
-        uses: microsoft/setup-msbuild@v1.1
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v1.1.1
-      - name: Prepare environment
-        shell: pwsh
-        working-directory: .\Build
-        run: .\InstallPrerequisities.ps1
+      - uses: actions/checkout@v7
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      # The installer (DistributionRelease configuration) is built only by Build\build.ps1
       - name: Build solution
+        run: msbuild Source\Terminals.sln -restore -m -nologo -verbosity:minimal -p:Configuration=Release "-p:Platform=Mixed Platforms"
+
+      - name: Start SQL LocalDB
         shell: pwsh
-        working-directory: .\Build
-        run: .\build.ps1
-      - name: Setup VSTest
-        uses: darenm/Setup-VSTest@v1.2
-      # TODO localdb doen't work this way
-      # - name: Install a SQL Server suite of tools
-        # uses: potatoqualitee/mssqlsuite@v1.7
-        # with:
-          # install: localdb
-          # show-log: true
+        run: |
+          $localDb = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          if (-not $localDb) {
+            $localDb = Get-ChildItem "$env:ProgramW6432\Microsoft SQL Server" -Recurse -Filter SqlLocalDB.exe | Select-Object -First 1
+          }
+          if (-not $localDb) { throw "SQL LocalDB isn't installed on the build agent." }
+          $exe = if ($localDb.Source) { $localDb.Source } else { $localDb.FullName }
+          & $exe info
+          & $exe start MSSQLLocalDB
+          & $exe info MSSQLLocalDB
+
       - name: Test
-        run: vstest.console.exe /logger:"trx;LogFileName=test_results.trx" Build\Output\Release\net4.8\Tests.dll
-      - name: Test Report
-        uses: dorny/test-reporter@v1.6.0
-        if: always()    # run this step even if previous step failed
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vstest = & $vswhere -latest -products * -find "**\TestPlatform\vstest.console.exe" | Select-Object -First 1
+          if (-not $vstest) {
+            $vstest = Get-ChildItem "$env:ProgramW6432\Microsoft Visual Studio\*\*\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" |
+              Select-Object -Last 1 -ExpandProperty FullName
+          }
+          if (-not $vstest) { throw "vstest.console.exe wasn't found." }
+          Write-Host "Using $vstest"
+          & $vstest Build\Output\Release\net4.8\Tests.dll /logger:"trx;LogFileName=test_results.trx" /ResultsDirectory:TestResults
+          exit $LASTEXITCODE
+
+      - name: Test report
+        uses: dorny/test-reporter@v3
+        if: ${{ !cancelled() }}
         with:
           name: MSTests
           path: TestResults/test_results.trx
-          fail-on-error: 'false' # sincet the localdb tests configuration
-          reporter: dotnet-trx 
+          reporter: dotnet-trx
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results
+          path: TestResults
