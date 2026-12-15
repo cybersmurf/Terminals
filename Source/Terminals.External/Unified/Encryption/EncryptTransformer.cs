@@ -35,7 +35,7 @@ namespace Unified.Encryption {
 
             switch (algorithmID) {
                 case EncryptionAlgorithm.Des:
-                    DES dES = new DESCryptoServiceProvider();
+                    DES dES = DES.Create();
                     dES.Mode = CipherMode.CBC;
                     if (bytesKey == null) {
                         encKey = dES.Key;
@@ -54,7 +54,7 @@ namespace Unified.Encryption {
                     break;
 
                 case EncryptionAlgorithm.TripleDes:
-                    TripleDES tripleDES = new TripleDESCryptoServiceProvider();
+                    TripleDES tripleDES = TripleDES.Create();
                     tripleDES.Mode = CipherMode.CBC;
                     if (bytesKey == null) {
                         encKey = tripleDES.Key;
@@ -73,7 +73,7 @@ namespace Unified.Encryption {
                     break;
 
                 case EncryptionAlgorithm.Rc2:
-                    RC2 rC2 = new RC2CryptoServiceProvider();
+                    RC2 rC2 = RC2.Create();
                     rC2.Mode = CipherMode.CBC;
                     if (bytesKey == null) {
                         encKey = rC2.Key;
@@ -92,7 +92,8 @@ namespace Unified.Encryption {
                     break;
 
                 case EncryptionAlgorithm.Rijndael:
-                    Rijndael rijndael = new RijndaelManaged();
+                    // Rijndael with 128 bit block is AES
+                    SymmetricAlgorithm rijndael = Aes.Create();
                     rijndael.Mode = CipherMode.CBC;
                     if (bytesKey == null) {
                         encKey = rijndael.Key;

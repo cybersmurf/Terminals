@@ -337,7 +337,7 @@ namespace Unified.Network.SNTP
 							case 4: // Version 4, Reference ID is the timestamp of last update
 								DateTime time = ComputeDate(GetMilliSeconds(offReferenceID));
 								// Take care of the time zone
-								long offset = TimeZone.CurrentTimeZone.GetUtcOffset(DateTime.Now).Ticks;
+								long offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).Ticks;
 								TimeSpan offspan = TimeSpan.FromTicks(offset);
 								val = (time + offspan).ToString();
 								break;
@@ -361,7 +361,7 @@ namespace Unified.Network.SNTP
 			{
 				DateTime time = ComputeDate(GetMilliSeconds(offReferenceTimestamp));
 				// Take care of the time zone
-				long offset = TimeZone.CurrentTimeZone.GetUtcOffset(DateTime.Now).Ticks;
+				long offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).Ticks;
 				TimeSpan offspan = TimeSpan.FromTicks(offset);
 				return time + offspan;
 			}
@@ -383,7 +383,7 @@ namespace Unified.Network.SNTP
 			{
 				DateTime time = ComputeDate(GetMilliSeconds(offReceiveTimestamp));
 				// Take care of the time zone
-				long offset = TimeZone.CurrentTimeZone.GetUtcOffset(DateTime.Now).Ticks;
+				long offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).Ticks;
 				TimeSpan offspan = TimeSpan.FromTicks(offset);
 				return time + offspan;
 			}
@@ -396,7 +396,7 @@ namespace Unified.Network.SNTP
 			{
 				DateTime time = ComputeDate(GetMilliSeconds(offTransmitTimestamp));
 				// Take care of the time zone
-				long offset = TimeZone.CurrentTimeZone.GetUtcOffset(DateTime.Now).Ticks;
+				long offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).Ticks;
 				TimeSpan offspan = TimeSpan.FromTicks(offset);
 				return time + offspan;
 			}
@@ -642,7 +642,7 @@ namespace Unified.Network.SNTP
 		public static Unified.Network.SNTP.NTPClient GetAndSetTime(string TimeServer)
 		{
 			Unified.Network.SNTP.NTPClient client = GetTime(TimeServer);	
-			System.DateTime setTime =TimeZone.CurrentTimeZone.ToUniversalTime(System.DateTime.Now.AddMilliseconds(client.LocalClockOffset));
+			System.DateTime setTime =System.DateTime.Now.AddMilliseconds(client.LocalClockOffset).ToUniversalTime();
 
 			SYSTEMTIME st = new SYSTEMTIME();
 			st.wYear = (short)setTime.Year; // must be short 

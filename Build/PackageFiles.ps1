@@ -1,8 +1,6 @@
 # Include files in the zip packages - this should reflect the wix components
 # better would be to extract the list from the wix components
-return ("AWSSDK.dll",
-"Dapper.dll",
-"FlickrNet.dll",
+return ("Dapper.dll",
 "FluentValidation.dll",
 "HexEditor.dll",
 "ICSharpCode.SharpZipLib.dll",

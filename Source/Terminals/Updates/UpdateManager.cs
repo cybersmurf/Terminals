@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
-using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Terminals.Properties;
@@ -20,22 +21,26 @@ namespace Terminals.Updates
             this.readReleases = readReleases;
         }
 
+        /// <summary>
+        /// Shared, because HttpClient is designed to be reused for whole application lifetime.
+        /// </summary>
+        private static readonly Lazy<HttpClient> httpClient = new Lazy<HttpClient>(CreateHttpClient);
+
+        private static HttpClient CreateHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            // GitHub API refuses requests without user agent
+            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Terminals", Program.Info.Version.ToString()));
+            return client;
+        }
+
+        /// <summary>
+        /// Called from background task, so it is safe to wait for the result.
+        /// </summary>
         private static string DownloadReleases()
         {
-            using (var client = new WebClient())
-            {
-                // Try to enable TLS1.2. If the operating system does not support, then we won't be able to connect to Github which requires it.
-                var oldValue = ServicePointManager.SecurityProtocol;
-                ServicePointManager.SecurityProtocol = oldValue | (SecurityProtocolType)3072; // 3072 = System.Net.SecurityProtocolType.Tls12
-
-                const string agent = "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; WOW64; Trident / 6.0)";
-                client.Headers.Add("Accept", "application/json");
-                client.Headers.Add("User-Agent", agent);
-                var releases = client.DownloadString(Settings.Default.ReleasesUrl);
-
-                ServicePointManager.SecurityProtocol = oldValue;
-                return releases;
-            }
+            return httpClient.Value.GetStringAsync(Settings.Default.ReleasesUrl).GetAwaiter().GetResult();
         }
 
         /// <summary>

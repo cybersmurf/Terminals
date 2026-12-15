@@ -29,9 +29,6 @@
       <Component Id="ZedGraphxml" Guid="5FA61E24-3D81-4FB5-9F1C-815364D02844">
         <File Source="..\..\Resources\Libraries\ZedGraph\ZedGraph.xml" KeyPath="yes" Checksum="yes"/>
       </Component>
-      <Component Id="AWSSDKDll" Guid="DBF4B812-5D46-4A8A-9777-13E21FA92C8A">
-        <File Source="..\..\Resources\Libraries\AmazonS3\AWSSDK.dll" KeyPath="yes" Checksum="yes"/>
-      </Component>
       <Component Id="Dapperdll" Guid="AFA6FA18-9692-4D1C-A011-53E189BDD388">
         <File Source="$(var.Terminals.TargetDir)\Dapper.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
@@ -94,9 +91,6 @@
       </Component>
       <Component Id="SystemRuntimeCompilerServicesUnsafedll" Guid="83A1E2D6-6DF3-4CA3-BEBB-66A2F2ED08FF">
         <File Source="$(var.Terminals.TargetDir)\System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" Checksum="yes"/>
-      </Component>
-      <Component Id="FlickrNetdll" Guid="1A7B8896-0BCD-4B2A-BB92-D204164D010B">
-        <File Source="..\..\Resources\Libraries\Flicker\FlickrNet.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
       <Component Id="SharpZipLibdll" Guid="97DB6873-E7A3-4010-8EEB-F82D37472275">
         <File Source="$(var.Terminals.TargetDir)\ICSharpCode.SharpZipLib.dll" KeyPath="yes" Checksum="yes"/>

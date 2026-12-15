@@ -100,8 +100,15 @@ namespace Terminals.Security
 
         private static byte[] CalculateMasterPasswordKey(string password, byte[] keySalt)
         {
-            var rfbk2 = new Rfc2898DeriveBytes(password, keySalt, ITERATION_COUNT);
-            return rfbk2.GetBytes(KEY_LENGTH);            
+            // SHA1 is the original default, changing it would make the stored passwords unreadable
+#if NETFRAMEWORK
+            using (var rfbk2 = new Rfc2898DeriveBytes(password, keySalt, ITERATION_COUNT))
+            {
+                return rfbk2.GetBytes(KEY_LENGTH);
+            }
+#else
+            return Rfc2898DeriveBytes.Pbkdf2(password, keySalt, ITERATION_COUNT, HashAlgorithmName.SHA1, KEY_LENGTH);
+#endif
         }
 
         internal static string EncryptPassword(string password, string keyMaterial)

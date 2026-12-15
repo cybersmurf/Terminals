@@ -348,6 +348,8 @@ namespace Terminals
             }
         }
 
+        // Amazon S3 backup and Flickr were removed. Their properties stay, because configuration
+        // refuses unknown attributes and existing configuration files wouldn't load.
         [ConfigurationProperty("useAmazon")]
         public bool UseAmazon
         {

@@ -297,7 +297,7 @@ namespace Terminals.Integration.Import
             byte[] buffer4 = new byte[0x20];
             Array.Copy(destinationArray, destinationArray.Length - 0x10, buffer4, 0, 0x10);
             Array.Copy(destinationArray, destinationArray.Length - 0x10, buffer4, 0x10, 0x10);
-            RijndaelManaged managed = new RijndaelManaged();
+            SymmetricAlgorithm managed = Aes.Create();
             managed.KeySize = 0x100;
             managed.IV = buffer3;
             managed.Key = buffer4;
@@ -308,13 +308,13 @@ namespace Terminals.Integration.Import
         {
 
             byte[] bytes = new UnicodeEncoding().GetBytes(Password.PadRight(0x100, ' '));
-            byte[] sourceArray = new SHA1Managed().ComputeHash(bytes);
+            byte[] sourceArray = SHA1.Create().ComputeHash(bytes);
             byte[] destinationArray = new byte[0x10];
             Array.Copy(sourceArray, 0, destinationArray, 0, 0x10);
             byte[] buffer4 = new byte[0x20];
             Array.Copy(sourceArray, 0, buffer4, 0, 20);
             Array.Copy(sourceArray, 0, buffer4, 20, 12);
-            RijndaelManaged managed2 = new RijndaelManaged();
+            SymmetricAlgorithm managed2 = Aes.Create();
             managed2.KeySize = 0x100;
             managed2.IV = destinationArray;
             managed2.Key = buffer4;

@@ -270,7 +270,7 @@ namespace VncSharp
                                  ((key[i] & 0x80) >> 7)  );
  
 			// VNC uses DES, not 3DES as written in some documentation
-			DES des = new DESCryptoServiceProvider();
+			DES des = DES.Create();
 			des.Padding = PaddingMode.None;
 			des.Mode = CipherMode.ECB;
 

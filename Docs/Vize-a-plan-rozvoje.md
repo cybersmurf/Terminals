@@ -184,11 +184,17 @@ Cílem je .NET 10 (LTS do listopadu 2028), protože podpora .NET 8 skončila v l
 - [x] XML vlastností protokolu se do databáze ukládá bez deklarace kódování. SQL Server ji v .NET verzi odmítal („unable to switch the encoding“).
 - [x] Vlastnosti ovládacích prvků mají `DesignerSerializationVisibility` (analyzátor WFO1000): `Visible` u vlastností, které nastavuje designer, jinak `Hidden`.
 - [x] Testy běží na obou platformách, v CI i lokálně: 573 testů, 570 úspěšných, 3 přeskočené (s databázovými servery). Testy UI běží ve vlákně STA, testy upgradu hesel pracují s vlastní kopií souborů.
+- [x] Zastaralá API nahrazena: kontrola aktualizací přes `HttpClient`, šifrování a hashe přes `Aes.Create()`, `SHA512.Create()` atd. (stejné algoritmy, uložená hesla zůstávají čitelná), PBKDF2 přes statické `Rfc2898DeriveBytes.Pbkdf2` (dál SHA1), `TimeZoneInfo` místo `TimeZone`.
+- [x] Odstraněny nefunkční funkce **Flickr** (nahrávání snímků obrazovky; přihlašování „frob“ Flickr vypnul v roce 2012) a **záloha na Amazon S3** (AWSSDK 1.3 z roku 2011) včetně knihoven, záložek v Možnostech a instalátoru. Atributy v konfiguraci zůstávají, aby se staré soubory načetly; klíče S3 se při změně hlavního hesla smažou.
 - Otevřené:
-  - staré binární knihovny AWSSDK 1.3, FlickrNet, TransPort2006 (RAS) a ZedGraph se na .NET 10 jen přeložily, za běhu nejsou vyzkoušené; rozhodnout o odstranění nebo náhradě;
+  - náhrady za odstraněné funkce (návrh níže);
+  - TransPort2006 (RAS, vytáčené připojení) a ZedGraph (grafy v Ping a TraceRoute) se na .NET 10 přeložily a vytvoří se (testy formulářů), samotné vytáčení a kreslení grafů nejsou vyzkoušené;
   - ruční vyzkoušení .NET 10 verze: spojení RDP, VNC, ICA, VMRC a SSH (ActiveX), WMI a síťové nástroje. Zatím ověřeno jen spuštění aplikace;
-  - zastaralá API, která zatím fungují (`WebClient`, `RijndaelManaged`, konstruktor `Rfc2898DeriveBytes`);
   - instalátor a balíček pro .NET 10 a rozhodnutí, kdy se výchozí verzí stane .NET 10.
+
+Návrh náhrad za odstraněné funkce:
+- **Sdílení snímků obrazovky (místo Flickru):** v Capture Manageru „Kopírovat do schránky“ a „Uložit do složky“. Cílem může být složka synchronizovaná s OneDrive, SharePointem nebo Google Diskem, takže nejsou potřeba žádné klíče API ani účet u třetí strany. Případně později systémový dialog Sdílet ve Windows 10/11 (jen ve verzi pro .NET 10).
+- **Záloha nastavení (místo Amazon S3):** centrální úložiště už řeší SQL databáze (fáze 2–4) a kopírování dat mezi úložišti umí export do souboru SQLite. Chybí jen automatická záloha konfigurace a spojení do zvolené složky (opět třeba synchronizované s cloudem) s rotací záloh. Kdo potřebuje přímo S3 nebo kompatibilní úložiště (MinIO, Wasabi, Cloudflare R2), tomu lze přidat cíl „S3“ přes současné AWSSDK.S3, které podporuje .NET Framework 4.7.2+ i .NET 8+.
 
 ### Fáze 5 – Další rozvoj (podle priorit)
 - **Platforma:** dokončit přechod na .NET 10 (fáze 5a); odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.

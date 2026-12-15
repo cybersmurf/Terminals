@@ -57,7 +57,7 @@ namespace Unified.Encryption.Hash {
 		private static string GetMD5(string strPlain) {
 			UnicodeEncoding UE = new UnicodeEncoding();
 			byte[] HashValue, MessageBytes = UE.GetBytes(strPlain);
-			MD5 md5 = new MD5CryptoServiceProvider();
+			MD5 md5 = MD5.Create();
 			string strHex = "";
 			
 			HashValue = md5.ComputeHash(MessageBytes);
@@ -70,7 +70,7 @@ namespace Unified.Encryption.Hash {
 		private static string GetSHA1(string strPlain) {
 			UnicodeEncoding UE = new UnicodeEncoding();
 			byte[] HashValue, MessageBytes = UE.GetBytes(strPlain);
-			SHA1Managed SHhash = new SHA1Managed();
+			SHA1 SHhash = SHA1.Create();
 			string strHex = "";
 
 			HashValue = SHhash.ComputeHash(MessageBytes);
@@ -83,7 +83,7 @@ namespace Unified.Encryption.Hash {
 		private static string GetSHA256(string strPlain) {
 			UnicodeEncoding UE = new UnicodeEncoding();
 			byte[] HashValue, MessageBytes = UE.GetBytes(strPlain);
-			SHA256Managed SHhash = new SHA256Managed();
+			SHA256 SHhash = SHA256.Create();
 			string strHex = "";
 
 			HashValue = SHhash.ComputeHash(MessageBytes);
@@ -96,7 +96,7 @@ namespace Unified.Encryption.Hash {
 		private static string GetSHA384(string strPlain) {
 			UnicodeEncoding UE = new UnicodeEncoding();
 			byte[] HashValue, MessageBytes = UE.GetBytes(strPlain);
-			SHA384Managed SHhash = new SHA384Managed();
+			SHA384 SHhash = SHA384.Create();
 			string strHex = "";
 
 			HashValue = SHhash.ComputeHash(MessageBytes);
@@ -109,7 +109,7 @@ namespace Unified.Encryption.Hash {
 		private static string GetSHA512(string strPlain) {
 			UnicodeEncoding UE = new UnicodeEncoding();
 			byte[] HashValue, MessageBytes = UE.GetBytes(strPlain);
-			SHA512Managed SHhash = new SHA512Managed();
+			SHA512 SHhash = SHA512.Create();
 			string strHex = "";
 
 			HashValue = SHhash.ComputeHash(MessageBytes);
