@@ -30,6 +30,8 @@
         {
             this.AllowDesktopCompositionCheckbox = new System.Windows.Forms.CheckBox();
             this.chkUseMultimon = new System.Windows.Forms.CheckBox();
+            this.lblSelectedMonitors = new System.Windows.Forms.Label();
+            this.txtSelectedMonitors = new System.Windows.Forms.TextBox();
             this.AllowFontSmoothingCheckbox = new System.Windows.Forms.CheckBox();
             this.customSizePanel = new System.Windows.Forms.Panel();
             this.widthUpDown = new System.Windows.Forms.NumericUpDown();
@@ -70,6 +72,25 @@
             this.chkUseMultimon.TabIndex = 17;
             this.chkUseMultimon.Text = "Use all monitors (full screen only)";
             this.chkUseMultimon.UseVisualStyleBackColor = true;
+            this.chkUseMultimon.CheckedChanged += new System.EventHandler(this.ChkUseMultimon_CheckedChanged);
+            // 
+            // lblSelectedMonitors
+            // 
+            this.lblSelectedMonitors.AutoSize = true;
+            this.lblSelectedMonitors.Location = new System.Drawing.Point(314, 226);
+            this.lblSelectedMonitors.Name = "lblSelectedMonitors";
+            this.lblSelectedMonitors.Size = new System.Drawing.Size(102, 13);
+            this.lblSelectedMonitors.TabIndex = 18;
+            this.lblSelectedMonitors.Text = "Only monitors (0,1):";
+            // 
+            // txtSelectedMonitors
+            // 
+            this.txtSelectedMonitors.Enabled = false;
+            this.txtSelectedMonitors.Location = new System.Drawing.Point(422, 223);
+            this.txtSelectedMonitors.Name = "txtSelectedMonitors";
+            this.txtSelectedMonitors.Size = new System.Drawing.Size(90, 20);
+            this.txtSelectedMonitors.TabIndex = 19;
+            this.txtSelectedMonitors.TextChanged += new System.EventHandler(this.TxtSelectedMonitors_TextChanged);
             // 
             // AllowFontSmoothingCheckbox
             // 
@@ -261,6 +282,8 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.Controls.Add(this.txtSelectedMonitors);
+            this.Controls.Add(this.lblSelectedMonitors);
             this.Controls.Add(this.chkUseMultimon);
             this.Controls.Add(this.AllowDesktopCompositionCheckbox);
             this.Controls.Add(this.AllowFontSmoothingCheckbox);
@@ -290,6 +313,8 @@
 
         private System.Windows.Forms.CheckBox AllowDesktopCompositionCheckbox;
         private System.Windows.Forms.CheckBox chkUseMultimon;
+        private System.Windows.Forms.Label lblSelectedMonitors;
+        private System.Windows.Forms.TextBox txtSelectedMonitors;
         private System.Windows.Forms.CheckBox AllowFontSmoothingCheckbox;
         private System.Windows.Forms.Panel customSizePanel;
         private System.Windows.Forms.NumericUpDown widthUpDown;

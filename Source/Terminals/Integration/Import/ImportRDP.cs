@@ -48,6 +48,8 @@ namespace Terminals.Integration.Import
         internal const string USERNAME = "username:s:";
         internal const string LOADBALANCEINFO = "LoadBalanceInfo:s:";
         internal const string USEMULTIMON = "use multimon:i:";
+        internal const string SELECTEDMONITORS = "selectedmonitors:s:";
+        internal const string ENABLERDSAADAUTH = "enablerdsaadauth:i:";
 
         #endregion
 
@@ -194,6 +196,12 @@ namespace Terminals.Integration.Import
                     break;
                 case USEMULTIMON:
                     favorite.UseMultimon = ParseBoolean(propertyValue);
+                    break;
+                case SELECTEDMONITORS:
+                    favorite.SelectedMonitors = propertyValue.Trim();
+                    break;
+                case ENABLERDSAADAUTH:
+                    favorite.EnableEntraIdAuthentication = ParseBoolean(propertyValue);
                     break;
             }
         }

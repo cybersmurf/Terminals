@@ -93,11 +93,15 @@ namespace Terminals
                                                        DoubleClickDetect = this.DoubleClickDetect,
                                                        EnableCompression = this.EnableCompression,
                                                        EnableDesktopComposition = this.EnableDesktopComposition,
-                                                       EnableEncryption = this.EnableCompression,
+                                                       EnableEncryption = this.EnableEncryption,
                                                        EnableFontSmoothing = this.EnableFontSmoothing,
                                                        EnableSecuritySettings = this.EnableSecuritySettings,
                                                        EnableTLSAuthentication = this.EnableTLSAuthentication,
                                                        EnableNLAAuthentication = this.EnableNLAAuthentication,
+                                                       EnableEntraIdAuthentication = this.EnableEntraIdAuthentication,
+                                                       UseMultimon = this.UseMultimon,
+                                                       SelectedMonitors = this.SelectedMonitors,
+                                                       LoadBalanceInfo = this.LoadBalanceInfo,
                                                        EncryptedPassword = this.EncryptedPassword,
                                                        ExecuteBeforeConnect = this.ExecuteBeforeConnect,
                                                        ExecuteBeforeConnectArgs = this.ExecuteBeforeConnectArgs,
@@ -1588,6 +1592,32 @@ namespace Terminals
             set
             {
                 this["useMultimon"] = value;
+            }
+        }
+
+        [ConfigurationProperty("selectedMonitors", IsRequired = false, DefaultValue = "")]
+        public string SelectedMonitors
+        {
+            get
+            {
+                return (string)this["selectedMonitors"];
+            }
+            set
+            {
+                this["selectedMonitors"] = value;
+            }
+        }
+
+        [ConfigurationProperty("enableEntraIdAuthentication", IsRequired = false, DefaultValue = false)]
+        public bool EnableEntraIdAuthentication
+        {
+            get
+            {
+                return (bool)this["enableEntraIdAuthentication"];
+            }
+            set
+            {
+                this["enableEntraIdAuthentication"] = value;
             }
         }
 

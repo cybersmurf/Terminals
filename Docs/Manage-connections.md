@@ -51,3 +51,11 @@ Usually the connection opens in tab page inside the main window.  If you are usi
 In connection properties window, on general tab page, there is also a check box, where you can explicitly define, that you want to open this connection in new window.
 When resizing the window, the control is usually configured to scale up to maximum initial window size (at connection startup). 
 Additionally you can also enlarge the window into the full screen mode. To do so, select "View" > "Full screen" or press F11 key. To leave the fullscreen press F11 again.
+
+## Remote desktop on more monitors
+A remote desktop connection in full screen can span all local monitors. In connection properties on RDP > Display tab page check "Use all monitors (full screen only)".
+To use only some of the monitors, type their numbers into "Only monitors" text box, separated by comma, e.g. "1,0". The first number is the primary monitor of the remote session. The numbers are the same as listed by the `mstsc /l` command. Empty text box means all monitors. Older Remote Desktop clients, which don't support the selection, use all monitors.
+Import and export of `.rdp` files keeps both options (`use multimon`, `selectedmonitors`).
+
+## Sign in with Microsoft Entra ID
+Remote computers joined to Microsoft Entra ID accept sign-in by the Entra ID account. In connection properties on RDP > Security tab page check "Sign in with Microsoft Entra ID". The Remote Desktop client asks for the account in its own sign-in window, the password stored in Terminals isn't used. Use the computer name, not its IP address. It requires Windows 10 or 11 with current Remote Desktop client. Import and export of `.rdp` files keeps the option (`enablerdsaadauth`).

@@ -29,6 +29,12 @@ namespace Terminals.Data
         /// </summary>
         public Boolean UseMultimon { get; set; }
 
+        /// <summary>
+        /// Comma separated identifiers of local monitors (as listed by "mstsc /l") used together with all monitors option,
+        /// the first one is primary monitor in the remote session. Empty means all monitors.
+        /// </summary>
+        public String SelectedMonitors { get; set; }
+
         [XmlIgnore]
         public Int32 PerformanceFlags
         {
@@ -71,6 +77,7 @@ namespace Terminals.Data
                     DisableWallPaper = this.DisableWallPaper,
                     LoadBalanceInfo = this.LoadBalanceInfo,
                     UseMultimon = this.UseMultimon,
+                    SelectedMonitors = this.SelectedMonitors,
                 };
         }
     }

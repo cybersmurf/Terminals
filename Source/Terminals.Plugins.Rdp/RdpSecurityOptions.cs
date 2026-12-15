@@ -11,6 +11,11 @@ namespace Terminals.Data
         public Boolean EnableTLSAuthentication { get; set; }
         public Boolean EnableNLAAuthentication { get; set; }
 
+        /// <summary>
+        /// Sign in to the remote computer using Microsoft Entra ID account (enablerdsaadauth in rdp files).
+        /// </summary>
+        public Boolean EnableEntraIdAuthentication { get; set; }
+
         private string workingFolder;
         public String WorkingFolder
         {
@@ -45,6 +50,7 @@ namespace Terminals.Data
                     EnableEncryption = this.EnableEncryption,
                     EnableNLAAuthentication = this.EnableNLAAuthentication,
                     EnableTLSAuthentication = this.EnableTLSAuthentication,
+                    EnableEntraIdAuthentication = this.EnableEntraIdAuthentication,
                     WorkingFolder = this.WorkingFolder,
                     StartProgram = this.StartProgram
                 };

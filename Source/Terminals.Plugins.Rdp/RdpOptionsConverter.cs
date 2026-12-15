@@ -43,6 +43,7 @@ namespace Terminals.Plugins.Rdp
             userInterface.EnableFontSmoothing = favorite.EnableFontSmoothing;
             userInterface.LoadBalanceInfo = favorite.LoadBalanceInfo;
             userInterface.UseMultimon = favorite.UseMultimon;
+            userInterface.SelectedMonitors = favorite.SelectedMonitors;
         }
 
         private void ToTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -70,6 +71,7 @@ namespace Terminals.Plugins.Rdp
             security.EnableNLAAuthentication = favorite.EnableNLAAuthentication;
             security.Enabled = favorite.EnableSecuritySettings;
             security.EnableTLSAuthentication = favorite.EnableTLSAuthentication;
+            security.EnableEntraIdAuthentication = favorite.EnableEntraIdAuthentication;
             security.StartProgram = favorite.SecurityStartProgram;
             security.WorkingFolder = favorite.SecurityWorkingFolder;
         }
@@ -138,6 +140,7 @@ namespace Terminals.Plugins.Rdp
             favorite.EnableFontSmoothing = userInterface.EnableFontSmoothing;
             favorite.LoadBalanceInfo = userInterface.LoadBalanceInfo;
             favorite.UseMultimon = userInterface.UseMultimon;
+            favorite.SelectedMonitors = userInterface.SelectedMonitors;
         }
 
         private void FromTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -165,6 +168,7 @@ namespace Terminals.Plugins.Rdp
             favorite.EnableNLAAuthentication = security.EnableNLAAuthentication;
             favorite.EnableSecuritySettings = security.Enabled;
             favorite.EnableTLSAuthentication = security.EnableTLSAuthentication;
+            favorite.EnableEntraIdAuthentication = security.EnableEntraIdAuthentication;
             favorite.SecurityStartProgram = security.StartProgram;
             favorite.SecurityWorkingFolder = security.WorkingFolder;
         }

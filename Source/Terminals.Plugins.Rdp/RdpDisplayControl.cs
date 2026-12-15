@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Drawing;
 using System.Windows.Forms;
+using Terminals.Connections;
 using Terminals.Data;
 
 namespace Terminals.Forms.EditFavorite
@@ -50,6 +52,20 @@ namespace Terminals.Forms.EditFavorite
             userInterface.EnableFontSmoothing = this.AllowFontSmoothingCheckbox.Checked;
             userInterface.EnableDesktopComposition = this.AllowDesktopCompositionCheckbox.Checked;
             userInterface.UseMultimon = this.chkUseMultimon.Checked;
+            string monitors = RdpExtendedProperties.NormalizeSelectedMonitors(this.txtSelectedMonitors.Text);
+            userInterface.SelectedMonitors = monitors ?? this.txtSelectedMonitors.Text.Trim();
+        }
+
+        private void ChkUseMultimon_CheckedChanged(object sender, EventArgs e)
+        {
+            this.txtSelectedMonitors.Enabled = this.chkUseMultimon.Checked;
+        }
+
+        private void TxtSelectedMonitors_TextChanged(object sender, EventArgs e)
+        {
+            bool valid = RdpExtendedProperties.NormalizeSelectedMonitors(this.txtSelectedMonitors.Text) != null;
+            // red text is readable also in dark color mode
+            this.txtSelectedMonitors.ForeColor = valid ? SystemColors.WindowText : Color.Red;
         }
 
         private void FillFavoriteDisplayOptions(IFavorite favorite)
@@ -85,6 +101,7 @@ namespace Terminals.Forms.EditFavorite
             this.AllowFontSmoothingCheckbox.Checked = userInterface.EnableFontSmoothing;
             this.AllowDesktopCompositionCheckbox.Checked = userInterface.EnableDesktopComposition;
             this.chkUseMultimon.Checked = userInterface.UseMultimon;
+            this.txtSelectedMonitors.Text = userInterface.SelectedMonitors ?? string.Empty;
         }
     }
 }

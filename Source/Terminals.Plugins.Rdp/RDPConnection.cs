@@ -335,7 +335,40 @@ namespace Terminals.Connections
             catch (Exception exception) when (exception is COMException || exception is ArgumentException)
             {
                 Logging.Info("Unable to use all monitors in remote desktop.", exception);
+                return;
             }
+
+            this.ConfigureSelectedMonitors(rdpOptions);
+        }
+
+        private void ConfigureSelectedMonitors(RdpOptions rdpOptions)
+        {
+            try
+            {
+                if (!RdpExtendedProperties.ApplySelectedMonitors(this.client.GetOcx(), rdpOptions.UserInterface.SelectedMonitors))
+                    Logging.Info("Remote desktop client doesn't support selected monitors, all monitors are used.");
+            }
+            catch (Exception exception) when (exception is COMException || exception is ArgumentException)
+            {
+                Logging.Info("Unable to use selected monitors in remote desktop, all monitors are used.", exception);
+            }
+        }
+
+        private bool ConfigureEntraIdAuthentication()
+        {
+            try
+            {
+                if (RdpExtendedProperties.ApplyEntraIdAuthentication(this.client.GetOcx()))
+                    return true;
+
+                Logging.Info("Remote desktop client doesn't support Microsoft Entra ID authentication.");
+            }
+            catch (Exception exception) when (exception is COMException || exception is ArgumentException)
+            {
+                Logging.Info("Unable to use Microsoft Entra ID authentication in remote desktop.", exception);
+            }
+
+            return false;
         }
 
         private void ConfigureDisplayScale()
@@ -573,6 +606,8 @@ namespace Terminals.Connections
                 this.client.AdvancedSettings5.AuthenticationLevel = 2;
 
             this.nonScriptable.EnableCredSspSupport = rdpOptions.Security.EnableNLAAuthentication;
+            // Entra ID sign-in asks for the account in web dialog, stored password isn't used
+            bool entraIdSignIn = rdpOptions.Security.EnableEntraIdAuthentication && this.ConfigureEntraIdAuthentication();
 
             var audioMode = (int)rdpOptions.Redirect.Sounds;
             this.client.SecuredSettings2.AudioRedirectionMode = (audioMode >= 0 && audioMode <= 2) ? audioMode : 0;
@@ -583,7 +618,7 @@ namespace Terminals.Connections
             this.client.Domain = security.Domain;
             try
             {
-                if (!String.IsNullOrEmpty(security.Password))
+                if (!entraIdSignIn && !String.IsNullOrEmpty(security.Password))
                 {
                     if (this.nonScriptable != null)
                         this.nonScriptable.ClearTextPassword = security.Password;

@@ -104,6 +104,8 @@ namespace Terminals.Integration.Export
             AppendPropertyLine(fileContent, ImportRDP.TSGWCREDSSOURCE, favorite.TsgwCredsSource.ToString());
             AppendPropertyLine(fileContent, ImportRDP.LOADBALANCEINFO, favorite.LoadBalanceInfo);
             AppendPropertyLine(fileContent, ImportRDP.USEMULTIMON, ConvertToString(favorite.UseMultimon));
+            AppendPropertyLine(fileContent, ImportRDP.SELECTEDMONITORS, favorite.SelectedMonitors);
+            AppendPropertyLine(fileContent, ImportRDP.ENABLERDSAADAUTH, ConvertToString(favorite.EnableEntraIdAuthentication));
 
             return fileContent.ToString();
         }

@@ -56,6 +56,18 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void SelectedMonitorsAndEntraId_Imports_Values()
+        {
+            string content = ExportRdpTest.EXPECTED_CONTENT
+                .Replace("selectedmonitors:s:", "selectedmonitors:s:1,0")
+                .Replace("enablerdsaadauth:i:0", "enablerdsaadauth:i:1");
+            var fromModified = ImportFileContent(this.TestContext, content);
+            Assert.AreEqual("1,0", fromModified[0].SelectedMonitors);
+            Assert.IsTrue(fromModified[0].EnableEntraIdAuthentication);
+            Assert.IsFalse(imported[0].EnableEntraIdAuthentication, "Disabled by default");
+        }
+
+        [TestMethod]
         public void ServerNameWithPort_Imports_CorrectPort()
         {
             string modifiedContent = CreatePortInServerName();

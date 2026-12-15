@@ -39,6 +39,7 @@
             this.EnableNLAAuthenticationCheckbox = new System.Windows.Forms.CheckBox();
             this.EnableTLSAuthenticationCheckbox = new System.Windows.Forms.CheckBox();
             this.EnableEncryptionCheckbox = new System.Windows.Forms.CheckBox();
+            this.EntraIdAuthenticationCheckbox = new System.Windows.Forms.CheckBox();
             this.panel2.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -152,10 +153,21 @@
             this.EnableEncryptionCheckbox.Text = "Enable Encryption";
             this.EnableEncryptionCheckbox.UseVisualStyleBackColor = true;
             // 
+            // EntraIdAuthenticationCheckbox
+            // 
+            this.EntraIdAuthenticationCheckbox.AutoSize = true;
+            this.EntraIdAuthenticationCheckbox.Location = new System.Drawing.Point(200, 26);
+            this.EntraIdAuthenticationCheckbox.Name = "EntraIdAuthenticationCheckbox";
+            this.EntraIdAuthenticationCheckbox.Size = new System.Drawing.Size(196, 17);
+            this.EntraIdAuthenticationCheckbox.TabIndex = 36;
+            this.EntraIdAuthenticationCheckbox.Text = "Sign in with Microsoft Entra ID";
+            this.EntraIdAuthenticationCheckbox.UseVisualStyleBackColor = true;
+            // 
             // RdpSecurityControl
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.Controls.Add(this.EntraIdAuthenticationCheckbox);
             this.Controls.Add(this.EnableEncryptionCheckbox);
             this.Controls.Add(this.EnableNLAAuthenticationCheckbox);
             this.Controls.Add(this.EnableTLSAuthenticationCheckbox);
@@ -183,6 +195,7 @@
         private System.Windows.Forms.CheckBox chkConnectToConsole;
         private System.Windows.Forms.CheckBox EnableNLAAuthenticationCheckbox;
         private System.Windows.Forms.CheckBox EnableTLSAuthenticationCheckbox;
+        private System.Windows.Forms.CheckBox EntraIdAuthenticationCheckbox;
         private System.Windows.Forms.CheckBox EnableEncryptionCheckbox;
     }
 }
