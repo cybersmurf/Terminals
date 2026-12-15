@@ -38,6 +38,39 @@
       <Component Id="BclAsyncInterfacesdll" Guid="08409636-5196-4A03-A84F-D518DD003764">
         <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes"/>
       </Component>
+      <Component Id="MicrosoftBclHashCodedll" Guid="526447FB-37AE-4639-9A19-59B6B0639302">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.HashCode.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="MicrosoftBclMemorydll" Guid="B6DA3AE0-DB7D-41F9-96DE-11B370FE39AE">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Bcl.Memory.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="MicrosoftExtensionsDependencyInjectionAbstractionsdll" Guid="1AE034A8-0FC4-4B67-BE43-93F5E8C77E28">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.DependencyInjection.Abstractions.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="MicrosoftExtensionsLoggingAbstractionsdll" Guid="65163C2F-37BF-4FCC-AE78-6C898C6F738F">
+        <File Source="$(var.Terminals.TargetDir)\Microsoft.Extensions.Logging.Abstractions.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="MySqlConnectordll" Guid="AD0333C2-BDF4-4B59-8BA1-9C8583979C59">
+        <File Source="$(var.Terminals.TargetDir)\MySqlConnector.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="Npgsqldll" Guid="E09F6F7C-2070-4969-94A6-D8BE21075FDA">
+        <File Source="$(var.Terminals.TargetDir)\Npgsql.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemCollectionsImmutabledll" Guid="6F11345D-C9AC-45AF-AD44-C1C740BD37C8">
+        <File Source="$(var.Terminals.TargetDir)\System.Collections.Immutable.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemDiagnosticsDiagnosticSourcedll" Guid="FDDC1E99-3DAC-4DA2-8E1D-1E00ABFF7AAD">
+        <File Source="$(var.Terminals.TargetDir)\System.Diagnostics.DiagnosticSource.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemTextEncodingsWebdll" Guid="7C335C9F-31BA-4EB6-8A49-DC5CEEC4737F">
+        <File Source="$(var.Terminals.TargetDir)\System.Text.Encodings.Web.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemTextJsondll" Guid="2DCD0D35-67C4-4F7C-B10B-3200D6E8E2C9">
+        <File Source="$(var.Terminals.TargetDir)\System.Text.Json.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
+      <Component Id="SystemThreadingChannelsdll" Guid="88C4DD55-0715-4B27-A1EF-A62A48BF0B96">
+        <File Source="$(var.Terminals.TargetDir)\System.Threading.Channels.dll" KeyPath="yes" Checksum="yes"/>
+      </Component>
       <Component Id="MicrosoftDataSqlitedll" Guid="49D37105-560E-4A47-AA38-DB15D2EE1AA7">
         <File Source="$(var.Terminals.TargetDir)\Microsoft.Data.Sqlite.dll" KeyPath="yes" Checksum="yes"/>
       </Component>

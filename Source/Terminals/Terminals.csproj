@@ -18,6 +18,8 @@
   <ItemGroup>
     <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Npgsql" />
     <PackageReference Include="FluentValidation" GeneratePathProperty="true" />
     <PackageReference Include="SharpZipLib" />
     <PackageReference Include="System.Buffers" />
@@ -81,6 +83,8 @@
     <EmbeddedResource Include="Connections\**\*.resx" />
     <EmbeddedResource Include="Data\Sql\Migrations\SqlServer\*.sql" LogicalName="Terminals.Migrations.SqlServer.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Data\Sql\Migrations\Sqlite\*.sql" LogicalName="Terminals.Migrations.Sqlite.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Data\Sql\Migrations\PostgreSql\*.sql" LogicalName="Terminals.Migrations.PostgreSql.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Data\Sql\Migrations\MySql\*.sql" LogicalName="Terminals.Migrations.MySql.%(Filename)%(Extension)" />
     <Compile Include="Settings\**\*.cs" />
     <Compile Include="Converters\*.cs" />
     <Compile Include="Integration\**\*.cs" />
@@ -201,6 +205,8 @@
     <Compile Include="Data\Sql\SqlIdentifiers.cs" />
     <Compile Include="Data\Sql\SqlServerDialect.cs" />
     <Compile Include="Data\Sql\SqliteDialect.cs" />
+    <Compile Include="Data\Sql\PostgreSqlDialect.cs" />
+    <Compile Include="Data\Sql\MySqlDialect.cs" />
     <Compile Include="Data\FilePersisted\Groups.cs" />
     <Compile Include="Data\FilePersisted\Favorites.cs" />
     <Compile Include="Data\DataFileWatcher.cs" />
