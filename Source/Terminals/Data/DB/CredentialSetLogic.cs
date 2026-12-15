@@ -28,7 +28,9 @@ namespace Terminals.Data.DB
         {
             var copy = new DbCredentialSet
                 {
-                    Name = this.Name
+                    Name = this.Name,
+                    OwnerSid = this.OwnerSid,
+                    IsPrivate = this.IsPrivate
                 };
             CopyTo(copy);
             return copy;

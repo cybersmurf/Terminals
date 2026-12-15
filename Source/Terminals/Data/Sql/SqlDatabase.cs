@@ -21,6 +21,11 @@ namespace Terminals.Data.Sql
         /// </summary>
         internal const int AUDIT_SCHEMA_VERSION = 2;
 
+        /// <summary>
+        /// Version of the schema, which contains owners, private items and permissions of folders.
+        /// </summary>
+        internal const int ACCESS_CONTROL_SCHEMA_VERSION = 3;
+
         private int? schemaVersion;
 
         internal IDbDialect Dialect { get; }
@@ -46,6 +51,14 @@ namespace Terminals.Data.Sql
         internal bool SupportsAudit
         {
             get { return this.SchemaVersion >= AUDIT_SCHEMA_VERSION; }
+        }
+
+        /// <summary>
+        /// Gets flag, if the schema contains owners of the items and permissions of folders for Windows accounts.
+        /// </summary>
+        internal bool SupportsAccessControl
+        {
+            get { return this.SchemaVersion >= ACCESS_CONTROL_SCHEMA_VERSION; }
         }
 
         internal SqlDatabase(IDbDialect dialect, Func<string> connectionString)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Xml.Linq;
 using Terminals.Common.Connections;
 using Terminals.Data.Credentials;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
 using Terminals.Security;
 
@@ -144,8 +145,23 @@ namespace Terminals.Data.DB
 
             foreach (DbCredentialBase credentials in stored)
             {
+                // values of private items are encrypted by their owner, not by the database password
+                string userName = credentials.EncryptedUserName;
+                string domain = credentials.EncryptedDomain;
+                string password = credentials.EncryptedPassword;
+                credentials.EncryptedUserName = PrivateValueProtection.IsProtected(userName) ? null : userName;
+                credentials.EncryptedDomain = PrivateValueProtection.IsProtected(domain) ? null : domain;
+                credentials.EncryptedPassword = PrivateValueProtection.IsProtected(password) ? null : password;
+
                 var guarded = new GuardedCredential(credentials, this.persistenceSecurity);
                 guarded.UpdatePasswordByNewKeyMaterial(this.newKeyMaterial);
+
+                if (PrivateValueProtection.IsProtected(userName))
+                    credentials.EncryptedUserName = userName;
+                if (PrivateValueProtection.IsProtected(domain))
+                    credentials.EncryptedDomain = domain;
+                if (PrivateValueProtection.IsProtected(password))
+                    credentials.EncryptedPassword = password;
                 this.session.Execute(UPDATE_CREDENTIALS, new
                 {
                     credentials.Id,

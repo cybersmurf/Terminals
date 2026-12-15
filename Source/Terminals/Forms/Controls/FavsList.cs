@@ -37,6 +37,14 @@ namespace Terminals
 
         private IConnectionCommands connectionCommands;
 
+        private readonly ToolStripSeparator groupPermissionsSeparator = new ToolStripSeparator();
+
+        private readonly ToolStripMenuItem groupPermissionsMenuItem = new ToolStripMenuItem("&Permissions...");
+
+        private readonly ToolStripSeparator databasePermissionsSeparator = new ToolStripSeparator();
+
+        private readonly ToolStripMenuItem databasePermissionsMenuItem = new ToolStripMenuItem("Database &permissions...");
+
         private IFavorites PersistedFavorites
         {
             get { return this.persistence.Favorites; }
@@ -51,6 +59,41 @@ namespace Terminals
             Native.Methods.SetWindowTheme(this.historyTreeView.Handle, "Explorer", null);
 
             this.historyTreeView.DoubleClick += new EventHandler(this.HistoryTreeView_DoubleClick);
+            this.InitializePermissionsMenu();
+        }
+
+        private void InitializePermissionsMenu()
+        {
+            this.groupPermissionsMenuItem.Click += this.GroupPermissionsMenuItem_Click;
+            this.groupsContextMenu.Items.Add(this.groupPermissionsSeparator);
+            this.groupsContextMenu.Items.Add(this.groupPermissionsMenuItem);
+            this.databasePermissionsMenuItem.Click += this.DatabasePermissionsMenuItem_Click;
+            this.defaultContextMenu.Items.Add(this.databasePermissionsSeparator);
+            this.defaultContextMenu.Items.Add(this.databasePermissionsMenuItem);
+        }
+
+        /// <summary>
+        /// Permissions are available only in shared database, which supports them.
+        /// </summary>
+        private void UpdatePermissionsMenu()
+        {
+            bool available = FolderPermissionsForm.FindAccessControl(this.persistence) != null;
+            this.groupPermissionsSeparator.Visible = available;
+            this.groupPermissionsMenuItem.Visible = available;
+            this.databasePermissionsSeparator.Visible = available;
+            this.databasePermissionsMenuItem.Visible = available;
+        }
+
+        private void GroupPermissionsMenuItem_Click(object sender, EventArgs e)
+        {
+            var groupNode = this.favsTree.SelectedGroupNode;
+            if (groupNode != null)
+                FolderPermissionsForm.ShowFor(this.FindForm(), this.persistence, groupNode.Group);
+        }
+
+        private void DatabasePermissionsMenuItem_Click(object sender, EventArgs e)
+        {
+            FolderPermissionsForm.ShowFor(this.FindForm(), this.persistence, null);
         }
 
         internal void AssignServices(IPersistence persistence, ConnectionManager connectionManager,
@@ -411,6 +454,7 @@ namespace Terminals
             TreeNode clickedNode = this.favsTree.GetNodeAt(clickedPoint);
             this.favsTree.SelectedNode = clickedNode;
 
+            this.UpdatePermissionsMenu();
             if (clickedNode != null)
                 this.FavsTreeNodeMenuOpening(clickedPoint);
             else

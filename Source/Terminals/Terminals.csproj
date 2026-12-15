@@ -91,6 +91,7 @@
     <Compile Include="Services\ExternalLinks.cs" />
     <Compile Include="Data\FilePersisted\FavoritesFileSerializer.cs" />
     <Compile Include="Data\DataErrorEventArgs.cs" />
+    <Compile Include="Data\DB\Access\*.cs" />
     <Compile Include="Data\DB\ApplyValueParams.cs" />
     <Compile Include="Data\DB\AuditInfo.cs" />
     <Compile Include="Data\DB\ByIdComparer.cs" />

@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Data.DB;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
 using Tests.Connections;
 using Tests.FilePersisted;
@@ -14,14 +15,14 @@ namespace Tests.Persistence
     /// Database store of one dialect with schema created by the migrations.
     /// The store is cleared by plain SQL, so it doesn't depend on the persistence implementation.
     /// </summary>
-    internal abstract class DialectPersistenceTestStore : IPersistenceTestStore
+    internal abstract class DialectPersistenceTestStore : ISqlPersistenceTestStore
     {
         /// <summary>
         /// Order respects foreign keys, dependent tables first.
         /// </summary>
         private static readonly string[] tablesToClear =
         {
-            "FavoritesInGroup", "History", "BeforeConnectExecute", "Security", "DisplayOptions", "Favorites",
+            "GroupPermissions", "FavoritesInGroup", "History", "BeforeConnectExecute", "Security", "DisplayOptions", "Favorites",
             "Credentials", "CredentialBase"
         };
 
@@ -58,6 +59,11 @@ namespace Tests.Persistence
         public IPersistence CreatePersistence()
         {
             return TestsLab.CreateSqlPersistence(TestConnectionManager.Instance, this.Dialect);
+        }
+
+        public SqlPersistence CreatePersistence(AccessPrincipal principal)
+        {
+            return TestsLab.CreateSqlPersistence(TestConnectionManager.Instance, this.Dialect, principal);
         }
 
         public void Cleanup()

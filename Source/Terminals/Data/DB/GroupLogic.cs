@@ -176,6 +176,10 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(RemoveFavorites, favorites, this, exception, 
                     "Unable to remove favorites from group.");
             }
+            catch (Access.AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         private void TryRemoveFavorites(List<IFavorite> favorites)
@@ -192,6 +196,7 @@ namespace Terminals.Data.DB
         private void RemoveFavoritesFromDatabase(List<IFavorite> favorites)
         {
             List<DbFavorite> toRemove = favorites.Cast<DbFavorite>().ToList();
+            this.groups.Access.DemandChangeMembership(this, toRemove);
 
             using (DbSession session = this.groups.Database.OpenTransaction())
             {
@@ -207,6 +212,8 @@ namespace Terminals.Data.DB
             {
                 this.RemoveFromCachedIds(favorite);
             }
+
+            this.groups.Access.Invalidate();
         }
 
         bool IStoreIdEquals<IGroup>.StoreIdEquals(IGroup oponent)

@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using Terminals.Common.Connections;
 using Terminals.Converters;
+using Terminals.Data.DB.Access;
 using Terminals.Data.History;
 using Terminals.Data.Sql;
 using Unified;
@@ -19,6 +20,12 @@ namespace Terminals.Data.DB
         private const string INSERT_AUDIT_COLUMNS = ", [ModifiedAt], [ModifiedBy], [ModifiedFrom]";
 
         private const string INSERT_AUDIT_VALUES = ", @ModifiedAt, @ModifiedBy, @ModifiedFrom";
+
+        private const string INSERT_ACCESS_COLUMNS = ", [OwnerSid], [IsPrivate]";
+
+        private const string INSERT_ACCESS_VALUES = ", @OwnerSid, @IsPrivate";
+
+        private const string SET_ACCESS = ", [OwnerSid] = @OwnerSid, [IsPrivate] = @IsPrivate";
 
         /// <summary>
         /// {0} additional assignments, {1} additional condition
@@ -244,6 +251,8 @@ namespace Terminals.Data.DB
             this.Notes = source.Notes;
             this.Port = source.Port;
             this.ServerName = source.ServerName;
+            this.IsPrivate = source.IsPrivate;
+            this.OwnerSid = source.OwnerSid;
             this.ToolBarIconImage = source.ToolBarIconImage;
             // protocolProperties don't have a favorite Id reference, so we can overwrite complete content
             ProtocolOptions sourceProperties = source.protocolProperties.Copy();
@@ -289,14 +298,21 @@ namespace Terminals.Data.DB
             get { return this.groups.Database; }
         }
 
+        internal AccessControl Access
+        {
+            get { return this.groups.Access; }
+        }
+
         /// <summary>
         /// Inserts the favorite including all its details and assigns its new identifier.
         /// </summary>
         internal void InsertToDatabase(DbSession session)
         {
             bool audit = this.Database.SupportsAudit;
-            string sql = string.Format(INSERT, audit ? INSERT_AUDIT_COLUMNS : string.Empty,
-                audit ? INSERT_AUDIT_VALUES : string.Empty);
+            bool access = this.Access.Enabled;
+            string sql = string.Format(INSERT,
+                (audit ? INSERT_AUDIT_COLUMNS : string.Empty) + (access ? INSERT_ACCESS_COLUMNS : string.Empty),
+                (audit ? INSERT_AUDIT_VALUES : string.Empty) + (access ? INSERT_ACCESS_VALUES : string.Empty));
             this.Id = session.Insert(sql, this.ToParameters(true));
             this.Details.Save(session);
             this.isNewlyCreated = false;
@@ -313,7 +329,9 @@ namespace Terminals.Data.DB
         {
             bool withProperties = this.Details.ProtocolPropertiesLoaded;
             bool versionChecked = checkVersion && this.Version.HasValue;
-            string assignments = (withProperties ? SET_PROPERTIES : string.Empty) + this.AuditAndVersionAssignments(session);
+            string assignments = (withProperties ? SET_PROPERTIES : string.Empty) +
+                                 (this.Access.Enabled ? SET_ACCESS : string.Empty) +
+                                 this.AuditAndVersionAssignments(session);
             string condition = versionChecked ? string.Format(VERSION_CONDITION, session.Dialect.RowVersion("Version")) : string.Empty;
             string sql = string.Format(UPDATE, assignments, condition);
 
@@ -378,6 +396,8 @@ namespace Terminals.Data.DB
                 this.DesktopShare,
                 this.Notes,
                 ProtocolProperties = properties,
+                this.OwnerSid,
+                this.IsPrivate,
                 this.Version,
                 ModifiedAt = Moment.Now,
                 ModifiedBy = AuditInfo.UserName,

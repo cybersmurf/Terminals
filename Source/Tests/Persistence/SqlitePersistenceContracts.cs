@@ -56,4 +56,15 @@ namespace Tests.Persistence
             return new SqlitePersistenceTestStore();
         }
     }
+
+    [TestClass]
+    [DeploymentItem(SqlitePersistenceTestStore.NATIVE_X64, SqlitePersistenceTestStore.NATIVE_X64_DIRECTORY)]
+    [DeploymentItem(SqlitePersistenceTestStore.NATIVE_X86, SqlitePersistenceTestStore.NATIVE_X86_DIRECTORY)]
+    public class SqliteAccessControlContractTests : AccessControlContractTests
+    {
+        internal override IPersistenceTestStore CreateStore()
+        {
+            return new SqlitePersistenceTestStore();
+        }
+    }
 }

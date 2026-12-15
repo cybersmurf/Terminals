@@ -5,6 +5,7 @@ using System.Linq;
 using System.Timers;
 using Terminals.Configuration;
 using Terminals.Connections;
+using Terminals.Data.DB.Access;
 using Terminals.Data.History;
 using Terminals.Data.Sql;
 
@@ -84,6 +85,23 @@ namespace Terminals.Data.DB
         /// </summary>
         internal SqlDatabase Database { get; }
 
+        private AccessPrincipal principal;
+
+        /// <summary>
+        /// Gets or sets the Windows account, whose permissions apply. Default is the user running Terminals.
+        /// Set it before <see cref="Initialize"/>, tests use it to simulate other users.
+        /// </summary>
+        internal AccessPrincipal Principal
+        {
+            get { return this.principal ?? AccessPrincipal.Current; }
+            set { this.principal = value; }
+        }
+
+        /// <summary>
+        /// Gets the permissions of the current user in this database. Available after <see cref="Initialize"/>.
+        /// </summary>
+        internal AccessControl Access { get; private set; }
+
         internal SqlPersistence(FavoriteIcons favoriteIcons, ConnectionManager connectionManager)
             : this(favoriteIcons, connectionManager, new SqlServerDialect())
         {
@@ -134,8 +152,9 @@ namespace Terminals.Data.DB
             if(!this.TryInitializeDatabase())
                 return false;
 
-            this.groups = new Groups(this.Database);
-            this.credentials = new StoredCredentials(this.Dispatcher, this.Database);
+            this.Access = new AccessControl(this.Database, this.Principal, this.security);
+            this.groups = new Groups(this.Database, this.Access);
+            this.credentials = new StoredCredentials(this.Dispatcher, this.Database, this.Access);
             this.favorites = new Favorites(this, this.groups, this.credentials, this.connectionManager, this.favoriteIcons);
             this.groups.AssignStores(this.Dispatcher, this.favorites);
             this.connectionHistory = new ConnectionHistory(this.favorites, this.Dispatcher, this.Database);
@@ -206,14 +225,21 @@ namespace Terminals.Data.DB
         {
             this.reLoadClock.Stop();
             var clock = Stopwatch.StartNew();
-            
+            this.RefreshCache();
+            Debug.WriteLine("Updating entities at {0} [{1} ms]", Moment.Now, clock.ElapsedMilliseconds);
+            this.reLoadClock.Start();
+        }
+
+        /// <summary>
+        /// Loads changes made by others, including changed permissions.
+        /// </summary>
+        internal void RefreshCache()
+        {
+            this.Access.Invalidate();
             this.groups.RefreshCache();
             this.favorites.RefreshCache();
             this.credentials.RefreshCache();
             // nothing to update in History: possible changes are only for today, and that day item isn't cached
-
-            Debug.WriteLine("Updating entities at {0} [{1} ms]", Moment.Now, clock.ElapsedMilliseconds);
-            this.reLoadClock.Start();
         }
 
         public override string ToString()

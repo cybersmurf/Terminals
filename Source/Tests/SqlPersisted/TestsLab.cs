@@ -97,10 +97,12 @@ namespace Tests.SqlPersisted
             return CreateSqlPersistence(connectionManager, new SqlServerDialect());
         }
 
-        internal static SqlPersistence CreateSqlPersistence(ConnectionManager connectionManager, IDbDialect dialect)
+        internal static SqlPersistence CreateSqlPersistence(ConnectionManager connectionManager, IDbDialect dialect,
+            Terminals.Data.DB.Access.AccessPrincipal principal = null)
         {
             var icons = TestConnectionManager.CreateTestFavoriteIcons();
             var persistence = new SqlPersistence(icons, connectionManager, dialect);
+            persistence.Principal = principal;
             persistence.Initialize();
             return persistence;
         }

@@ -29,6 +29,14 @@ namespace Tests.Persistence
         internal IPersistence Writer { get; private set; }
 
         /// <summary>
+        /// Gets the store, on which the contract is verified.
+        /// </summary>
+        internal IPersistenceTestStore Store
+        {
+            get { return this.store; }
+        }
+
+        /// <summary>
         /// Creates the store, on which the contract is verified.
         /// </summary>
         internal abstract IPersistenceTestStore CreateStore();

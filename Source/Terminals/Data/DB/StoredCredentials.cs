@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
@@ -13,8 +14,10 @@ namespace Terminals.Data.DB
     internal class StoredCredentials : ICredentials
     {
         private const string SELECT_ALL =
-            @"SELECT cb.[Id], cb.[EncryptedUserName], cb.[EncryptedDomain], cb.[EncryptedPassword], c.[Name]
+            @"SELECT cb.[Id], cb.[EncryptedUserName], cb.[EncryptedDomain], cb.[EncryptedPassword], c.[Name]{0}
               FROM [CredentialBase] cb INNER JOIN [Credentials] c ON c.[Id] = cb.[Id]";
+
+        private const string SELECT_ACCESS_COLUMNS = ", c.[OwnerSid], c.[IsPrivate]";
 
         private const string INSERT_BASE =
             @"INSERT INTO [CredentialBase] ([EncryptedUserName], [EncryptedDomain], [EncryptedPassword])
@@ -22,6 +25,9 @@ namespace Terminals.Data.DB
 
         private const string INSERT_CREDENTIALS =
             "INSERT INTO [Credentials] ([Id], [Name]) VALUES (@Id, @Name)";
+
+        private const string INSERT_CREDENTIALS_WITH_ACCESS =
+            "INSERT INTO [Credentials] ([Id], [Name], [OwnerSid], [IsPrivate]) VALUES (@Id, @Name, @OwnerSid, @IsPrivate)";
 
         private const string UPDATE_BASE =
             @"UPDATE [CredentialBase] SET [EncryptedUserName] = @EncryptedUserName,
@@ -31,6 +37,9 @@ namespace Terminals.Data.DB
         private const string UPDATE_CREDENTIALS =
             "UPDATE [Credentials] SET [Name] = @Name WHERE [Id] = @Id";
 
+        private const string UPDATE_CREDENTIALS_WITH_ACCESS =
+            "UPDATE [Credentials] SET [Name] = @Name, [OwnerSid] = @OwnerSid, [IsPrivate] = @IsPrivate WHERE [Id] = @Id";
+
         private const string DELETE_CREDENTIALS = "DELETE FROM [Credentials] WHERE [Id] = @Id";
 
         private const string DELETE_BASE = "DELETE FROM [CredentialBase] WHERE [Id] = @Id";
@@ -39,16 +48,19 @@ namespace Terminals.Data.DB
 
         private readonly SqlDatabase database;
 
+        private readonly AccessControl access;
+
         public event EventHandler CredentialsChanged;
 
         private readonly EntitiesCache<DbCredentialSet> cache = new EntitiesCache<DbCredentialSet>();
 
         private bool isLoaded;
 
-        public StoredCredentials(DataDispatcher dispatcher, SqlDatabase database)
+        public StoredCredentials(DataDispatcher dispatcher, SqlDatabase database, AccessControl access)
         {
             this.dispatcher = dispatcher;
             this.database = database;
+            this.access = access;
         }
 
         ICredentialSet ICredentials.this[Guid id]
@@ -97,11 +109,16 @@ namespace Terminals.Data.DB
             {
                 this.dispatcher.ReportActionError(Add, toAdd, this, exception, "Unable to add credential to database");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         private void TryAdd(ICredentialSet toAdd)
         {
             var credentialToAdd = toAdd as DbCredentialSet;
+            this.access.DemandAddCredential(credentialToAdd);
             this.AddToDatabase(credentialToAdd);
             this.cache.Add(credentialToAdd);
         }
@@ -110,22 +127,17 @@ namespace Terminals.Data.DB
         {
             using (DbSession session = this.database.OpenTransaction())
             {
-                int id = session.Insert(INSERT_BASE, ToBaseParameters(credentialToAdd));
-                session.Execute(INSERT_CREDENTIALS, new { Id = id, credentialToAdd.Name });
+                int id = session.Insert(INSERT_BASE, this.ToBaseParameters(credentialToAdd));
+                string sql = this.access.Enabled ? INSERT_CREDENTIALS_WITH_ACCESS : INSERT_CREDENTIALS;
+                session.Execute(sql, new { Id = id, credentialToAdd.Name, credentialToAdd.OwnerSid, credentialToAdd.IsPrivate });
                 session.Commit();
                 credentialToAdd.Id = id;
             }
         }
 
-        private static object ToBaseParameters(DbCredentialSet credential)
+        private object ToBaseParameters(DbCredentialSet credential)
         {
-            return new
-            {
-                credential.Id,
-                credential.EncryptedUserName,
-                credential.EncryptedDomain,
-                credential.EncryptedPassword
-            };
+            return credential.ToStoredParameters(this.access, credential.IsPrivate);
         }
 
         public void Remove(ICredentialSet toRemove)
@@ -139,11 +151,22 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(Remove, toRemove, this, exception,
                                                   "Unable to remove credential from database.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(exception);
+            }
+        }
+
+        private void ReportDenied(AccessDeniedException exception)
+        {
+            this.dispatcher.ReportAccessDenied(exception.Message);
+            this.RefreshCache();
         }
 
         private void TryRemove(ICredentialSet toRemove)
         {
             var credentailToRemove = toRemove as DbCredentialSet;
+            this.access.DemandDeleteCredential(credentailToRemove);
             // if already removed by someone else, it is enough to remove it from the cache
             this.DeleteFromDatabase(credentailToRemove);
             this.cache.Delete(credentailToRemove);
@@ -170,11 +193,16 @@ namespace Terminals.Data.DB
             {
                 this.dispatcher.ReportActionError(Update, toUpdate, this, exception, "Unable to update credential set.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(exception);
+            }
         }
 
         private void TryUpdate(ICredentialSet toUpdate)
         {
             var credentialToUpdate = toUpdate as DbCredentialSet;
+            this.access.DemandEditCredential(credentialToUpdate);
             bool updated = this.UpdateInDatabase(credentialToUpdate);
 
             if (updated)
@@ -187,11 +215,18 @@ namespace Terminals.Data.DB
         {
             using (DbSession session = this.database.OpenTransaction())
             {
-                int updatedRows = session.Execute(UPDATE_BASE, ToBaseParameters(credentialToUpdate));
+                int updatedRows = session.Execute(UPDATE_BASE, this.ToBaseParameters(credentialToUpdate));
                 if (updatedRows == 0)
                     return false;
 
-                session.Execute(UPDATE_CREDENTIALS, new { credentialToUpdate.Id, credentialToUpdate.Name });
+                string sql = this.access.Enabled ? UPDATE_CREDENTIALS_WITH_ACCESS : UPDATE_CREDENTIALS;
+                session.Execute(sql, new
+                {
+                    credentialToUpdate.Id,
+                    credentialToUpdate.Name,
+                    credentialToUpdate.OwnerSid,
+                    credentialToUpdate.IsPrivate
+                });
                 session.Commit();
                 return true;
             }
@@ -240,10 +275,19 @@ namespace Terminals.Data.DB
 
         private List<DbCredentialSet> TryLoadFromDatabase()
         {
+            bool accessControl = this.access.Enabled;
+            List<DbCredentialSet> loaded;
             using (DbSession session = this.database.Open())
             {
-                return session.Query<DbCredentialSet>(SELECT_ALL);
+                loaded = session.Query<DbCredentialSet>(string.Format(SELECT_ALL, accessControl ? SELECT_ACCESS_COLUMNS : string.Empty));
             }
+
+            if (!accessControl)
+                return loaded;
+
+            loaded = loaded.Where(this.access.CanReadCredential).ToList();
+            loaded.ForEach(credential => credential.FromStored(this.access.Protection));
+            return loaded;
         }
 
         #region IEnumerable members

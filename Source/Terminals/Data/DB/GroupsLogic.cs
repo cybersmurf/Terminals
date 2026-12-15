@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
@@ -12,11 +13,19 @@ namespace Terminals.Data.DB
     /// </summary>
     internal class Groups : IGroups
     {
-        private const string SELECT_ALL = "SELECT [Id], [ParentId], [Name] FROM [Groups]";
+        private const string SELECT_ALL = "SELECT [Id], [ParentId], [Name]{0} FROM [Groups]";
 
-        private const string INSERT = "INSERT INTO [Groups] ([ParentId], [Name]) VALUES (@ParentId, @Name)";
+        private const string SELECT_ACCESS_COLUMNS = ", [OwnerSid], [IsPrivate]";
 
-        private const string UPDATE = "UPDATE [Groups] SET [ParentId] = @ParentId, [Name] = @Name WHERE [Id] = @Id";
+        private const string INSERT = "INSERT INTO [Groups] ([ParentId], [Name]{0}) VALUES (@ParentId, @Name{1})";
+
+        private const string INSERT_ACCESS_VALUES = ", @OwnerSid, @IsPrivate";
+
+        private const string UPDATE = "UPDATE [Groups] SET [ParentId] = @ParentId, [Name] = @Name{0} WHERE [Id] = @Id";
+
+        private const string SET_ACCESS = ", [OwnerSid] = @OwnerSid, [IsPrivate] = @IsPrivate";
+
+        private const string RESET_CHILDREN = "UPDATE [Groups] SET [ParentId] = NULL WHERE [ParentId] = @Id";
 
         private const string DELETE_MEMBERSHIP = "DELETE FROM [FavoritesInGroup] WHERE [GroupId] = @Id";
 
@@ -33,6 +42,8 @@ namespace Terminals.Data.DB
         private bool isLoaded;
 
         internal SqlDatabase Database { get; }
+
+        internal AccessControl Access { get; }
 
         private List<DbGroup> Cached
         {
@@ -55,9 +66,10 @@ namespace Terminals.Data.DB
             }
         }
 
-        internal Groups(SqlDatabase database)
+        internal Groups(SqlDatabase database, AccessControl access)
         {
             this.Database = database;
+            this.Access = access;
             this.cache = new EntitiesCache<DbGroup>();
         }
 
@@ -87,31 +99,54 @@ namespace Terminals.Data.DB
             {
                 this.dispatcher.ReportActionError(Add, group, this, exception, "Unable to add group to database.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         private void TryAdd(IGroup group)
         {
             DbGroup toAdd = group as DbGroup;
+            this.Access.DemandAddGroup(toAdd, ToParentId(toAdd));
 
             using (DbSession session = this.Database.Open())
             {
-                InsertGroup(session, toAdd);
+                this.InsertGroup(session, toAdd);
             }
+
+            this.Access.Invalidate();
 
             this.cache.Add(toAdd);
             this.dispatcher.ReportGroupsAdded(new List<IGroup> {toAdd});
         }
 
-        private static void InsertGroup(DbSession session, DbGroup toAdd)
+        private void InsertGroup(DbSession session, DbGroup toAdd)
         {
-            toAdd.Id = session.Insert(INSERT, ToParameters(toAdd));
+            bool access = this.Access.Enabled;
+            string sql = string.Format(INSERT, access ? SELECT_ACCESS_COLUMNS : string.Empty,
+                access ? INSERT_ACCESS_VALUES : string.Empty);
+            toAdd.Id = session.Insert(sql, ToParameters(toAdd));
+            toAdd.StoredParentId = ToParentId(toAdd);
+            toAdd.LoadedParentId = toAdd.StoredParentId;
         }
 
         private static object ToParameters(DbGroup group)
         {
+            return new { group.Id, ParentId = ToParentId(group), group.Name, group.OwnerSid, group.IsPrivate };
+        }
+
+        /// <summary>
+        /// Gets the parent to store. If the user didn't move the group, its parent hidden for the user is kept.
+        /// </summary>
+        private static int? ToParentId(DbGroup group)
+        {
             var parent = group.Parent as DbGroup;
             int? parentId = parent != null && parent.Id != 0 ? parent.Id : (int?)null;
-            return new { group.Id, ParentId = parentId, group.Name };
+            if (group.Id != 0 && parentId == group.LoadedParentId)
+                return group.StoredParentId;
+
+            return parentId;
         }
 
         /// <summary>
@@ -127,15 +162,22 @@ namespace Terminals.Data.DB
             if (toAdd.Count == 0)
                 return new List<IGroup>();
 
+            foreach (DbGroup group in toAdd)
+            {
+                this.Access.DemandAddGroup(group, ToParentId(group));
+            }
+
             using (DbSession session = this.Database.OpenTransaction())
             {
                 foreach (DbGroup group in toAdd)
                 {
-                    InsertGroup(session, group);
+                    this.InsertGroup(session, group);
                 }
 
                 session.Commit();
             }
+
+            this.Access.Invalidate();
 
             // the groups store has to know new groups, otherwise next membership update doesn't see them
             this.cache.Add(toAdd);
@@ -153,6 +195,20 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(Update, group, this, exception,
                     "Unable to update group in database");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(exception);
+            }
+        }
+
+        /// <summary>
+        /// Informs the user and replaces not saved changes by the stored state.
+        /// </summary>
+        private void ReportDenied(AccessDeniedException exception)
+        {
+            this.dispatcher.ReportAccessDenied(exception.Message);
+            this.Access.Invalidate();
+            this.RefreshCache();
         }
 
         private void TryUpdateGroup(IGroup group)
@@ -164,9 +220,17 @@ namespace Terminals.Data.DB
 
         private bool UpdateInDatabase(DbGroup toUpdate)
         {
+            int? parentId = ToParentId(toUpdate);
+            this.Access.DemandEditGroup(toUpdate, parentId);
+            string sql = string.Format(UPDATE, this.Access.Enabled ? SET_ACCESS : string.Empty);
+
             using (DbSession session = this.Database.Open())
             {
-                return session.Execute(UPDATE, ToParameters(toUpdate)) > 0;
+                bool updated = session.Execute(sql, ToParameters(toUpdate)) > 0;
+                toUpdate.StoredParentId = parentId;
+                toUpdate.LoadedParentId = (toUpdate.Parent as DbGroup)?.Id;
+                this.Access.Invalidate();
+                return updated;
             }
         }
 
@@ -194,11 +258,16 @@ namespace Terminals.Data.DB
             {
                 this.dispatcher.ReportActionError(Delete, group, this, exception, "Unable to remove group from database.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(exception);
+            }
         }
 
         private void TryDelete(IGroup group)
         {
             var toDelete = group as DbGroup;
+            this.Access.DemandDeleteGroup(toDelete);
             List<IFavorite> changedFavorites = group.Favorites;
             List<DbGroup> childs = this.CachedChilds(toDelete);
             bool deleted = this.DeleteFromDatabase(toDelete, childs);
@@ -226,11 +295,24 @@ namespace Terminals.Data.DB
                 }
 
                 var parameters = new { toDelete.Id };
+                // also children hidden for the user
+                session.Execute(RESET_CHILDREN, parameters);
                 session.Execute(DELETE_MEMBERSHIP, parameters);
+                this.DeletePermissions(session, toDelete.Id);
                 bool deleted = session.Execute(DELETE, parameters) > 0;
                 session.Commit();
+                this.Access.Invalidate();
                 return deleted;
             }
+        }
+
+        /// <summary>
+        /// Foreign key cascade may be disabled (SQLite), so the permissions are deleted explicitly.
+        /// </summary>
+        private void DeletePermissions(DbSession session, int groupId)
+        {
+            if (this.Access.Enabled)
+                AccessControl.DeleteGroupPermissions(session, groupId);
         }
 
         private List<DbGroup> CachedChilds(IGroup parent)
@@ -273,11 +355,17 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(fs => this.AddFavorites(toUpdate, fs), favorites, this, exception,
                     "Unable to add favorite to database group.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         internal void TryAddFavorites(DbGroup toUpdate, List<IFavorite> favorites)
         {
+            this.Access.DemandChangeMembership(toUpdate, favorites.Cast<DbFavorite>());
             toUpdate.UpdateFavoritesMembershipInDatabase(favorites);
+            this.Access.Invalidate();
             this.ReportGroupChanged(toUpdate);
             this.dispatcher.ReportFavoritesUpdated(favorites);
         }
@@ -325,11 +413,14 @@ namespace Terminals.Data.DB
                 {
                     var parameters = new { group.Id };
                     session.Execute(DELETE_MEMBERSHIP, parameters);
+                    this.DeletePermissions(session, group.Id);
                     session.Execute(DELETE, parameters);
                 }
 
                 session.Commit();
             }
+
+            this.Access.Invalidate();
         }
 
         /// <summary>
@@ -337,7 +428,9 @@ namespace Terminals.Data.DB
         /// </summary>
         private List<DbGroup> GetEmptyGroups()
         {
+            // connections and folders hidden for the user keep the group
             List<DbGroup> emptyGroups = this.cache.Where(group => ((IGroup)group).Favorites.Count == 0)
+                .Where(group => this.Access.CanRemoveEmptyGroup(group.Id))
                 .ToList();
 
             bool changed = true;
@@ -424,10 +517,14 @@ namespace Terminals.Data.DB
         private List<DbGroup> TryLoadFromDatabase(List<DbGroup> toRefresh)
         {
             List<GroupRow> rows;
+            bool access = this.Access.Enabled;
             using (DbSession session = this.Database.Open())
             {
-                rows = session.Query<GroupRow>(SELECT_ALL);
+                rows = session.Query<GroupRow>(string.Format(SELECT_ALL, access ? SELECT_ACCESS_COLUMNS : string.Empty));
             }
+
+            if (access)
+                rows = rows.Where(row => this.Access.CanReadGroup(row.Id)).ToList();
 
             Dictionary<int, DbGroup> known = toRefresh.ToDictionary(group => group.Id);
             var loaded = new Dictionary<int, DbGroup>();
@@ -439,16 +536,22 @@ namespace Terminals.Data.DB
                     group = new DbGroup { Id = row.Id };
 
                 group.Name = row.Name;
+                group.OwnerSid = row.OwnerSid;
+                group.IsPrivate = row.IsPrivate;
+                group.StoredParentId = row.ParentId;
                 loaded.Add(row.Id, group);
             }
 
             foreach (GroupRow row in rows)
             {
                 DbGroup parent = null;
-                if (row.ParentId.HasValue)
-                    loaded.TryGetValue(row.ParentId.Value, out parent);
+                int? parentId = access ? this.Access.FindVisibleParent(row.ParentId) : row.ParentId;
+                if (parentId.HasValue)
+                    loaded.TryGetValue(parentId.Value, out parent);
 
-                loaded[row.Id].Parent = parent;
+                DbGroup group = loaded[row.Id];
+                group.Parent = parent;
+                group.LoadedParentId = parent?.Id;
             }
 
             return loaded.Values.ToList();
@@ -491,6 +594,10 @@ namespace Terminals.Data.DB
             public int? ParentId { get; set; }
 
             public string Name { get; set; }
+
+            public string OwnerSid { get; set; }
+
+            public bool IsPrivate { get; set; }
         }
     }
 }

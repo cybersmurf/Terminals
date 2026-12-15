@@ -7,6 +7,9 @@ using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Terminals.Configuration;
 using Terminals.Data;
+using Terminals.Data.DB;
+using Terminals.Data.DB.Access;
+using Terminals.Data.Sql;
 using Tests.Connections;
 using Tests.FilePersisted;
 using Tests.SqlPersisted;
@@ -18,7 +21,7 @@ namespace Tests.Persistence
     /// see <see cref="SharedTestDatabase"/>.
     /// The store is cleared using plain ADO.NET, so it doesn't depend on the persistence implementation.
     /// </summary>
-    internal class SqlServerPersistenceTestStore : IPersistenceTestStore
+    internal class SqlServerPersistenceTestStore : ISqlPersistenceTestStore
     {
         /// <summary>
         /// Test category of tests requiring the LocalDB instance, allows to filter them out, where LocalDB isn't available.
@@ -30,7 +33,7 @@ namespace Tests.Persistence
         /// </summary>
         private static readonly string[] tablesToClear =
         {
-            "FavoritesInGroup", "History", "Favorites", "BeforeConnectExecute", "Security",
+            "GroupPermissions", "FavoritesInGroup", "History", "Favorites", "BeforeConnectExecute", "Security",
             "DisplayOptions", "Groups", "CredentialBase", "Credentials"
         };
 
@@ -48,6 +51,11 @@ namespace Tests.Persistence
         public IPersistence CreatePersistence()
         {
             return TestsLab.CreateSqlPersistence(TestConnectionManager.Instance);
+        }
+
+        public SqlPersistence CreatePersistence(AccessPrincipal principal)
+        {
+            return TestsLab.CreateSqlPersistence(TestConnectionManager.Instance, new SqlServerDialect(), principal);
         }
 
         public void Cleanup()

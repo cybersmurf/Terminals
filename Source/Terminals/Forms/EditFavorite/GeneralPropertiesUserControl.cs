@@ -37,6 +37,10 @@ namespace Terminals.Forms.EditFavorite
 
         private bool canValidate;
 
+        private readonly CheckBox privateCheckBox = new CheckBox();
+
+        private Data.DB.Access.AccessControl access;
+
         public event Action<string> ProtocolChanged;
 
         public event Action<string> ServerNameChanged;
@@ -47,6 +51,22 @@ namespace Terminals.Forms.EditFavorite
 
             this.securityPanel1.PasswordChanged += TxtPassword_TextChanged;
             this.securityPanel1.SelectedCredentailChanged += this.SecurityPanel1_SelectedCredentailChanged;
+
+            this.privateCheckBox.AutoSize = true;
+            this.privateCheckBox.Text = "&Private (only me)";
+            this.privateCheckBox.Location = new System.Drawing.Point(290, 252);
+            this.privateCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            this.privateCheckBox.Visible = false;
+            this.privateCheckBox.UseVisualStyleBackColor = true;
+            this.Controls.Add(this.privateCheckBox);
+        }
+
+        /// <summary>
+        /// Gets the private flag shown to the user.
+        /// </summary>
+        internal bool PrivateChecked
+        {
+            get { return this.privateCheckBox.Checked; }
         }
 
         private void SecurityPanel1_SelectedCredentailChanged(bool hasSelectedCredential)
@@ -81,6 +101,7 @@ namespace Terminals.Forms.EditFavorite
         internal void AssignServices(IPersistence persistence, ConnectionManager connectionManager)
         {
             this.favorites = persistence.Favorites;
+            this.access = FolderPermissionsForm.FindAccessControl(persistence);
             this.connectionManager = connectionManager;
             this.securityPanel1.AssignServices(persistence, this.settings);
         }
@@ -249,6 +270,25 @@ namespace Terminals.Forms.EditFavorite
             this.FillGeneralProrperties(favorite);
             this.securityPanel1.SaveTo(favorite.Security, this.chkSavePassword.Checked);
             this.FillDescriptionProperties(favorite);
+            this.SavePrivacy(favorite);
+        }
+
+        private void SavePrivacy(IFavorite favorite)
+        {
+            var controlled = favorite as Data.DB.Access.IAccessControlled;
+            if (controlled != null && this.privateCheckBox.Visible && this.privateCheckBox.Enabled)
+                controlled.IsPrivate = this.privateCheckBox.Checked;
+        }
+
+        private void LoadPrivacy(IFavorite favorite)
+        {
+            var controlled = favorite as Data.DB.Access.IAccessControlled;
+            this.privateCheckBox.Visible = this.access != null && controlled != null;
+            if (!this.privateCheckBox.Visible)
+                return;
+
+            this.privateCheckBox.Checked = controlled.IsPrivate;
+            this.privateCheckBox.Enabled = FolderPermissionsForm.CanChangePrivacy(this.access, controlled);
         }
 
         private void FillDescriptionProperties(IFavorite favorite)
@@ -281,6 +321,7 @@ namespace Terminals.Forms.EditFavorite
             this.chkSavePassword.Checked = this.securityPanel1.PasswordLoaded;
             this.FillDescriptionPropertiesControls(favorite);
             this.securityPanel1.FillCredentialsCombobox(favorite.Security.Credential);
+            this.LoadPrivacy(favorite);
         }
 
         private void FillGeneralPropertiesControls(IFavorite favorite)

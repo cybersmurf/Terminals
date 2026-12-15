@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
+using Terminals.Data.DB.Access;
 using Terminals.Data.FilePersisted;
 using Terminals.Data.Sql;
 
@@ -75,7 +76,17 @@ namespace Terminals.Data.DB
             if (dbFavorites.Count == 0)
                 return;
 
-            bool allUpdated = SaveDetails(dbFavorites);
+            bool allUpdated;
+            try
+            {
+                this.favorites.Access.DemandEditFavorites(dbFavorites);
+                allUpdated = SaveDetails(dbFavorites);
+            }
+            catch (AccessDeniedException exception)
+            {
+                this.favorites.ReportDenied(dbFavorites, exception);
+                return;
+            }
 
             if (allUpdated)
             {

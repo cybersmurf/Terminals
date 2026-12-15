@@ -31,6 +31,7 @@ Schema versions:
 
 * **1** - tables of Terminals 3.x and 4.0.
 * **2** - audit: `Favorites` remembers who changed the connection last time, when and from which workstation (`ModifiedBy`, `ModifiedAt`, `ModifiedFrom`), `History` stores also the user name and workstation of each connection (`UserName`, `MachineName`).
+* **3** - private items and permissions: `Favorites`, `Groups` and `Credentials` remember their owner (`OwnerSid`, security identifier of the Windows account) and if they are private (`IsPrivate`). The `GroupPermissions` table assigns permissions of folders to Windows accounts and groups. See [Private items and permissions](#private-items-and-permissions).
 
 Terminals works also with the older schema version, only without the newer features. Older Terminals versions can still use the upgraded database, the new columns are optional.
 
@@ -59,10 +60,34 @@ The connection string and the database password are stored as a part of applicat
 
 * **Concurrent changes:** If you save a connection, which was changed by someone else since you opened it, Terminals tells you who changed it, when and from which workstation, and lists the values different from yours. You decide, if your changes overwrite the stored connection, or if your changes are discarded and the stored connection is loaded. Groups and stored credentials are saved without this check, the last change wins.
 * **Refresh:** Terminals checks the database each 30 seconds and loads only new and changed connections. So wait few seconds after your colleague saves favorite changes.
-* There are no private favorites or credentials. All team members share complete database content
-* The database is shared for all users, there is no possibility to isolate favorites for each user. There is no user or groups management.
+* **Private items and permissions:** with schema version 3, see below. With older schema all team members share complete database content.
 * Database password updates are done in transaction. It should be secure to update all your stored passwords, if you already have them stored by clients.
 * If you forget the database password, clear the value of the "MasterPasswordKey" row in the Options table. In this case, there is no restore. All your passwords protected by this database password are lost.
+
+## Private items and permissions
+
+Requires schema version 3 ("Create schema" upgrades the database, SQLite is upgraded automatically). Users are identified by their Windows account, permissions can be assigned also to Windows and Active Directory groups. Membership of the current user in groups is read from its Windows logon, no LDAP query is needed.
+
+**Private items.** A connection, folder (group) or stored credential marked as "**Private (only me)**" is visible only to the account, which created it. Use the check box in connection properties, in the credential editor, or "Private folder" in folder permissions. Subfolders of a private folder are private too. Only the owner can make an item private or shared again. Items created before the upgrade have no owner; the first user, who makes such item private, becomes its owner.
+
+User name, domain and password of a private connection or credential are encrypted by the Windows account of the owner (DPAPI), not by the database password. Nobody else can read them, not even directly from the database. DPAPI keys are part of the Windows user profile: on another computer without roaming profile the owner has to enter the passwords again. The password of the RD Gateway stored in the connection protocol options is still protected by the database password.
+
+**Permissions.** Without any permission the database is open and everybody may do everything, like before. Right click the empty space in the favorites tree and select "**Database permissions...**" to restrict it, or right click a folder and select "**Permissions...**". Each entry assigns one of the levels to an account or group:
+
+| Level | Allows |
+| --- | --- |
+| Read | see the folder and connect to its connections |
+| Edit | also add, change, delete connections in the folder and move them between folders |
+| Manage | also create, rename and delete subfolders and change permissions of the folder |
+
+* Database permissions apply to connections and credentials outside of folders and to folders without own permissions. Whoever has Manage on the whole database is an administrator and manages all shared folders.
+* A folder without own permissions inherits the permissions of its parent. Own permissions replace the inherited ones, so a folder can be hidden also from people, who see its parent. A folder hidden for the user is not shown, its visible subfolders are shown under its nearest visible parent.
+* A connection in more folders gets the highest permission of them. The author of a connection, which isn't in any folder yet, can still change it.
+* Shared credentials are visible to everybody, because connections in any folder may use them; changing them needs Edit on the whole database.
+* Terminals doesn't let you remove your own Manage permission, so the database can't lose its last administrator by mistake.
+* Changes of permissions apply to other users at the next refresh (within 30 seconds).
+
+**Limits.** All clients connect to the database with the same login from the connection string, so the permissions are enforced by Terminals, not by the database. Anybody who knows the database login can read and change the rows directly with other tools; only the values of private items stay confidential. Older Terminals versions ignore owners and permissions, so don't let them use a database with permissions. Copying data to another store copies only the items visible to you.
 
 ## How to copy the data between stores
 

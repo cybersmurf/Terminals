@@ -5,6 +5,7 @@ using System.Data.Common;
 using System.Drawing;
 using System.Linq;
 using Terminals.Connections;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Sql;
 
 namespace Terminals.Data.DB
@@ -25,6 +26,8 @@ namespace Terminals.Data.DB
         /// Lightweight query used by periodical refresh to find changed favorites.
         /// </summary>
         private const string SELECT_VERSIONS = "SELECT [Id], {0} FROM [Favorites] WHERE [Protocol] IN @Protocols";
+
+        private const string SELECT_ACCESS_COLUMNS = ", [OwnerSid], [IsPrivate]";
 
         private const string SELECT_CONFLICT =
             "SELECT [Name], [Protocol], [Port], [ServerName], [Notes]{0} FROM [Favorites] WHERE [Id] = @Id";
@@ -93,6 +96,11 @@ namespace Terminals.Data.DB
             get { return this.groups.Database; }
         }
 
+        internal AccessControl Access
+        {
+            get { return this.groups.Access; }
+        }
+
         internal Favorites(SqlPersistence persistence, Groups groups, StoredCredentials credentials,
             ConnectionManager connectionManager, FavoriteIcons favoriteIcons)
         {
@@ -140,11 +148,16 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(Add, favorites, this, exception,
                     "Unable to add favorite to database.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         private void TryAdd(List<IFavorite> favorites)
         {
             List<DbFavorite> toAdd = favorites.Cast<DbFavorite>().ToList();
+            toAdd.ForEach(this.Access.DemandAddFavorite);
 
             using (DbSession session = this.Database.OpenTransaction())
             {
@@ -158,6 +171,7 @@ namespace Terminals.Data.DB
                 session.Commit();
             }
 
+            this.Access.Invalidate();
             this.cache.Add(toAdd);
             this.dispatcher.ReportFavoritesAdded(favorites);
         }
@@ -173,6 +187,27 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(Update, favorite, this, exception,
                     "Unable to update favorite in database");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(new List<DbFavorite> { favorite as DbFavorite }, exception);
+            }
+        }
+
+        /// <summary>
+        /// Informs the user and replaces not saved changes of the favorites by their stored state.
+        /// </summary>
+        internal void ReportDenied(List<DbFavorite> notSaved, AccessDeniedException exception)
+        {
+            this.dispatcher.ReportAccessDenied(exception.Message);
+            this.Access.Invalidate();
+            foreach (DbFavorite favorite in notSaved)
+            {
+                favorite.Version = null; // forces reload
+                favorite.ReleaseLoadedDetails();
+            }
+
+            this.groups.RefreshCache();
+            this.RefreshCache();
         }
 
         private void TryUpdateFavorite(IFavorite favorite)
@@ -229,6 +264,10 @@ namespace Terminals.Data.DB
 
         private bool UpdateInDatabase(DbFavorite toUpdate, bool overwrite)
         {
+            // passwords of the favorite becoming private or shared are stored again, so they have to be loaded
+            if (this.Access.DemandEditFavorite(toUpdate))
+                toUpdate.Details.Load();
+
             using (DbSession session = this.Database.OpenTransaction())
             {
                 if (!toUpdate.UpdateInDatabase(session, !overwrite))
@@ -274,6 +313,10 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(UpdateFavorite, favorite, newGroups, this, exception,
                     "Unable to update favorite and its groups in database.");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.ReportDenied(new List<DbFavorite> { favorite as DbFavorite }, exception);
+            }
         }
 
         private void TryUpdateFavorite(IFavorite favorite, List<IGroup> newGroups, bool overwrite)
@@ -318,11 +361,16 @@ namespace Terminals.Data.DB
                 this.dispatcher.ReportActionError(Delete, favorites, this, exception,
                                                   "Unable to delete favorites from database");
             }
+            catch (AccessDeniedException exception)
+            {
+                this.dispatcher.ReportAccessDenied(exception.Message);
+            }
         }
 
         private void TryDelete(List<IFavorite> favorites)
         {
             List<DbFavorite> favoritesToDelete = favorites.Cast<DbFavorite>().ToList();
+            this.Access.DemandEditFavorites(favoritesToDelete);
             List<int> ids = favoritesToDelete.Select(favorite => favorite.Id).ToList();
 
             // favorites already removed by someone else are removed only from the cache
@@ -337,6 +385,7 @@ namespace Terminals.Data.DB
                 session.Commit();
             }
 
+            this.Access.Invalidate();
             this.groups.RefreshCache();
             this.FinishRemove(favorites, favoritesToDelete);
         }
@@ -478,7 +527,9 @@ namespace Terminals.Data.DB
                 using (DbSession session = this.Database.Open())
                 {
                     string sql = string.Format(SELECT_VERSIONS, session.Dialect.SelectRowVersion("Version"));
-                    return session.Query<RowVersion>(sql, new { Protocols = knownProtocols });
+                    List<RowVersion> versions = session.Query<RowVersion>(sql, new { Protocols = knownProtocols });
+                    // favorites, which became hidden, are removed from the cache, visible again are loaded
+                    return versions.Where(row => this.Access.CanReadFavorite(row.Id)).ToList();
                 }
             }
             catch (DbException exception)
@@ -509,7 +560,7 @@ namespace Terminals.Data.DB
 
             using (DbSession session = this.Database.Open())
             {
-                string sql = string.Format(SELECT_BY_IDS, session.Dialect.SelectRowVersion("Version"));
+                string sql = string.Format(SELECT_BY_IDS, this.SelectedColumns(session));
                 for (int index = 0; index < ids.Count; index += BATCH_SIZE)
                 {
                     List<int> batch = ids.Skip(index).Take(BATCH_SIZE).ToList();
@@ -540,11 +591,18 @@ namespace Terminals.Data.DB
 
             using (DbSession session = this.Database.Open())
             {
-                List<DbFavorite> favorites = session.Query<DbFavorite>(string.Format(SELECT_BY_PROTOCOLS, session.Dialect.SelectRowVersion("Version")),
+                List<DbFavorite> favorites = session.Query<DbFavorite>(string.Format(SELECT_BY_PROTOCOLS, this.SelectedColumns(session)),
                     new { Protocols = knownProtocols });
+                favorites = favorites.Where(favorite => this.Access.CanReadFavorite(favorite.Id)).ToList();
                 favorites.ForEach(this.PrepareFavorite);
                 return favorites;
             }
+        }
+
+        private string SelectedColumns(DbSession session)
+        {
+            string version = session.Dialect.SelectRowVersion("Version");
+            return this.Access.Enabled ? version + SELECT_ACCESS_COLUMNS : version;
         }
 
         private void PrepareFavorite(DbFavorite favorite)

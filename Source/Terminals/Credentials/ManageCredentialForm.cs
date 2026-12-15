@@ -4,7 +4,9 @@ using System.Windows.Forms;
 using Terminals.Configuration;
 using Terminals.Data;
 using Terminals.Data.Credentials;
+using Terminals.Data.DB.Access;
 using Terminals.Data.Interfaces;
+using Terminals.Forms;
 
 namespace Terminals.Credentials
 {
@@ -17,6 +19,10 @@ namespace Terminals.Credentials
         private readonly ICredentialSet editedCredential;
 
         private readonly IDataValidator validator;
+
+        private readonly CheckBox privateCheckBox = new CheckBox();
+
+        private readonly AccessControl access;
 
         private ICredentials Credentials
         {
@@ -34,7 +40,26 @@ namespace Terminals.Credentials
             this.credentialsPanel1.tableLayoutPanel1.Location = new Point(78,0);
             this.credentialsPanel1.tableLayoutPanel1.Size = new Size(this.NameTextbox.Width+35,80);
             this.credentialsPanel1.LoadMRUs();
+            this.access = FolderPermissionsForm.FindAccessControl(persistence);
+            this.InitializePrivateCheckBox();
             FillControlsFromCredential();
+        }
+
+        private void InitializePrivateCheckBox()
+        {
+            this.privateCheckBox.AutoSize = true;
+            this.privateCheckBox.Text = "&Private (only me)";
+            this.privateCheckBox.Location = new Point(this.NameTextbox.Left, 120);
+            this.privateCheckBox.UseVisualStyleBackColor = true;
+            this.privateCheckBox.Visible = this.access != null;
+            this.Controls.Add(this.privateCheckBox);
+
+            var controlled = this.editedCredential as IAccessControlled;
+            if (controlled != null)
+            {
+                this.privateCheckBox.Checked = controlled.IsPrivate;
+                this.privateCheckBox.Enabled = FolderPermissionsForm.CanChangePrivacy(this.access, controlled);
+            }
         }
 
         private void FillControlsFromCredential()
@@ -127,6 +152,10 @@ namespace Terminals.Credentials
         private void UpdateFromControls(ICredentialSet toUpdate)
         {
             toUpdate.Name = this.NameTextbox.Text;
+            var controlled = toUpdate as IAccessControlled;
+            if (controlled != null && this.privateCheckBox.Visible && this.privateCheckBox.Enabled)
+                controlled.IsPrivate = this.privateCheckBox.Checked;
+
             var guarded = new GuardedCredential(toUpdate, this.persistence.Security);
             this.credentialsPanel1.SaveTo(guarded);
         }

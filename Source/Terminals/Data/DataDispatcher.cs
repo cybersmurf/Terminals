@@ -33,6 +33,12 @@ namespace Terminals.Data
         /// </summary>
         internal event EventHandler<FavoriteUpdateConflict> UpdateConflict;
 
+        /// <summary>
+        /// Occurs, when the current Windows account doesn't have permission for the change in shared database.
+        /// The change isn't saved and the stored state is loaded again. Parameter is the message for the user.
+        /// </summary>
+        internal event Action<string> AccessDenied;
+
         private int callStackCounter;
 
         private GroupsChangedArgs groups;
@@ -193,6 +199,14 @@ namespace Terminals.Data
         /// Asks the handler of UpdateConflict, how to resolve the conflict. Without handler my changes are saved,
         /// which was the behavior before the optimistic locking was introduced.
         /// </summary>
+        internal void ReportAccessDenied(string message)
+        {
+            Logging.Warn("Access denied: " + message);
+            Action<string> handler = this.AccessDenied;
+            if (handler != null)
+                handler(message);
+        }
+
         internal UpdateConflictResolution ResolveUpdateConflict(FavoriteUpdateConflict conflict)
         {
             conflict.Resolution = UpdateConflictResolution.Overwrite;

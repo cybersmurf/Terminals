@@ -140,6 +140,9 @@ namespace Terminals.Data.DB
                         credentialBase = session.QueryFirstOrDefault<DbCredentialBase>(SELECT_CREDENTIAL_BASE,
                             new { Id = securityRow.CredentialBaseId.Value });
 
+                    if (credentialBase != null)
+                        credentialBase.FromStored(this.favorite.Access.Protection);
+
                     DbDisplayOptions display = session.QueryFirstOrDefault<DbDisplayOptions>(SELECT_DISPLAY, favoriteParameter) ??
                         new DbDisplayOptions { FavoriteId = favoriteId };
 
@@ -209,13 +212,8 @@ namespace Terminals.Data.DB
 
                 if (credentials != null)
                 {
-                    var credentialParameters = new
-                    {
-                        credentials.Id,
-                        credentials.EncryptedUserName,
-                        credentials.EncryptedDomain,
-                        credentials.EncryptedPassword
-                    };
+                    // values of private favorite are encrypted by its owner
+                    object credentialParameters = credentials.ToStoredParameters(this.favorite.Access, this.favorite.IsPrivate);
 
                     if (this.Security.NewCachedCredentials || credentials.Id == 0)
                         credentials.Id = session.Insert(INSERT_CREDENTIAL_BASE, credentialParameters);

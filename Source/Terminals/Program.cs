@@ -71,6 +71,8 @@ namespace Terminals
             persistence = persistenceFactory.AuthenticateByMasterPassword(persistence, startupUi);
             PersistenceErrorForm.RegisterDataEventHandler(persistence.Dispatcher);
             UpdateConflictDialog.RegisterDataEventHandler(persistence.Dispatcher);
+            persistence.Dispatcher.AccessDenied += message => MessageBox.Show(message, "Terminals - access denied",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
             StartAutomaticBackup(settings);
 
             RunMainForm(persistence, connectionManager, favoriteIcons, commandLine);
