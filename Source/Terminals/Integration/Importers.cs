@@ -4,6 +4,8 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using Terminals.Data;
+using Terminals.Integration.Import.Devolutions;
+using Terminals.Integration.Import.JumpDesktop;
 using Terminals.Integration.Import.MRemoteNG;
 using Terminals.Integration.Import.RdcMan;
 using Terminals.Integration.Import.RoyalTs;
@@ -100,6 +102,9 @@ namespace Terminals.Integration.Import
                 providers.Add(ImportMuRD.FILE_EXTENSION, new ImportMuRD());
                 providers.Add(ImportRdcMan.FILE_EXTENSION, new ImportRdcMan(this.persistence));
                 providers.Add(ImportRoyalJson.FILE_EXTENSION, new ImportRoyalJson(this.persistence));
+                providers.Add(ImportDevolutionsRdm.FILE_EXTENSION, new ImportDevolutionsRdm());
+                providers.Add(ImportJumpDesktop.FILE_EXTENSION, new ImportJumpDesktop(ImportJumpDesktop.FILE_EXTENSION));
+                providers.Add(ImportJumpDesktop.ARCHIVE_EXTENSION, new ImportJumpDesktop(ImportJumpDesktop.ARCHIVE_EXTENSION));
             }
         }
 

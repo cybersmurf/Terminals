@@ -18,6 +18,14 @@ Supported file formats are:
 | Multiple remote desktops manager | MRC | X | - |
 | Visionapp remote desktop | VRB | X | - |
 | Microsoft remote desktop connection manager | RDG | X | - |
+| mRemoteNG | XML | X | - |
+| Royal TS (RoyalJSON document) | RJSON | X | - |
+| Devolutions Remote Desktop Manager | RDM | X | - |
+| Jump Desktop (connection or archive) | JUMP, JDZ | X | - |
+
+Devolutions Remote Desktop Manager: export the entries by "File" > "Export" as Remote Desktop Manager file (.rdm) without master key. RDP, SSH, Telnet, VNC and web browser entries are imported, other entry types are skipped. The nearest folder is imported as tag. User name and domain are taken also from credential entries and from the parent folder, when the entry inherits its credentials. Passwords are exported encrypted by Remote Desktop Manager, so they aren't imported.
+
+Jump Desktop: import a single connection file (.jump) or the exported computer list (.jdz). RDP and VNC computers are imported, Fluid connections are skipped. Tags are imported as tags and the RD Gateway of the computer is assigned to the connection. Jump Desktop doesn't export passwords and SSH tunnels aren't imported.
 
 Immediately after first time Terminals starts, you will be prompted, if you want to import RDP connections from Windows registry.
 There are stored recently used Microsoft remote desktop connections, so don't have to import them manually.
