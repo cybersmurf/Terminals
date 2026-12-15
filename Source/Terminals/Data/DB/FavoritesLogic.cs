@@ -89,6 +89,7 @@ namespace Terminals.Data.DB
             using (Database database = DatabaseConnections.CreateInstance())
             {
                 List<DbFavorite> toAdd = favorites.Cast<DbFavorite>().ToList();
+                database.Cache.AttachCredentialSets(toAdd);
                 database.AddAll(toAdd);
                 this.UpdateIconInDatabase(database, toAdd);
                 database.SaveImmediatelyIfRequested();
@@ -156,6 +157,8 @@ namespace Terminals.Data.DB
                 List<IGroup> addedGroups = database.AddToDatabase(newGroups);
                 // commit newly created groups, otherwise we cant add into them
                 database.SaveImmediatelyIfRequested();
+                // the groups store has to know new groups, otherwise next membership update doesn't see them
+                this.groups.AddToCache(database, addedGroups);
                 UpdateGroupsMembership(favorite, newGroups);
                 database.SaveImmediatelyIfRequested();
 

@@ -65,6 +65,24 @@ namespace Terminals.Data.DB
             this.AttachCredentialSet(security);
         }
 
+        /// <summary>
+        /// Newly added favorites don't reference the stored credential entity, only its cached identifier.
+        /// Attach the stored credential first and assign the reference before the favorite is added,
+        /// otherwise the credential reference is lost or the credential is inserted twice.
+        /// </summary>
+        internal void AttachCredentialSets(IEnumerable<DbFavorite> newFavorites)
+        {
+            foreach (DbFavorite favorite in newFavorites)
+            {
+                DbSecurityOptions security = favorite.Security;
+                if (security == null)
+                    continue;
+
+                this.AttachCredentialSet(security);
+                security.UpdateCredentialSetReference();
+            }
+        }
+
         private void AttachCredentialSet(DbSecurityOptions security)
         {
             DbCredentialSet credentialSet = security.ResolveCredentailFromStore();

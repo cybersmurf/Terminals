@@ -88,6 +88,19 @@ namespace Terminals.Data.DB
             }
         }
 
+        /// <summary>
+        /// Registers groups already committed to the database by another store (e.g. favorite update).
+        /// Detaches them from the database context, so they can be used by later operations.
+        /// </summary>
+        internal void AddToCache(Database database, List<IGroup> addedGroups)
+        {
+            foreach (DbGroup group in addedGroups)
+            {
+                database.Cache.DetachGoup(group);
+                this.cache.Add(group);
+            }
+        }
+
         public void Update(IGroup group)
         {
             try
