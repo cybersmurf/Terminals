@@ -14,6 +14,15 @@ namespace Terminals.Forms.Controls
 
         public const String HIDDEN_PASSWORD = "****************";
 
+        /// <summary>
+        /// Password may be a reference to external vault, which is resolved when connecting.
+        /// </summary>
+        internal const string VAULT_HINT = "Password, or reference to external vault resolved when connecting:\r\n" +
+                                           "vault:wincred:<generic credential target>\r\n" +
+                                           "vault:bitwarden:<item id or name>\r\n" +
+                                           "vault:hashicorp:<path>#<field>\r\n" +
+                                           "vault:azurekeyvault:<vault name>/<secret name>";
+
         public bool PasswordLoaded { get; private set; }
 
         public event EventHandler PasswordChanged
@@ -45,6 +54,8 @@ namespace Terminals.Forms.Controls
         {
             InitializeComponent();
             this.revealPwdButton.Click += this.RevealOrHidePwd;
+            var passwordToolTip = new ToolTip(this.components) { AutoPopDelay = 15000 };
+            passwordToolTip.SetToolTip(this.txtPassword, VAULT_HINT);
         }
 
         public void SetUserNameError(ErrorProvider errorProvider, string errroMessage)

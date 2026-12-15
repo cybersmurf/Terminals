@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Terminals.Configuration;
+using Terminals.Data;
+using Terminals.Data.Credentials;
+using Terminals.Security;
+using Terminals.Security.Vaults;
+using Tests.FilePersisted;
+
+namespace Tests.Passwords
+{
+    [TestClass]
+    public class PasswordVaultTests : FilePersistedTestLab
+    {
+        private const string SECRET = "Vault-Secret-1";
+
+        private FakeVaultEnvironment environment;
+
+        [TestInitialize]
+        public void Setup()
+        {
+            this.environment = new FakeVaultEnvironment();
+        }
+
+        [TestMethod]
+        [DataRow("vault:wincred:TERMSRV/server01", "wincred", "TERMSRV/server01")]
+        [DataRow("VAULT:HashiCorp: secret/data/db#password ", "HashiCorp", "secret/data/db#password")]
+        [DataRow("vault:azurekeyvault:my-vault/db-password", "azurekeyvault", "my-vault/db-password")]
+        public void Parse_ValidReference(string value, string provider, string reference)
+        {
+            PasswordVaultReference parsed = PasswordVaultReference.Parse(value);
+            Assert.AreEqual(provider, parsed.Provider);
+            Assert.AreEqual(reference, parsed.Reference);
+        }
+
+        [TestMethod]
+        [DataRow("password")]
+        [DataRow("vault:")]
+        [DataRow("vault:wincred")]
+        [DataRow("vault:wincred:")]
+        [DataRow("vault::reference")]
+        public void Parse_InvalidReference_ReturnsNull(string value)
+        {
+            Assert.IsNull(PasswordVaultReference.Parse(value));
+        }
+
+        [TestMethod]
+        public void Resolve_PlainPassword_ReturnsItUnchanged()
+        {
+            var vaults = new PasswordVaults(new IPasswordVault[] { new FakeVault() });
+            Assert.AreEqual("plain", vaults.Resolve("plain"));
+            Assert.IsNull(vaults.Resolve(null));
+        }
+
+        [TestMethod]
+        public void Resolve_Reference_ReturnsSecretFromVault()
+        {
+            var vault = new FakeVault();
+            var vaults = new PasswordVaults(new IPasswordVault[] { vault });
+            Assert.AreEqual(SECRET, vaults.Resolve("vault:fake:item 1"));
+            Assert.AreEqual("item 1", vault.LastReference);
+        }
+
+        [TestMethod]
+        public void Resolve_UnknownProviderOrFailure_ReturnsEmpty()
+        {
+            var vaults = new PasswordVaults(new IPasswordVault[] { new FakeVault { Fail = true } });
+            Assert.AreEqual(string.Empty, vaults.Resolve("vault:unknown:item"));
+            Assert.AreEqual(string.Empty, vaults.Resolve("vault:fake:item"));
+            Assert.AreEqual(string.Empty, vaults.Resolve("vault:fake"));
+        }
+
+        [TestMethod]
+        public void WindowsCredential_ReadsGenericCredential()
+        {
+            string target = "Terminals.Tests.Vault." + Guid.NewGuid().ToString("N");
+            WindowsCredentialStore.Write(target, "user", SECRET);
+            try
+            {
+                Assert.AreEqual(SECRET, new WindowsCredentialVault().GetSecret(target));
+            }
+            finally
+            {
+                WindowsCredentialStore.Delete(target);
+            }
+        }
+
+        [TestMethod]
+        public void WindowsCredential_Missing_Throws()
+        {
+            string target = "Terminals.Tests.Vault.Missing." + Guid.NewGuid().ToString("N");
+            Assert.Throws<VaultException>(() => new WindowsCredentialVault().GetSecret(target));
+        }
+
+        [TestMethod]
+        public void Bitwarden_Locked_Throws()
+        {
+            Assert.Throws<VaultException>(() => new BitwardenVault(this.environment).GetSecret("item"));
+            Assert.AreEqual(0, this.environment.Commands.Count, "Locked vault doesn't run the CLI.");
+        }
+
+        [TestMethod]
+        public void Bitwarden_Unlocked_RunsCliWithoutInteraction()
+        {
+            this.environment.Variables["BW_SESSION"] = "session";
+            this.environment.CommandOutput = SECRET + "\r\n";
+
+            string secret = new BitwardenVault(this.environment).GetSecret("Database server");
+
+            Assert.AreEqual(SECRET, secret);
+            Assert.AreEqual("bw get|password|Database server|--nointeraction", this.environment.Commands[0]);
+        }
+
+        [TestMethod]
+        public void HashiCorp_MissingEnvironment_Throws()
+        {
+            this.environment.Variables["VAULT_ADDR"] = "https://vault.example.local:8200";
+            Assert.Throws<VaultException>(() => new HashiCorpVault(this.environment).GetSecret("secret/data/db"));
+        }
+
+        [TestMethod]
+        public void HashiCorp_KeyValue2_ReadsFieldWithTokenAndNamespace()
+        {
+            this.SetVaultEnvironment();
+            this.environment.Variables["VAULT_NAMESPACE"] = "team";
+            this.environment.HttpResponse = "{\"data\":{\"data\":{\"password\":\"" + SECRET + "\",\"user\":\"admin\"},\"metadata\":{}}}";
+
+            string secret = new HashiCorpVault(this.environment).GetSecret("secret/data/servers/db01");
+
+            Assert.AreEqual(SECRET, secret);
+            Assert.AreEqual("https://vault.example.local:8200/v1/secret/data/servers/db01", this.environment.LastUri.AbsoluteUri);
+            Assert.AreEqual("token", this.environment.LastHeaders["X-Vault-Token"]);
+            Assert.AreEqual("team", this.environment.LastHeaders["X-Vault-Namespace"]);
+        }
+
+        [TestMethod]
+        public void HashiCorp_KeyValue1_ReadsCustomField()
+        {
+            this.SetVaultEnvironment();
+            this.environment.HttpResponse = "{\"data\":{\"secret\":\"" + SECRET + "\"}}";
+            Assert.AreEqual(SECRET, new HashiCorpVault(this.environment).GetSecret("kv/db01#secret"));
+        }
+
+        [TestMethod]
+        public void HashiCorp_MissingField_Throws()
+        {
+            this.SetVaultEnvironment();
+            this.environment.HttpResponse = "{\"data\":{\"data\":{\"user\":\"admin\"}}}";
+            Assert.Throws<VaultException>(() => new HashiCorpVault(this.environment).GetSecret("secret/data/db01"));
+        }
+
+        [TestMethod]
+        public void AzureKeyVault_UsesAzureCliTokenAndRestApi()
+        {
+            this.environment.CommandOutput = "access-token\n";
+            this.environment.HttpResponse = "{\"value\":\"" + SECRET + "\",\"id\":\"x\"}";
+
+            string secret = new AzureKeyVault(this.environment).GetSecret("my-vault/db-password");
+
+            Assert.AreEqual(SECRET, secret);
+            Assert.AreEqual("https://my-vault.vault.azure.net/secrets/db-password?api-version=7.4", this.environment.LastUri.AbsoluteUri);
+            Assert.AreEqual("Bearer access-token", this.environment.LastHeaders["Authorization"]);
+            StringAssert.StartsWith(this.environment.Commands[0], "az account|get-access-token|--resource|https://vault.azure.net");
+        }
+
+        [TestMethod]
+        [DataRow("vault")]
+        [DataRow("my vault/secret")]
+        [DataRow("vault/secret/version/extra")]
+        [DataRow("evil.example.com#/secret")]
+        public void AzureKeyVault_InvalidReference_Throws(string reference)
+        {
+            Assert.Throws<VaultException>(() => AzureKeyVault.CreateSecretUri(reference));
+        }
+
+        [TestMethod]
+        public void QuoteArgument_QuotesSpaces_RejectsShellCharacters()
+        {
+            Assert.AreEqual("\"my item\"", VaultEnvironment.QuoteArgument("my item"));
+            Assert.AreEqual("item", VaultEnvironment.QuoteArgument("item"));
+            Assert.Throws<VaultException>(() => VaultEnvironment.QuoteArgument("item & calc"));
+            Assert.Throws<VaultException>(() => VaultEnvironment.QuoteArgument("item\" x"));
+        }
+
+        [TestMethod]
+        public void VaultEnvironment_RunsCommandWithoutWindow()
+        {
+            string output = new VaultEnvironment().RunCommand("echo", "vault", "test");
+            Assert.AreEqual("vault test", output.Trim());
+        }
+
+        [TestMethod]
+        public void VaultEnvironment_MissingTool_Throws()
+        {
+            Assert.Throws<VaultException>(() => new VaultEnvironment().RunCommand("terminals-missing-vault-tool", "get"));
+        }
+
+        [TestMethod]
+        public void FavoriteWithVaultReference_ResolvedCredentials_ContainSecretButStoredReferenceStays()
+        {
+            IFavorite favorite = this.Persistence.Factory.CreateFavorite();
+            var guarded = new GuardedSecurity(this.Persistence, favorite.Security) { Vaults = new PasswordVaults(new IPasswordVault[] { new FakeVault() }) };
+            guarded.Password = "vault:fake:db01";
+            Settings settings = Settings.Instance;
+            PersistenceSecurity original = settings.PersistenceSecurity;
+            settings.PersistenceSecurity = this.Persistence.Security;
+            try
+            {
+                IGuardedSecurity resolved = guarded.GetResolvedCredentials();
+
+                Assert.AreEqual(SECRET, resolved.Password);
+                Assert.AreEqual("vault:fake:db01", guarded.Password, "The secret can't be stored in the favorite.");
+            }
+            finally
+            {
+                settings.PersistenceSecurity = original;
+            }
+        }
+
+        private void SetVaultEnvironment()
+        {
+            this.environment.Variables["VAULT_ADDR"] = "https://vault.example.local:8200/";
+            this.environment.Variables["VAULT_TOKEN"] = "token";
+        }
+
+        private class FakeVault : IPasswordVault
+        {
+            public string Name { get { return "fake"; } }
+
+            public bool Fail { get; set; }
+
+            public string LastReference { get; private set; }
+
+            public string GetSecret(string reference)
+            {
+                if (this.Fail)
+                    throw new VaultException("Failed");
+
+                this.LastReference = reference;
+                return SECRET;
+            }
+        }
+
+        private class FakeVaultEnvironment : IVaultEnvironment
+        {
+            public Dictionary<string, string> Variables { get; } = new Dictionary<string, string>();
+
+            public List<string> Commands { get; } = new List<string>();
+
+            public string CommandOutput { get; set; }
+
+            public string HttpResponse { get; set; }
+
+            public Uri LastUri { get; private set; }
+
+            public IDictionary<string, string> LastHeaders { get; private set; }
+
+            public string GetVariable(string name)
+            {
+                string value;
+                return this.Variables.TryGetValue(name, out value) ? value : null;
+            }
+
+            public string RunCommand(string fileName, params string[] arguments)
+            {
+                this.Commands.Add(fileName + " " + string.Join("|", arguments));
+                return this.CommandOutput;
+            }
+
+            public string HttpGet(Uri uri, IDictionary<string, string> headers)
+            {
+                this.LastUri = uri;
+                this.LastHeaders = headers;
+                return this.HttpResponse;
+            }
+        }
+    }
+}

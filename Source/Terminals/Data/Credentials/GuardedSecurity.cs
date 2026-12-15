@@ -1,5 +1,6 @@
 using System;
 using Terminals.Configuration;
+using Terminals.Security.Vaults;
 
 namespace Terminals.Data.Credentials
 {
@@ -24,7 +25,24 @@ namespace Terminals.Data.Credentials
             var resolved = this.securityOptions.Copy();
             IGuardedSecurity result = new GuardedSecurity(this.persistence, resolved);
             this.ResolveCredentials(resolved, this.securityOptions.Credential);
+            ResolveVaultPassword(result, this.Vaults);
             return result;
+        }
+
+        /// <summary>
+        /// Allows to replace the external vaults in tests.
+        /// </summary>
+        internal PasswordVaults Vaults { get; set; } = PasswordVaults.Default;
+
+        /// <summary>
+        /// Password stored as "vault:provider:reference" is replaced by the secret from the vault.
+        /// The secret is kept only in the resolved copy, never stored.
+        /// </summary>
+        private static void ResolveVaultPassword(IGuardedSecurity result, PasswordVaults vaults)
+        {
+            string password = result.Password;
+            if (PasswordVaultReference.IsReference(password))
+                result.Password = vaults.Resolve(password);
         }
 
         public void ResolveCredentials(ISecurityOptions result, Guid credentialId)
