@@ -36,11 +36,21 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         private const int MAX_TAGS = 100;
 
-        private static readonly HashSet<string> USED_PROPERTIES = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "TypeCode", "UniqueId", "ProtocolTypeCode", "TcpHostName", "DisplayName", "TcpPort",
-            "Domain", "Username", "UseAllMonitors", "RDGatewayUniqueId", "SshServerUniqueId"
-        };
+        /// <summary>
+        /// Longer texts aren't valid host names, user names nor identifiers; they are ignored,
+        /// so they can't be copied to many connections (e.g. gateway host name).
+        /// </summary>
+        private const int MAX_VALUE_LENGTH = 1024;
+
+        /// <summary>
+        /// Used properties by any letter case, the value is the name stored in the parsed entry.
+        /// </summary>
+        private static readonly Dictionary<string, string> USED_PROPERTIES = new[]
+            {
+                "TypeCode", "UniqueId", "ProtocolTypeCode", "TcpHostName", "DisplayName", "TcpPort",
+                "Domain", "Username", "UseAllMonitors", "RDGatewayUniqueId", "SshServerUniqueId", TAGS
+            }
+            .ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Single entry is small JSON, larger archive entries are ignored.
@@ -119,6 +129,9 @@ namespace Terminals.Integration.Import.JumpDesktop
         {
             if (string.Equals(Path.GetExtension(fileName), ARCHIVE_EXTENSION, StringComparison.OrdinalIgnoreCase))
                 return LoadArchive(fileName);
+
+            if (new FileInfo(fileName).Length > MAX_ENTRY_SIZE)
+                throw new InvalidDataException("Jump Desktop file is too large.");
 
             return new List<JObject> { ParseEntry(File.ReadAllText(fileName)) };
         }
@@ -332,20 +345,23 @@ namespace Terminals.Integration.Import.JumpDesktop
                 var entry = new JObject();
                 while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
                 {
-                    string name = (string)reader.Value;
+                    string name;
+                    bool used = USED_PROPERTIES.TryGetValue((string)reader.Value, out name);
                     if (!reader.Read())
                         break;
 
-                    JToken value = null;
-                    if (string.Equals(name, TAGS, StringComparison.OrdinalIgnoreCase))
-                        value = ReadTags(reader);
-                    else if (USED_PROPERTIES.Contains(name))
-                        value = ReadScalar(reader);
-                    else
+                    if (!used)
+                    {
                         reader.Skip();
+                        continue;
+                    }
 
+                    // the last value wins like in Json.NET, not supported value removes the previous one
+                    JToken value = name == TAGS ? ReadTags(reader) : ReadScalar(reader);
                     if (value != null)
                         entry[name] = value;
+                    else
+                        entry.Remove(name);
                 }
 
                 if (reader.TokenType != JsonToken.EndObject)
@@ -363,6 +379,10 @@ namespace Terminals.Integration.Import.JumpDesktop
                 return null;
             }
 
+            var text = reader.Value as string;
+            if (text != null && text.Length > MAX_VALUE_LENGTH)
+                return null;
+
             return new JValue(reader.Value);
         }
 
@@ -371,13 +391,20 @@ namespace Terminals.Integration.Import.JumpDesktop
             if (reader.TokenType != JsonToken.StartArray)
                 return ReadScalar(reader) == null ? null : new JArray();
 
+            // empty and repeated tags don't count to the limit
             var tags = new JArray();
+            var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (reader.Read() && reader.TokenType != JsonToken.EndArray)
             {
                 if (reader.TokenType == JsonToken.StartObject || reader.TokenType == JsonToken.StartArray)
+                {
                     reader.Skip();
-                else if (tags.Count < MAX_TAGS)
-                    tags.Add(new JValue(reader.Value));
+                    continue;
+                }
+
+                string tag = Convert.ToString(reader.Value, CultureInfo.InvariantCulture);
+                if (tags.Count < MAX_TAGS && !string.IsNullOrWhiteSpace(tag) && tag.Length <= MAX_VALUE_LENGTH && known.Add(tag.Trim()))
+                    tags.Add(new JValue(tag));
             }
 
             return tags;

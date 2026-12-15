@@ -187,6 +187,19 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void EntryWithDifferentCaseAndLongValues_ParseEntry_KeepsCanonicalNames()
+        {
+            string json = "{ \"tcphostname\": \"first\", \"TCPHOSTNAME\": \"second\", \"Username\": \"" + new string('u', 2000) +
+                          "\", \"Tags\": [null, \"\", \"Work\", \"work\"], \"DisplayName\": \"PC\", \"DisplayName\": {} }";
+
+            var entry = ImportJumpDesktop.ParseEntry(json);
+
+            CollectionAssert.AreEquivalent(new[] { "TcpHostName", "Tags" }, entry.Properties().Select(p => p.Name).ToArray());
+            Assert.AreEqual("second", (string)entry["TcpHostName"]);
+            CollectionAssert.AreEqual(new[] { "Work" }, entry["Tags"].Select(t => (string)t).ToArray());
+        }
+
+        [TestMethod]
         [DataRow("[1, 2]")]
         [DataRow("{ \"DisplayName\": \"PC\"")]
         public void NotCompleteObject_ParseEntry_Throws(string json)
