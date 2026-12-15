@@ -106,6 +106,22 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void ArchiveUnderstatingEntries_LoadArchive_CountsRealDirectoryRecords()
+        {
+            this.WriteArchive(VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER);
+            byte[] archive = File.ReadAllBytes(this.fileName);
+            int end = archive.Length - 22; // end of central directory without comment
+            Assert.AreEqual(0x06054b50u, BitConverter.ToUInt32(archive, end));
+            archive[end + 8] = 1; // entries on this disk
+            archive[end + 10] = 1; // all entries
+            archive[end + 12] = 46; // directory size
+            archive[end + 13] = 0;
+            File.WriteAllBytes(this.fileName, archive);
+
+            Assert.AreEqual(0, ImportJumpDesktop.LoadArchive(this.fileName, 3, ImportJumpDesktop.MAX_TOTAL_SIZE).Count);
+        }
+
+        [TestMethod]
         public void ArchiveOverTotalSize_LoadArchive_StopsWithinLimit()
         {
             this.WriteArchive(VNC_COMPUTER, VNC_COMPUTER, VNC_COMPUTER);

@@ -42,14 +42,20 @@ namespace Terminals.Integration.Import.JumpDesktop
 
         internal const long MAX_TOTAL_SIZE = 64L * 1024 * 1024;
 
-        /// <summary>
-        /// Central directory record of one entry is 46 bytes plus its name, extra field and comment.
-        /// </summary>
-        private const int MAX_DIRECTORY_RECORD = 512;
-
         private const int END_OF_DIRECTORY_LENGTH = 22;
 
         private const uint END_OF_DIRECTORY_SIGNATURE = 0x06054b50;
+
+        private const int ZIP64_LOCATOR_LENGTH = 20;
+
+        private const uint ZIP64_LOCATOR_SIGNATURE = 0x07064b50;
+
+        /// <summary>
+        /// Fixed part of central directory record, followed by name, extra field and comment.
+        /// </summary>
+        private const int DIRECTORY_RECORD_LENGTH = 46;
+
+        private const uint DIRECTORY_RECORD_SIGNATURE = 0x02014b50;
 
         private readonly string extension;
 
@@ -181,36 +187,78 @@ namespace Terminals.Integration.Import.JumpDesktop
         }
 
         /// <summary>
-        /// Reads the end of central directory record. Archive without it is left to ZipArchive, which rejects it.
-        /// ZIP64 archives, which store 0xFFFF entries, are refused, Jump Desktop doesn't create them.
+        /// Counts the real records of the central directory, the same way ZipArchive reads them:
+        /// from the directory offset while the record signature matches. Declared count and size
+        /// in the end record aren't trusted. Archive without end record is left to ZipArchive, which rejects it.
+        /// ZIP64 archives are refused, Jump Desktop doesn't create them.
         /// </summary>
         internal static bool IsDirectoryAllowed(Stream file, int maxEntries)
         {
             int tailLength = (int)Math.Min(file.Length, END_OF_DIRECTORY_LENGTH + ushort.MaxValue);
-            var tail = new byte[tailLength];
-            file.Position = file.Length - tailLength;
-            int offset = 0;
-            while (offset < tailLength)
-            {
-                int read = file.Read(tail, offset, tailLength - offset);
-                if (read <= 0)
-                    return false;
-
-                offset += read;
-            }
+            byte[] tail = ReadAt(file, file.Length - tailLength, tailLength);
+            if (tail == null)
+                return false;
 
             for (int index = tailLength - END_OF_DIRECTORY_LENGTH; index >= 0; index--)
             {
                 if (BitConverter.ToUInt32(tail, index) != END_OF_DIRECTORY_SIGNATURE)
                     continue;
 
+                bool zip64Locator = index >= ZIP64_LOCATOR_LENGTH &&
+                                    BitConverter.ToUInt32(tail, index - ZIP64_LOCATOR_LENGTH) == ZIP64_LOCATOR_SIGNATURE;
                 int entries = BitConverter.ToUInt16(tail, index + 10);
                 uint directorySize = BitConverter.ToUInt32(tail, index + 12);
-                return entries != ushort.MaxValue && entries <= maxEntries &&
-                       directorySize <= (long)maxEntries * MAX_DIRECTORY_RECORD;
+                uint directoryOffset = BitConverter.ToUInt32(tail, index + 16);
+                if (zip64Locator || entries == ushort.MaxValue || directorySize == uint.MaxValue || directoryOffset == uint.MaxValue)
+                    return false;
+
+                return CountDirectoryRecords(file, directoryOffset, maxEntries) <= maxEntries;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Stops counting after the limit is exceeded, so the result is at most maxEntries + 1.
+        /// </summary>
+        private static int CountDirectoryRecords(Stream file, long offset, int maxEntries)
+        {
+            int count = 0;
+            while (count <= maxEntries)
+            {
+                byte[] header = ReadAt(file, offset, DIRECTORY_RECORD_LENGTH);
+                if (header == null || BitConverter.ToUInt32(header, 0) != DIRECTORY_RECORD_SIGNATURE)
+                    break;
+
+                count++;
+                int variableLength = BitConverter.ToUInt16(header, 28) + BitConverter.ToUInt16(header, 30) + BitConverter.ToUInt16(header, 32);
+                offset += DIRECTORY_RECORD_LENGTH + variableLength;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Returns null, if the stream doesn't contain the whole requested part.
+        /// </summary>
+        private static byte[] ReadAt(Stream file, long position, int length)
+        {
+            if (position < 0 || position + length > file.Length)
+                return null;
+
+            var buffer = new byte[length];
+            file.Position = position;
+            int offset = 0;
+            while (offset < length)
+            {
+                int read = file.Read(buffer, offset, length - offset);
+                if (read <= 0)
+                    return null;
+
+                offset += read;
+            }
+
+            return buffer;
         }
 
         /// <summary>
