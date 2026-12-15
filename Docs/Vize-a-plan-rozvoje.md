@@ -1,0 +1,179 @@
+# Terminals – analýza, vize a plán rozvoje
+
+*Stav k 15. 12. 2026. Analýza vychází z `master` (7c4b2ba) a z větve `origin/46-putty` (a0eddf1).*
+
+## 1. Shrnutí
+
+- **Co to je:** WinForms klient pro správu mnoha vzdálených připojení v záložkách (RDP, VNC, VMRC, SSH, Telnet, ICA, HTTP/S). Asi 127 tis. řádků C#, z toho 49 tis. v hlavním projektu `Terminals`. Poslední vydání 4.0.1 (2017), projekt hledá správce.
+- **Skutečný vývoj neprobíhá v `master`, ale ve větvi `46-putty`:** má o 87 commitů víc (poslední z 22. 3. 2026). Projekty jsou v SDK formátu, cílí na .NET Framework 4.8, NuGet balíčky se spravují centrálně, testy běží na MSTest v4 a CI na GitHub Actions. `master` je stále na .NET 4.0 a starých `packages.config`. **Každý další rozvoj by měl vycházet z `46-putty`.**
+- **Úložiště připojení:** XML soubory (výchozí) nebo **jen MS SQL Server**. SQL vrstva je na SQL Server navázaná na několika místech: model EDMX (Entity Framework 5) je vygenerovaný z databáze, zápisy jdou přes 34 uložených procedur v T-SQL, používají se typy `xml` a `IDENTITY`, dotazy na `sys.databases`, třída `SqlDataSourceEnumerator` a nastavení postavené na `SqlConnectionStringBuilder`. Přidat další databázi tak, že se jen vymění provider, nepůjde. Datovou vrstvu je nutné přepsat (~4,3 tis. řádků v `Data/DB`).
+- **Doporučení:** napsat novou, na databázi nezávislou SQL vrstvu nad ADO.NET a Dappern, se schématem verzovaným migracemi pro každý dialekt. První várka: **SQLite** (lokální, náhrada XML), **PostgreSQL**, **MariaDB/MySQL** a dál **SQL Server** (zpětně kompatibilní se stávajícími databázemi). Tato vrstva poběží beze změny na .NET 4.8 i na budoucím .NET 8/10.
+
+## 2. Analýza současného stavu
+
+### 2.1 Architektura
+
+| Oblast | Stav |
+|---|---|
+| UI | WinForms, vlastní TabControl, ActiveX `MSTSCLib` pro RDP |
+| Protokoly | Pluginy `Terminals.Plugins.*` (Rdp, Vnc, Vmrc, Ica, Web, Putty), společné rozhraní v `Terminals.Common` |
+| Persistence | Rozhraní `IPersistence` (Favorites, Groups, Credentials, ConnectionHistory, Factory, Security), dvě implementace: `FilePersistence` (TYPE_ID 0) a `SqlPersistence` (TYPE_ID 1) |
+| Výběr úložiště | `PersistenceFactory.CreateNewInstance()` – jednoduchý `if`; při chybě SQL se nabídne návrat k souborům |
+| Konfigurace | `TerminalsConfigurationSection`: `PersistenceType` (byte), `EncryptedConnectionString`, `DatabaseMasterPasswordHash` |
+| Bezpečnost | Hesla šifrovaná klíčem z hlavního hesla (`PasswordFunctions2`, PBKDF2, 2121 iterací); v DB vlastní „databázové hlavní heslo“ |
+| Import/export | Terminals XML, .rdp, vRD, muRD, RDCMan, registry RDP; export do Terminals, .rdp, Android RD |
+| Testy | ~320 testovacích metod, z toho sada `SqlPersisted` proti LocalDB (`Terminals.mdf`) |
+
+Abstrakce `IPersistence` je dobrý základ. Zbytek aplikace s úložištěm pracuje přes rozhraní, takže nové úložiště jde přidat bez zásahu do UI pro práci s oblíbenými položkami.
+
+### 2.2 Kde je SQL vrstva svázaná s MS SQL Serverem
+
+| # | Místo | Problém pro jiné databáze |
+|---|---|---|
+| 1 | `Data/DB/SQLPersistence.edmx` | Model EF5 vygenerovaný z databáze; SSDL má natvrdo `Provider="System.Data.SqlClient"`, `ProviderManifestToken="2008"` |
+| 2 | 34 uložených procedur (`Resources/Database/Migrations/1.0.0`) | Mapování INSERT/UPDATE/DELETE a importy funkcí; SQLite procedury nemá a jinde by se musely přepsat do jiného dialektu |
+| 3 | Schéma (11 tabulek) | `xml` (ProtocolProperties), `varbinary(max)`, `IDENTITY`, `bit`, `datetime`, rozšířené vlastnosti `sp_addextendedproperty` |
+| 4 | `DatabaseConnections.cs` | Konstanta `PROVIDER = "System.Data.SqlClient"`, dotaz `SELECT name FROM sys.databases` |
+| 5 | `ServerInstancesSearcher.cs` | `SqlDataSourceEnumerator` (SQL Browser) |
+| 6 | `PersistenceOptionPanel`, `SqlConnectionForm` | UI postavené na `SqlConnectionStringBuilder`, Windows/SQL autentizace |
+| 7 | Vznik a verze schématu | Ruční skript nebo kopie `.mdf`; tabulka `Versions` existuje, ale verzování schématu není dodělané (`// todo enable database versioning`) |
+| 8 | Testy | LocalDB + přiložený `.mdf` |
+
+Míru provázanosti s EF ukazuje i to, že `DatabaseConnections.CreateInstance()` se volá na 27 místech ve 13 souborech. Logika počítá s chováním `ObjectContext` (`Attach`, `ObjectStateManager`, `EntityException`).
+
+### 2.3 Další zjištění
+
+- **Mrtvý kód:** `Data/DB/DataBase.cs` není v `.csproj` (starší verze kontextu).
+- **Souběžné úpravy:** synchronizace mezi klienty znamená, že každých 30 s se znovu načtou všechna data z cache. Kontrola konfliktů (rowversion nebo časová značka) chybí a dokumentace sama přiznává, že požadavek „může selhat, pak restartujte aplikaci“.
+- **Žádné soukromé položky ani práva:** všichni uživatelé databáze vidí všechno.
+- **Přechod mezi úložišti** jde jen přes export a import, i pro hesla.
+- **Zastaralé závislosti:** EF 5 (2012), AWSSDK 1.3 (S3 pro snímky obrazovky), FlickrNet, SharpPcap a další knihovny pro .NET 2.0 (VncSharp, zlib.net, Metro, Socks, HexEditor).
+- **KDF:** 2121 iterací PBKDF2 je na dnešní poměry málo.
+
+## 3. Vize
+
+> **Terminals jako spolehlivý týmový správce připojení:** jedno místo pro připojení a přihlašovací údaje, uložené tam, kde to tým potřebuje (lokálně, v SQLite, nebo sdíleně v SQL Serveru, PostgreSQL či MariaDB), s bezpečným sdílením a s moderní platformou, na které se dá dál rozvíjet.
+
+Pilíře:
+
+1. **Úložiště podle volby uživatele:** soubor, SQLite, SQL Server, PostgreSQL, MariaDB/MySQL. Schéma se v prázdné databázi založí a při upgradu aktualizuje samo.
+2. **Týmová práce:** soukromé a sdílené položky, inkrementální synchronizace, řešení konfliktů, audit připojení.
+3. **Bezpečnost:** externí trezory hesel (Windows Credential Manager, KeePass, Bitwarden, HashiCorp Vault, Azure Key Vault), silnější KDF.
+4. **Moderní platforma:** .NET 8/10 (WinForms), High-DPI, tmavý režim, WebView2 místo IE, distribuce přes winget/MSIX.
+
+## 4. Rozšíření databází – návrh řešení
+
+### 4.1 Varianty
+
+| Varianta | Pro | Proti | Verdikt |
+|---|---|---|---|
+| A. Zůstat na EF5 + EDMX a přidat providery | Nejmenší zásah na první pohled | SSDL je pro každý provider jiný, providery pro EF5 v podstatě neexistují, slepá cesta | ✗ |
+| B. EF6 Code First (bez EDMX a procedur) | ORM zůstane, providery pro SQL Server, PostgreSQL i MySQL existují | Migrace EF6 neumí rozumně víc providerů najednou; SQLite provider pro EF6 je slabý (bez migrací); stejně je nutné přepsat logiku závislou na `ObjectContext` | ~ |
+| C. EF Core | Nejlepší podpora providerů | Na .NET Framework jen EF Core 3.1 (bez podpory); smysl dává až po přechodu na .NET 8+ | později |
+| **D. ADO.NET + Dapper + SQL pro jednotlivé dialekty + vlastní migrace** | Malé a průhledné, jde na net48 (net461+) i net8; funguje s Microsoft.Data.SqlClient, Microsoft.Data.Sqlite, Npgsql, MySqlConnector; žádný návrhář | Ruční SQL (11 tabulek, jednoduché dotazy), vlastní mapování | **✓ doporučeno** |
+
+Varianta D se navíc dobře hodí k pozdějšímu přechodu na .NET 8+: datová vrstva se nebude psát podruhé.
+
+### 4.2 Cílová architektura
+
+```
+IPersistence
+ ├─ FilePersistence            (beze změny)
+ └─ DbPersistence              (nová, nahradí SqlPersistence)
+      ├─ IDbDialect            (pro každou databázi zvlášť)
+      │    ├─ SqlServerDialect   (Microsoft.Data.SqlClient)
+      │    ├─ SqliteDialect      (Microsoft.Data.Sqlite)
+      │    ├─ PostgreSqlDialect  (Npgsql)
+      │    └─ MySqlDialect       (MySqlConnector, MariaDB i MySQL)
+      ├─ Repositories          (Favorites, Groups, Credentials, History, Options – Dapper)
+      ├─ SchemaMigrator        (verzované skripty /Migrations/<dialekt>/NNN_*.sql, tabulka Versions)
+      └─ ChangeTracker         (inkrementální refresh podle LastModified/RowVersion)
+```
+
+`IDbDialect` zapouzdří:
+- vytvoření připojení (`DbProviderFactory`) a builder připojovacího řetězce,
+- test připojení, výpis databází nebo schémat, případně nalezení serverů,
+- rozdíly v SQL (vrácení vygenerovaného ID, stránkování, `UPSERT`, typy pro bool, datum a bloby),
+- sadu migračních skriptů.
+
+### 4.3 Přenositelné schéma (verze 2)
+
+| Dnes (MS SQL) | Nově |
+|---|---|
+| `xml` ProtocolProperties | text (`nvarchar(max)` / `TEXT`), obsah zůstává XML a později může být JSON |
+| `varbinary(max)` | BLOB / `bytea` / `longblob` |
+| `IDENTITY` | autoincrement / `GENERATED ALWAYS AS IDENTITY` / `AUTO_INCREMENT` |
+| `bit` | bool / `INTEGER 0/1` |
+| `datetime` | UTC, typ podle dialektu |
+| uložené procedury | SQL v aplikaci (Dapper) |
+| – | nově `LastModified` (UTC) a `RowVersion` (int) u hlavních tabulek |
+
+**Zpětná kompatibilita se SQL Serverem:** dialekt SQL Serveru rozpozná databázi verze 1.0.0 a migrace 2.0 přidá jen nové sloupce. Typ `xml` může zůstat, protože se dá číst i zapisovat jako text. Uložené procedury se mohou nechat v databázi, nová vrstva je jen nebude volat. Starší klienti 4.x tak budou moct po přechodnou dobu dál fungovat.
+
+### 4.4 Konfigurace a UI
+
+- Nové nastavení `DatabaseProvider` (řetězec: `SqlServer|Sqlite|PostgreSql|MySql`). Hodnota `PersistenceType = 1` bez provideru znamená SQL Server, takže stávající instalace se nerozbijí.
+- Panel „Úložiště dat“: volba Soubor / Databáze, pod ní výběr provideru a editor připojení pro daný provider (pro SQL Server zůstane stávající formulář, pro ostatní obecný `DbConnectionStringBuilder` nebo jednoduchý formulář server/port/databáze/uživatel/heslo; pro SQLite výběr souboru).
+- Tlačítka **Otestovat připojení**, **Vytvořit / aktualizovat schéma** a **Nastavit heslo databáze** (to existuje už dnes).
+- **Průvodce kopírováním dat** mezi úložišti (Soubor ↔ DB, DB ↔ DB) postavený nad `IPersistence`, takže bude fungovat pro jakoukoliv dvojici. Hesla se přitom přešifrují.
+
+### 4.5 Rizika
+
+- **SQLite na síťovém disku** není vhodné pro souběžný týmový přístup (zamykání přes SMB). SQLite bude určené pro lokálního uživatele a pro týmy se doporučí server.
+- **Rozsah přepisu:** logika v `Data/DB` je navázaná na stav `ObjectContext`. Proto se nejdřív napíšou charakterizační testy nad `IPersistence` a ty pak musí projít beze změny.
+- **Přechodná doba:** dvě implementace SQL Serveru (stará EF a nová Dapper) by měly existovat jen dočasně, za přepínačem, a pak se stará odstraní.
+
+## 5. Plán
+
+Odhady jsou hrubé, pro jednoho vývojáře na plný úvazek.
+
+### Fáze 0 – Základ (1–2 týdny)
+- [x] Rozhodnout základ: pracuje se nad `46-putty` ve větvi `feature/db-providers`, technologie Dapper (rozhodnuto 15. 12. 2026).
+- [ ] Zelené CI. Lokálně (VS 2026, LocalDB) build i všechny testy procházejí. CI na GitHubu na `46-putty` padá od března 2026, logy už nejsou dostupné a krok s LocalDB je zakomentovaný. Oprava vyžaduje běhy na GitHubu.
+- [x] Smazat mrtvý `Data/DB/DataBase.cs`.
+- [x] **Sdílená sada testů nad `IPersistence`** v `Source/Tests/Persistence`: 21 testů (oblíbené položky, skupiny, přihlašovací údaje, historie), které běží proti `FilePersistence` i `SqlPersistence` (42 běhů). Data zapisuje jedna instance a ověřuje je nová instance nad stejným úložištěm, bez znalosti EF. Nová úložiště přidají jen vlastní `IPersistenceTestStore`. Testy pro SQL Server mají kategorii `SqlServer`.
+- [x] Opravy chyb SQL vrstvy, které sada odhalila:
+  - nová položka přidaná přes `Add` ztratila vazbu na uložené přihlašovací údaje (týká se importu);
+  - skupina založená přes `UpdateFavorite` chyběla v mezipaměti, takže další změna skupin položku z ní neodebrala.
+
+### Fáze 1 – Abstrakce databáze (2 týdny)
+- [ ] `IDbDialect`, `DbProviderRegistry`, nastavení `DatabaseProvider` se zpětnou kompatibilitou.
+- [ ] Přesunout kód svázaný se SQL Serverem (`DatabaseConnections`, `ServerInstancesSearcher`, části UI) do `SqlServerDialect`.
+- [ ] `PersistenceFactory` vybírá úložiště podle typu a provideru.
+
+### Fáze 2 – Nová datová vrstva (4–6 týdnů)
+- [ ] `SchemaMigrator` + skripty v2 pro SQL Server (upgrade z 1.0.0 i čistá instalace).
+- [ ] Repozitáře nad Dapperem a `DbPersistence` implementující `IPersistence`.
+- [ ] Hesla a databázové hlavní heslo (přenést `DatabasePasswordUpdate` do transakce).
+- [ ] Sdílená sada testů projde proti SQL Serveru přes novou vrstvu.
+- [ ] Odstranit EF5, EDMX a šablony T4.
+
+### Fáze 3 – Nové databáze (3–4 týdny)
+- [ ] **SQLite** (lokální soubor; ideální pro testy v CI bez serveru).
+- [ ] **PostgreSQL**.
+- [ ] **MariaDB / MySQL** (MySqlConnector).
+- [ ] UI pro volbu provideru a editor připojení, vytvoření schématu jedním tlačítkem.
+- [ ] CI: matice testů podle provideru (SQLite vždy; PostgreSQL a MySQL jako služby na runneru).
+- [ ] Dokumentace: aktualizovat `Store-data-in-SQL-database.md`.
+
+### Fáze 4 – Migrace dat a týmová práce (3–4 týdny)
+- [ ] Průvodce kopírováním dat mezi úložišti.
+- [ ] Inkrementální refresh místo načítání všeho každých 30 s (`WHERE LastModified > @since`).
+- [ ] Optimistické zamykání (`RowVersion`) a dialog pro řešení konfliktu.
+- [ ] Audit: tabulka `History` rozšířená o uživatele a stanici.
+
+### Fáze 5 – Další rozvoj (podle priorit)
+- **Platforma:** přechod na .NET 8/10 WinForms; odstranit nebo nahradit knihovny pro .NET 2.0 (AWSSDK 1.3, FlickrNet, SharpPcap…); WebView2 místo IE; High-DPI, tmavý režim.
+- **Bezpečnost:** externí trezory hesel (Windows Credential Manager, KeePass, Bitwarden, Vault, Azure Key Vault), silnější KDF s migrací uložených hesel, DPAPI pro konfiguraci.
+- **Týmové funkce:** soukromé a sdílené složky, role a práva (napojení na skupiny AD/LDAP).
+- **Protokoly:** dokončit integraci PuTTY (#46), RD Gateway, více monitorů.
+- **Import:** mRemoteNG, Royal TS, aktualizace RDCMan.
+- **Distribuce:** podepsané buildy, winget a MSIX, aktualizace z GitHub Releases.
+
+## 6. Otevřená rozhodnutí
+
+1. **Základní větev:** sloučit `46-putty` do `master`, nebo pracovat přímo nad `46-putty`?
+2. **Které databáze jako první:** navrženo SQLite + PostgreSQL + MariaDB/MySQL (plus zachovaný SQL Server). Je potřeba i Oracle nebo Firebird?
+3. **Technologie:** Dapper (doporučeno) nebo EF6?
+4. **Pořadí:** rozšíření databází na .NET 4.8 a potom přechod na .NET 8+ (doporučeno, Dapper vrstva se nemusí přepisovat), nebo nejdřív platforma?
+5. **Upstream:** posílat změny jako PR do `Terminals-Origin/Terminals`, nebo vyvíjet ve vlastním forku?
