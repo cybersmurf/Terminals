@@ -49,6 +49,7 @@ namespace Terminals.Forms.EditFavorite
             userInterface.DisableTheming = this.chkDisableThemes.Checked;
             userInterface.EnableFontSmoothing = this.AllowFontSmoothingCheckbox.Checked;
             userInterface.EnableDesktopComposition = this.AllowDesktopCompositionCheckbox.Checked;
+            userInterface.UseMultimon = this.chkUseMultimon.Checked;
         }
 
         private void FillFavoriteDisplayOptions(IFavorite favorite)
@@ -83,6 +84,7 @@ namespace Terminals.Forms.EditFavorite
             this.chkDisableThemes.Checked = userInterface.DisableTheming;
             this.AllowFontSmoothingCheckbox.Checked = userInterface.EnableFontSmoothing;
             this.AllowDesktopCompositionCheckbox.Checked = userInterface.EnableDesktopComposition;
+            this.chkUseMultimon.Checked = userInterface.UseMultimon;
         }
     }
 }

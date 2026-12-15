@@ -6,7 +6,7 @@ using Terminals.Plugins.Putty;
 
 namespace Tests.Putty
 {
-    public class PuttyArgumentBuilderTests<TOptions> where TOptions : PuttyOptions
+    public abstract class PuttyArgumentBuilderTests<TOptions> where TOptions : PuttyOptions
     {
         protected TOptions Options { get; set; }
         protected string Protocol { get; set; }

@@ -47,6 +47,15 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void UseMultimon_Imports_Enabled()
+        {
+            string content = ExportRdpTest.EXPECTED_CONTENT.Replace("use multimon:i:0", "use multimon:i:1");
+            var fromModified = ImportFileContent(this.TestContext, content);
+            Assert.IsTrue(fromModified[0].UseMultimon, "All monitors have to be imported from rdp file");
+            Assert.IsFalse(imported[0].UseMultimon, "Disabled by default");
+        }
+
+        [TestMethod]
         public void ServerNameWithPort_Imports_CorrectPort()
         {
             string modifiedContent = CreatePortInServerName();

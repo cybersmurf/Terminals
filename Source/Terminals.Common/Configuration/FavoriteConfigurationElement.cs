@@ -1578,6 +1578,19 @@ namespace Terminals
             }
         }
 
+        [ConfigurationProperty("useMultimon", DefaultValue = false)]
+        public bool UseMultimon
+        {
+            get
+            {
+                return (bool)this["useMultimon"];
+            }
+            set
+            {
+                this["useMultimon"] = value;
+            }
+        }
+
         [ConfigurationProperty("LoadBalanceInfo")]
         public string LoadBalanceInfo
         {

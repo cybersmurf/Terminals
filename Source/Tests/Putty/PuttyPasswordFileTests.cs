@@ -69,7 +69,7 @@ namespace Tests.Putty
         [TestMethod]
         public void BundledPutty_SupportsPasswordFile()
         {
-            string putty = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Plugins", "Putty", "Resources", "putty.exe");
+            string putty = Executables.GetPuttyBinaryPath();
             if (!File.Exists(putty))
                 Assert.Inconclusive("PuTTY isn't in the output folder.");
 

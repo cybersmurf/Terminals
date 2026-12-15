@@ -42,6 +42,7 @@ namespace Terminals.Plugins.Rdp
             userInterface.EnableDesktopComposition = favorite.EnableDesktopComposition;
             userInterface.EnableFontSmoothing = favorite.EnableFontSmoothing;
             userInterface.LoadBalanceInfo = favorite.LoadBalanceInfo;
+            userInterface.UseMultimon = favorite.UseMultimon;
         }
 
         private void ToTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -136,6 +137,7 @@ namespace Terminals.Plugins.Rdp
             favorite.EnableDesktopComposition = userInterface.EnableDesktopComposition;
             favorite.EnableFontSmoothing = userInterface.EnableFontSmoothing;
             favorite.LoadBalanceInfo = userInterface.LoadBalanceInfo;
+            favorite.UseMultimon = userInterface.UseMultimon;
         }
 
         private void FromTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)

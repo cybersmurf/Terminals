@@ -75,6 +75,26 @@ namespace Terminals.Connections
     }
 
     /// <summary>
+    /// Multiple monitors support of the Remote Desktop ActiveX control (RDP 7 and newer),
+    /// missing in the old MSTSCLib interop. Only the new members are declared,
+    /// the gap skips 50 inherited members of IMsRdpClientNonScriptable4.
+    /// </summary>
+    [ComImport]
+    [Guid("4F6996D5-D7B1-412C-B0FF-063718566907")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMsRdpClientNonScriptable5
+    {
+        void _VtblGap1_50();
+
+        void set_UseMultimon([In, MarshalAs(UnmanagedType.VariantBool)] bool pVal);
+
+        [return: MarshalAs(UnmanagedType.VariantBool)]
+        bool get_UseMultimon();
+
+        int get_RemoteMonitorCount();
+    }
+
+    /// <summary>
     /// Extended properties of the Remote Desktop ActiveX control (mstscax.dll, Windows 8.1 and newer),
     /// declared here, because the MSTSCLib interop assembly was generated from older version.
     /// </summary>

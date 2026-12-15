@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             this.AllowDesktopCompositionCheckbox = new System.Windows.Forms.CheckBox();
+            this.chkUseMultimon = new System.Windows.Forms.CheckBox();
             this.AllowFontSmoothingCheckbox = new System.Windows.Forms.CheckBox();
             this.customSizePanel = new System.Windows.Forms.Panel();
             this.widthUpDown = new System.Windows.Forms.NumericUpDown();
@@ -59,6 +60,16 @@
             this.AllowDesktopCompositionCheckbox.TabIndex = 16;
             this.AllowDesktopCompositionCheckbox.Text = "Allow Desktop Composition";
             this.AllowDesktopCompositionCheckbox.UseVisualStyleBackColor = true;
+            // 
+            // chkUseMultimon
+            // 
+            this.chkUseMultimon.AutoSize = true;
+            this.chkUseMultimon.Location = new System.Drawing.Point(297, 202);
+            this.chkUseMultimon.Name = "chkUseMultimon";
+            this.chkUseMultimon.Size = new System.Drawing.Size(197, 17);
+            this.chkUseMultimon.TabIndex = 17;
+            this.chkUseMultimon.Text = "Use all monitors (full screen only)";
+            this.chkUseMultimon.UseVisualStyleBackColor = true;
             // 
             // AllowFontSmoothingCheckbox
             // 
@@ -250,6 +261,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.Controls.Add(this.chkUseMultimon);
             this.Controls.Add(this.AllowDesktopCompositionCheckbox);
             this.Controls.Add(this.AllowFontSmoothingCheckbox);
             this.Controls.Add(this.customSizePanel);
@@ -277,6 +289,7 @@
         #endregion
 
         private System.Windows.Forms.CheckBox AllowDesktopCompositionCheckbox;
+        private System.Windows.Forms.CheckBox chkUseMultimon;
         private System.Windows.Forms.CheckBox AllowFontSmoothingCheckbox;
         private System.Windows.Forms.Panel customSizePanel;
         private System.Windows.Forms.NumericUpDown widthUpDown;

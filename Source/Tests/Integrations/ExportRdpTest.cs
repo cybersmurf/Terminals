@@ -43,6 +43,7 @@ bitmapcachepersistenable:i:0
 redirectposdevices:i:0
 gatewaycredentialssource:i:0
 LoadBalanceInfo:s:
+use multimon:i:0
 ";
 
         private ExportRdp exporter;

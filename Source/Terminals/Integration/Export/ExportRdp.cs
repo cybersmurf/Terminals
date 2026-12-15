@@ -103,6 +103,7 @@ namespace Terminals.Integration.Export
             AppendPropertyLine(fileContent, ImportRDP.REDIRECTDEVICES, ConvertToString(favorite.RedirectDevices));
             AppendPropertyLine(fileContent, ImportRDP.TSGWCREDSSOURCE, favorite.TsgwCredsSource.ToString());
             AppendPropertyLine(fileContent, ImportRDP.LOADBALANCEINFO, favorite.LoadBalanceInfo);
+            AppendPropertyLine(fileContent, ImportRDP.USEMULTIMON, ConvertToString(favorite.UseMultimon));
 
             return fileContent.ToString();
         }

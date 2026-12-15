@@ -47,6 +47,7 @@ namespace Terminals.Integration.Import
         internal const string TSGUSAGEMETHOD = "gatewayusagemethod:i:";
         internal const string USERNAME = "username:s:";
         internal const string LOADBALANCEINFO = "LoadBalanceInfo:s:";
+        internal const string USEMULTIMON = "use multimon:i:";
 
         #endregion
 
@@ -190,6 +191,9 @@ namespace Terminals.Integration.Import
                     break;
                 case LOADBALANCEINFO:
                     favorite.LoadBalanceInfo = propertyValue;
+                    break;
+                case USEMULTIMON:
+                    favorite.UseMultimon = ParseBoolean(propertyValue);
                     break;
             }
         }

@@ -24,6 +24,11 @@ namespace Terminals.Data
         public Boolean DisableWallPaper { get; set; }
         public String LoadBalanceInfo { get; set; }
 
+        /// <summary>
+        /// Remote session spans all local monitors, applies only in full screen.
+        /// </summary>
+        public Boolean UseMultimon { get; set; }
+
         [XmlIgnore]
         public Int32 PerformanceFlags
         {
@@ -65,6 +70,7 @@ namespace Terminals.Data
                     DisableCursorShadow = this.DisableCursorShadow,
                     DisableWallPaper = this.DisableWallPaper,
                     LoadBalanceInfo = this.LoadBalanceInfo,
+                    UseMultimon = this.UseMultimon,
                 };
         }
     }

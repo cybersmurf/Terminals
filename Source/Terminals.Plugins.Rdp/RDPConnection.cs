@@ -171,6 +171,7 @@ namespace Terminals.Connections
                     this.ConfigureSecurity(rdpOptions);
                     this.ConfigureConnection(rdpOptions);
                     this.ConfigureDisplayScale();
+                    this.ConfigureMultimon(rdpOptions);
                     this.AssignEventHandlers();
 
                     this.Text = "Connecting to RDP Server...";
@@ -306,6 +307,34 @@ namespace Terminals.Connections
             catch (Exception exc)
             {
                 Logging.Error("Error trying to set the desktop dimensions", exc);
+            }
+        }
+
+        private void ConfigureMultimon(RdpOptions rdpOptions)
+        {
+            if (!rdpOptions.UserInterface.UseMultimon)
+                return;
+
+            if (this.Favorite.Display.DesktopSize != DesktopSize.FullScreen)
+            {
+                Logging.Info("All monitors are used only in full screen, the connection isn't full screen.");
+                return;
+            }
+
+            var nonScriptable = this.client.GetOcx() as IMsRdpClientNonScriptable5;
+            if (nonScriptable == null)
+            {
+                Logging.Info("Remote desktop client doesn't support multiple monitors.");
+                return;
+            }
+
+            try
+            {
+                nonScriptable.set_UseMultimon(true);
+            }
+            catch (Exception exception) when (exception is COMException || exception is ArgumentException)
+            {
+                Logging.Info("Unable to use all monitors in remote desktop.", exception);
             }
         }
 
@@ -518,8 +547,7 @@ namespace Terminals.Connections
             this.client.TransportSettings.GatewayUsageMethod = (uint)rdpOptions.TsGateway.UsageMethod;
             this.client.TransportSettings.GatewayCredsSource = (uint)rdpOptions.TsGateway.CredentialSource;
             this.client.TransportSettings.GatewayHostname = rdpOptions.TsGateway.HostName;
-            var tsgwGuarded = this.CredentialFactory.CreateCredential(rdpOptions.TsGateway.Security);
-            this.client.TransportSettings2.GatewayDomain = tsgwGuarded.Domain;
+            // 1 = use the explicit settings above instead of the default gateway profile
             this.client.TransportSettings2.GatewayProfileUsageMethod = 1;
             var security = this.ResolveTransportGatewayCredentials(rdpOptions);
             IGuardedSecurity guarded = this.CredentialFactory.CreateSecurityOptoins(security);
