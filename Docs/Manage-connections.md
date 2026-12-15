@@ -47,6 +47,7 @@ NOTE: In a case of "**a website is trying to start a remote connection**" warnin
 ## Move opened connection to the other monitor
 Usually the connection opens in tab page inside the main window.  If you are using multimonitor environment, it can be helpful to use different connections on each monitor. 
 * To detach the active connection from the main window select "View" > "View in new window".
+* You can also drag the tab title out of the tab header and drop it there. Dragging the title inside the header changes the order of tabs. Middle click on the title closes the connection.
 * To attach the selected window back to the Terminals main window, click on the "Attach to main window" button. 
 In connection properties window, on general tab page, there is also a check box, where you can explicitly define, that you want to open this connection in new window.
 When resizing the window, the control is usually configured to scale up to maximum initial window size (at connection startup). 

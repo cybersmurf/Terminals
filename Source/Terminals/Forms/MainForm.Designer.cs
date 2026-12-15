@@ -40,8 +40,7 @@ namespace Terminals
             this.timerHover = new System.Windows.Forms.Timer(this.components);
             this.MainWindowNotifyIcon = new System.Windows.Forms.NotifyIcon(this.components);
             this.QuickContextMenu = new System.Windows.Forms.ContextMenuStrip(this.components);
-            this.tabControlItem1 = new TabControl.TabControlItem();
-            this.tabControlItem2 = new TabControl.TabControlItem();
+
             this.toolStripContainer = new Terminals.Forms.Controls.ToolStripContainer();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.pnlTagsFavorites = new System.Windows.Forms.Panel();
@@ -191,22 +190,7 @@ namespace Terminals
             this.QuickContextMenu.Name = "QuickContextMenu";
             this.QuickContextMenu.Size = new System.Drawing.Size(61, 4);
             this.QuickContextMenu.Opening += new System.ComponentModel.CancelEventHandler(this.QuickContextMenu_Opening);
-            // 
-            // tabControlItem1
-            // 
-            this.tabControlItem1.IsDrawn = true;
-            this.tabControlItem1.Name = "tabControlItem1";
-            this.tabControlItem1.TabIndex = 2;
-            this.tabControlItem1.Title = "TabControl Page 3";
-            this.tabControlItem1.ToolTipText = "";
-            // 
-            // tabControlItem2
-            // 
-            this.tabControlItem2.IsDrawn = true;
-            this.tabControlItem2.Name = "tabControlItem2";
-            this.tabControlItem2.TabIndex = 3;
-            this.tabControlItem2.Title = "TabControl Page 4";
-            this.tabControlItem2.ToolTipText = "";
+
             // 
             // toolStripContainer
             // 
@@ -1206,8 +1190,7 @@ namespace Terminals
         private System.Windows.Forms.ToolStripMenuItem updateToolStripItem;
         private System.Windows.Forms.ToolStripButton toolStripButton5;
         private System.Windows.Forms.ToolStripMenuItem rebuildTagsIndexToolStripMenuItem;
-        private TabControl.TabControlItem tabControlItem2;
-        private TabControl.TabControlItem tabControlItem1;
+
         private System.Windows.Forms.ToolStripMenuItem viewInNewWindowToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem rebuildShortcutsToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem rebuildToolbarsToolStripMenuItem;

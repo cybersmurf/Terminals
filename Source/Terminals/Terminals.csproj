@@ -497,10 +497,7 @@
     <PackageReference Include="System.Management" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TabControl\TabControl.csproj">
-      <Project>{3D54DB4B-DC8A-44AA-8EE0-4EDF58CE1331}</Project>
-      <Name>TabControl</Name>
-    </ProjectReference>
+
     <ProjectReference Include="..\Terminals.Common\Terminals.Common.csproj">
       <Project>{1f720fd0-21a5-4bed-90f6-02cdabb8854d}</Project>
       <Name>Terminals.Common</Name>

@@ -19,9 +19,7 @@
       <Component Id="SystemTextEncodingCodePagesDll" Guid="0602C511-F2B5-4E95-B929-9B0CC6EE4F14">
         <File Id="___var.Terminals.TargetDir_System.Text.Encoding.CodePages.dll" Source="$(var.Terminals.TargetDir)System.Text.Encoding.CodePages.dll" KeyPath="yes" Checksum="yes" />
       </Component>
-      <Component Id="TabControlDll" Guid="97B4B57A-C0D8-49D2-B75F-9B2B8F253A65">
-        <File Id="___var.TabControl.TargetPath_" Source="$(var.TabControl.TargetPath)" KeyPath="yes" Checksum="yes" />
-      </Component>
+
       <Component Id="ZedGraphDll" Guid="AA750DC1-73E6-4EEE-9BA4-E4CE495FA721">
         <File Id="___var.Terminals.TargetDir_ZedGraph.dll" Source="$(var.Terminals.TargetDir)ZedGraph.dll" KeyPath="yes" Checksum="yes" />
       </Component>
