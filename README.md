@@ -1,41 +1,87 @@
-# Terminals Project
+# Terminals
 
-Terminals is a secure, multi tab terminal services/remote desktop client. RDP, VNC, VMRC, SSH, Telnet, RAS, ICA Citrix, HTTP and HTTPs based protocols are integrated. It uses Terminal Services ActiveX Client (mstscax.dll). The project started from the need of controlling multiple connections simultaneously. It is a complete replacement for the mstsc.exe (Terminal Services) client. This is official source moved from Codeplex. See [features list](/Docs/Features-and-Screen-shots.md)
+[![CI](https://github.com/cybersmurf/Terminals/actions/workflows/main.yml/badge.svg?branch=feature/db-providers)](https://github.com/cybersmurf/Terminals/actions/workflows/main.yml)
 
-## Downloads
+Terminals is a multi tab client for remote desktops and terminals on Windows. It keeps many connections open side by side: RDP, VNC, VMRC, SSH, Telnet, ICA Citrix and web pages. Connections, groups and credentials are stored in files or in a database shared by a team.
 
-* [Terminals Version 4.0.1](https://github.com/Terminals-Origin/Terminals/releases/tag/4.0.1) (last version suported by Windows Vista)
-* [Chocolatey package](https://chocolatey.org/packages/terminals) 
+This fork continues the [original project](https://github.com/Terminals-Origin/Terminals) with version 5.0: .NET 10, new databases, team features, password vaults and current RDP options. See the [changelog](CHANGELOG.md) for all changes.
 
-## News
+> **Version 5.0 isn't released yet.** It is developed in the branch `feature/db-providers`. Builds of every commit are attached to the [CI runs](https://github.com/cybersmurf/Terminals/actions/workflows/main.yml) as artifacts. The last released version is [4.0.1](https://github.com/Terminals-Origin/Terminals/releases/tag/4.0.1) from 2017.
 
-> **October 2022** **NOTE:** Project RESURECTED, but we are still searching for maintainers!
+## Features
 
-* **February 2019** - Project is no longer under active development, we are searching for maintainers!
-* **June 26, 2017** - New release version 4.0.1
-* **May 17, 2017** - New record 40k downloads of version 4.0
-* **April 5, 2017** - [Road map](/Docs/Road-map.md) for next features
-* **April 2, 2017** - Version 4.0.0 release published  
-New Options to disable protocol plugins
-* **December 16,2016** - New Official [Chocolatey package](https://chocolatey.org/packages/terminals)  
-We are happy to announce that Chocolatey terminals package is now maintained by our team. 
+### Connections
 
-## Donate
+- **RDP** by the Windows Remote Desktop ActiveX control (mstscax.dll):
+  - full screen on all monitors or on selected monitors;
+  - RD Gateway, KDC proxy, Microsoft Entra ID sign-in;
+  - Restricted Admin mode and Remote Credential Guard;
+  - automatic reconnect, keep alive, view only mode;
+  - redirection of drives, devices, microphone and location.
+- **VNC** by its own RFB client: ZRLE, Hextile, CopyRect, clipboard in both directions.
+- **SSH and Telnet** by the bundled PuTTY 0.85, with SSH private keys.
+- **Web pages** in Microsoft Edge WebView2.
+- **ICA Citrix** and **VMRC**.
 
-* Keep the project Alive!
-* [![$25](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=X28G9FEYUN6CJ)
+### Data store
 
-##Documentation
+- XML files, **SQLite**, **SQL Server**, **PostgreSQL** or **MariaDB/MySQL**.
+- Copying of all data between stores, with passwords encrypted again for the target.
+- For teams: private items, permissions per folder for Windows accounts and Active Directory groups, conflict detection when two people change the same connection, audit of changes.
+- Backup to a folder every day. When the folder is synchronized by OneDrive, Google Drive, Dropbox, iCloud, Box, Nextcloud or ownCloud, the backup goes to the cloud too.
 
-![Build status](https://github.com/Terminals-Origin/Terminals/actions/workflows/main.yml/badge.svg).
+### Security
 
-* **[User documentation](/Docs/User-documentation.md)**
-* Installation
-	* [System requirements](/Docs/System-Requirements.md)
-	* [Upgrade to version 3.0](/Docs/Upgrade-to-version-3.0.md)
-* [Features and Screen shots](/Docs/Features-and-Screen-shots.md)
-* [Developer guide](/Docs/Developer-guide.md) (How to contribute)
-* [Road map](/Docs/Road-map.md)
-* [Powershell script to create import file](/Docs/Powershell-script-to-create-import-file.md)
+- Master password with PBKDF2-HMAC-SHA256 (600 000 iterations) and authenticated encryption of saved passwords.
+- Passwords from external vaults, read only when connecting: Windows Credential Manager, Bitwarden, Vaultwarden, KeePass (KeePassXC), HashiCorp Vault and Azure Key Vault.
 
-## [License](LICENSE.md)
+### Import and export
+
+- Import from mRemoteNG, Remote Desktop Connection Manager, Royal TS (`.rjson`), Devolutions Remote Desktop Manager, Jump Desktop, `.rdp` files, vRD and muRD.
+- Export to Terminals XML and `.rdp` files.
+
+### Tools
+
+- Screen captures with a capture manager.
+- Network tools: ping, trace route, port scanner, packet capture by Npcap (`.pcap` for Wireshark), WMI, DNS and Whois lookup.
+
+### Platform
+
+- .NET Framework 4.8 and .NET 10 versions, High-DPI, dark mode in the .NET 10 version.
+- Zip packages and MSI installers, automatic update of a portable installation.
+
+See [Features and screen shots](Docs/Features-and-Screen-shots.md) for more.
+
+## Requirements
+
+- .NET Framework 4.8 version: Windows 7 SP1 to Windows 11, Windows Server 2008 R2 SP1 to Windows Server 2022, with .NET Framework 4.8.
+- .NET 10 version: 64-bit Windows 10 or 11 with the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+- Optional: [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) on older Windows 10, [Npcap](https://npcap.com/) for packet capture, the CLI of the password vault you use.
+
+Details are in [System requirements](Docs/System-Requirements.md).
+
+## Build
+
+You need Visual Studio 2026 (or MSBuild 18) with the .NET desktop workload and the .NET 10 SDK.
+
+```powershell
+msbuild Source\Terminals.sln -restore -m -p:Configuration=Release "-p:Platform=Mixed Platforms"
+```
+
+The output is in `Build\Output\Release\net4.8` and `Build\Output\Release\net10.0-windows`. `Build\Build.ps1` also creates the zip packages and the installers.
+
+Tests use MSTest. SQL Server tests need SQL LocalDB. PostgreSQL, MySQL and MariaDB tests run when the variables `TERMINALS_TEST_POSTGRESQL`, `TERMINALS_TEST_MYSQL` and `TERMINALS_TEST_MARIADB` hold a connection string, otherwise they are skipped. More is in the [Developer guide](Docs/Developer-guide.md).
+
+## Documentation
+
+- [User documentation](Docs/User-documentation.md)
+- [Application options](Docs/Application-Options.md)
+- [Store data in SQL database](Docs/Store-data-in-SQL-database.md)
+- [Backup and restore settings files](Docs/Backup-and-restore-settings-files.md)
+- [Command line arguments](Docs/Command-line-arguments.md)
+- [Developer guide](Docs/Developer-guide.md) and [writing a new plugin](Docs/WriteNewPlugin.md)
+- [Analysis, vision and development plan](Docs/Vize-a-plan-rozvoje.md) (in Czech)
+
+## License
+
+[Microsoft Shared Source Community License (MS-CL)](LICENSE.md). PuTTY is bundled under its own MIT license.
