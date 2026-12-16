@@ -83,7 +83,7 @@
             treeNode4,
             treeNode5});
             this.treeView.SelectedImageIndex = 0;
-            this.treeView.Size = new System.Drawing.Size(144, 397);
+            this.treeView.Size = new System.Drawing.Size(164, 397);
             this.treeView.TabIndex = 1;
             this.treeView.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.TreeViewAfterSelect);
             // 
@@ -180,7 +180,7 @@
             this.Controls.Add(this.titleLabel);
             this.Controls.Add(this.treeView);
             this.Name = "FavoritePropertiesControl";
-            this.Size = new System.Drawing.Size(750, 407);
+            this.Size = new System.Drawing.Size(770, 407);
             this.panelContainer.ResumeLayout(false);
             this.ResumeLayout(false);
 

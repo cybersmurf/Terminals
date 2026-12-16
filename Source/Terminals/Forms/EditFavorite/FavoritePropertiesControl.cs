@@ -49,6 +49,31 @@ namespace Terminals.Forms.EditFavorite
             this.InitializeComponent();
         }
 
+        /// <summary>
+        /// Places the tree, the title and the pages by the current size. Anchors of the designer aren't enough:
+        /// the control scales itself to its font before the form docks it, and on .NET 10 the anchored
+        /// pages kept the smaller size, so parts of the pages were cut off.
+        /// </summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (this.treeView == null || this.titleLabel == null || this.panelContainer == null)
+                return;
+
+            int margin = this.treeView.Left;
+            int bottom = this.ClientSize.Height - margin;
+            this.treeView.Height = Math.Max(0, bottom - this.treeView.Top);
+
+            int left = this.treeView.Right + margin;
+            int width = Math.Max(0, this.ClientSize.Width - left);
+            this.titleLabel.SetBounds(left, this.titleLabel.Top, width, this.titleLabel.Height);
+
+            int top = this.titleLabel.Bottom + margin / 2;
+            int containerBottom = bottom - 2 * margin;
+            this.panelContainer.SetBounds(left, top, Math.Max(0, width - margin), Math.Max(0, containerBottom - top));
+            this.lblLine.SetBounds(left, containerBottom + margin, Math.Max(0, width - margin), this.lblLine.Height);
+        }
+
         internal void LoadContent()
         {
             this.DockAllPanels();

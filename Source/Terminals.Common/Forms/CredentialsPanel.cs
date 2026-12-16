@@ -59,6 +59,20 @@ namespace Terminals.Forms.Controls
             passwordToolTip.SetToolTip(this.txtPassword, VAULT_HINT);
         }
 
+        /// <summary>
+        /// Keeps the edits at the top next to their labels and inside the panel. On .NET 10 the anchors
+        /// placed them above the panel or over its right border, when the panel was scaled to its font.
+        /// </summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (this.tableLayoutPanel1 == null)
+                return;
+
+            int width = Math.Max(0, this.ClientSize.Width - this.tableLayoutPanel1.Left);
+            this.tableLayoutPanel1.SetBounds(this.tableLayoutPanel1.Left, 0, width, this.tableLayoutPanel1.Height);
+        }
+
         public void SetUserNameError(ErrorProvider errorProvider, string errroMessage)
         {
             errorProvider.SetIconAlignment(this.cmbUsers, ErrorIconAlignment.MiddleLeft);

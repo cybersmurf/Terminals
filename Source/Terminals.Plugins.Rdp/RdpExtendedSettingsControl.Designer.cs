@@ -256,7 +256,7 @@
             // AutoReconnectCheckBox
             // 
             this.AutoReconnectCheckBox.AutoSize = true;
-            this.AutoReconnectCheckBox.Location = new System.Drawing.Point(430, 23);
+            this.AutoReconnectCheckBox.Location = new System.Drawing.Point(242, 88);
             this.AutoReconnectCheckBox.Name = "AutoReconnectCheckBox";
             this.AutoReconnectCheckBox.Size = new System.Drawing.Size(128, 17);
             this.AutoReconnectCheckBox.TabIndex = 46;
@@ -266,7 +266,7 @@
             // lblReconnectAttempts
             // 
             this.lblReconnectAttempts.AutoSize = true;
-            this.lblReconnectAttempts.Location = new System.Drawing.Point(430, 47);
+            this.lblReconnectAttempts.Location = new System.Drawing.Point(258, 111);
             this.lblReconnectAttempts.Name = "lblReconnectAttempts";
             this.lblReconnectAttempts.Size = new System.Drawing.Size(106, 13);
             this.lblReconnectAttempts.TabIndex = 47;
@@ -274,7 +274,7 @@
             // 
             // ReconnectAttemptsTextBox
             // 
-            this.ReconnectAttemptsTextBox.Location = new System.Drawing.Point(545, 44);
+            this.ReconnectAttemptsTextBox.Location = new System.Drawing.Point(373, 108);
             this.ReconnectAttemptsTextBox.Name = "ReconnectAttemptsTextBox";
             this.ReconnectAttemptsTextBox.Size = new System.Drawing.Size(36, 20);
             this.ReconnectAttemptsTextBox.TabIndex = 48;
@@ -283,7 +283,7 @@
             // lblKeepAlive
             // 
             this.lblKeepAlive.AutoSize = true;
-            this.lblKeepAlive.Location = new System.Drawing.Point(430, 77);
+            this.lblKeepAlive.Location = new System.Drawing.Point(242, 137);
             this.lblKeepAlive.Name = "lblKeepAlive";
             this.lblKeepAlive.Size = new System.Drawing.Size(109, 13);
             this.lblKeepAlive.TabIndex = 49;
@@ -291,7 +291,7 @@
             // 
             // KeepAliveTextBox
             // 
-            this.KeepAliveTextBox.Location = new System.Drawing.Point(545, 74);
+            this.KeepAliveTextBox.Location = new System.Drawing.Point(373, 134);
             this.KeepAliveTextBox.Name = "KeepAliveTextBox";
             this.KeepAliveTextBox.Size = new System.Drawing.Size(36, 20);
             this.KeepAliveTextBox.TabIndex = 50;
@@ -300,11 +300,11 @@
             // lblKeepAliveOff
             // 
             this.lblKeepAliveOff.AutoSize = true;
-            this.lblKeepAliveOff.Location = new System.Drawing.Point(430, 97);
+            this.lblKeepAliveOff.Location = new System.Drawing.Point(413, 137);
             this.lblKeepAliveOff.Name = "lblKeepAliveOff";
-            this.lblKeepAliveOff.Size = new System.Drawing.Size(98, 13);
+            this.lblKeepAliveOff.Size = new System.Drawing.Size(40, 13);
             this.lblKeepAliveOff.TabIndex = 51;
-            this.lblKeepAliveOff.Text = "0 = keep alive off";
+            this.lblKeepAliveOff.Text = "0 = off";
             // 
             // AllowBackgroundInputCheckBox
             // 
@@ -319,7 +319,7 @@
             // label30
             // 
             this.label30.AutoSize = true;
-            this.label30.Location = new System.Drawing.Point(6, 300);
+            this.label30.Location = new System.Drawing.Point(6, 284);
             this.label30.Name = "label30";
             this.label30.Size = new System.Drawing.Size(188, 13);
             this.label30.TabIndex = 22;
@@ -359,7 +359,7 @@
             this.Controls.Add(this.lblKeepAliveOff);
             this.Controls.Add(this.label30);
             this.Name = "RdpExtendedSettingsControl";
-            this.Size = new System.Drawing.Size(590, 365);
+            this.Size = new System.Drawing.Size(460, 300);
             this.ResumeLayout(false);
             this.PerformLayout();
 

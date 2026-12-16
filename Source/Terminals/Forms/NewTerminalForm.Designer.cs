@@ -158,7 +158,7 @@ namespace Terminals
             this.panelButtons.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.panelButtons.Location = new System.Drawing.Point(0, 411);
             this.panelButtons.Name = "panelButtons";
-            this.panelButtons.Size = new System.Drawing.Size(704, 50);
+            this.panelButtons.Size = new System.Drawing.Size(724, 50);
             this.panelButtons.TabIndex = 10;
             // 
             // btnSaveDefault
@@ -199,7 +199,7 @@ namespace Terminals
             this.favoritePropertiesControl1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.favoritePropertiesControl1.Location = new System.Drawing.Point(0, 0);
             this.favoritePropertiesControl1.Name = "favoritePropertiesControl1";
-            this.favoritePropertiesControl1.Size = new System.Drawing.Size(704, 411);
+            this.favoritePropertiesControl1.Size = new System.Drawing.Size(724, 411);
             this.favoritePropertiesControl1.TabIndex = 11;
             // 
             // NewTerminalForm
@@ -208,10 +208,9 @@ namespace Terminals
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoValidate = System.Windows.Forms.AutoValidate.EnableAllowFocusChange;
             this.CancelButton = this.btnCancel;
-            this.ClientSize = new System.Drawing.Size(704, 461);
+            this.ClientSize = new System.Drawing.Size(724, 461);
             this.Controls.Add(this.favoritePropertiesControl1);
             this.Controls.Add(this.panelButtons);
-            this.Font = new System.Drawing.Font("Tahoma", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;

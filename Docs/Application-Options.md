@@ -48,3 +48,8 @@ See also: ([How to use screen capture](Capture-connection-screen.md))
 NOTE: **Requires application restart**.
 * Files in local profile (Default): All application and configuration files are stored in your user profile or application directory in case of portable version. Read more about files configuration and usage in  [Backup and restore settings files](Backup-and-restore-settings-files.md). Read more about portable version in  [Upgrade to version 3.0](Upgrade-to-version-3.0.md).
 * [Microsoft SQL database server](Store-data-in-SQL-database.md)
+
+### Backup
+* Back up data automatically once a day at startup: Creates zip archive with configuration, favorites, credentials, history, toolbar layout, favorite icons and SQLite database in the backup folder. "Back up now" creates it immediately. Only the configured number of the newest archives is kept.
+* Cloud folder: Lists folders of OneDrive, Google Drive, Dropbox, iCloud Drive, Box, Nextcloud and ownCloud found on this computer. Selecting one sets the backup folder to "Terminals Backups" inside it and the desktop client of the service sends the backups to the cloud. Terminals doesn't need your account. The line below the list shows, which service synchronizes the selected folder.
+* Set the master password before sending backups to a cloud. Without it the saved passwords in the backup are protected only by the default key, the panel shows a warning.

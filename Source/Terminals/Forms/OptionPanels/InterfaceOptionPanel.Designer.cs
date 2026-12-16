@@ -224,7 +224,7 @@ namespace Terminals.Forms
             // chkShowFullInfo
             // 
             this.chkShowFullInfo.AutoSize = true;
-            this.chkShowFullInfo.Location = new System.Drawing.Point(26, 66);
+            this.chkShowFullInfo.Location = new System.Drawing.Point(26, 63);
             this.chkShowFullInfo.Name = "chkShowFullInfo";
             this.chkShowFullInfo.Size = new System.Drawing.Size(123, 17);
             this.chkShowFullInfo.TabIndex = 2;

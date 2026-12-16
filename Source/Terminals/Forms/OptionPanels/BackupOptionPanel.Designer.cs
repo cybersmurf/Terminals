@@ -43,6 +43,10 @@ namespace Terminals.Forms
             this.txtBackupFolder = new System.Windows.Forms.TextBox();
             this.lblFolder = new System.Windows.Forms.Label();
             this.chkBackupEnabled = new System.Windows.Forms.CheckBox();
+            this.lblCloudFolder = new System.Windows.Forms.Label();
+            this.cmbCloudFolder = new System.Windows.Forms.ComboBox();
+            this.lblFolderState = new System.Windows.Forms.Label();
+            this.lblMasterPassword = new System.Windows.Forms.Label();
             this.panel1.SuspendLayout();
             this.groupBoxBackup.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numKeepCount)).BeginInit();
@@ -60,6 +64,10 @@ namespace Terminals.Forms
             // groupBoxBackup
             //
             this.groupBoxBackup.Controls.Add(this.lblInfo);
+            this.groupBoxBackup.Controls.Add(this.lblMasterPassword);
+            this.groupBoxBackup.Controls.Add(this.lblFolderState);
+            this.groupBoxBackup.Controls.Add(this.cmbCloudFolder);
+            this.groupBoxBackup.Controls.Add(this.lblCloudFolder);
             this.groupBoxBackup.Controls.Add(this.lblLastBackup);
             this.groupBoxBackup.Controls.Add(this.btnOpenFolder);
             this.groupBoxBackup.Controls.Add(this.btnBackupNow);
@@ -71,7 +79,7 @@ namespace Terminals.Forms
             this.groupBoxBackup.Controls.Add(this.chkBackupEnabled);
             this.groupBoxBackup.Location = new System.Drawing.Point(6, 3);
             this.groupBoxBackup.Name = "groupBoxBackup";
-            this.groupBoxBackup.Size = new System.Drawing.Size(500, 290);
+            this.groupBoxBackup.Size = new System.Drawing.Size(500, 324);
             this.groupBoxBackup.TabIndex = 0;
             this.groupBoxBackup.TabStop = false;
             //
@@ -112,18 +120,46 @@ namespace Terminals.Forms
             this.btnBrowse.UseVisualStyleBackColor = true;
             this.btnBrowse.Click += new System.EventHandler(this.ButtonBrowse_Click);
             //
+            // lblCloudFolder
+            //
+            this.lblCloudFolder.AutoSize = true;
+            this.lblCloudFolder.Location = new System.Drawing.Point(6, 95);
+            this.lblCloudFolder.Name = "lblCloudFolder";
+            this.lblCloudFolder.Size = new System.Drawing.Size(66, 13);
+            this.lblCloudFolder.TabIndex = 4;
+            this.lblCloudFolder.Text = "Cloud folder:";
+            //
+            // cmbCloudFolder
+            //
+            this.cmbCloudFolder.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbCloudFolder.DropDownWidth = 488;
+            this.cmbCloudFolder.FormattingEnabled = true;
+            this.cmbCloudFolder.Location = new System.Drawing.Point(90, 91);
+            this.cmbCloudFolder.Name = "cmbCloudFolder";
+            this.cmbCloudFolder.Size = new System.Drawing.Size(358, 21);
+            this.cmbCloudFolder.TabIndex = 5;
+            this.cmbCloudFolder.SelectionChangeCommitted += new System.EventHandler(this.CmbCloudFolder_SelectionChangeCommitted);
+            //
+            // lblFolderState
+            //
+            this.lblFolderState.Location = new System.Drawing.Point(6, 118);
+            this.lblFolderState.Name = "lblFolderState";
+            this.lblFolderState.Size = new System.Drawing.Size(488, 15);
+            this.lblFolderState.TabIndex = 6;
+            this.lblFolderState.Text = "The backup stays only on this computer.";
+            //
             // lblKeepCount
             //
             this.lblKeepCount.AutoSize = true;
-            this.lblKeepCount.Location = new System.Drawing.Point(6, 98);
+            this.lblKeepCount.Location = new System.Drawing.Point(6, 145);
             this.lblKeepCount.Name = "lblKeepCount";
             this.lblKeepCount.Size = new System.Drawing.Size(140, 13);
-            this.lblKeepCount.TabIndex = 4;
+            this.lblKeepCount.TabIndex = 7;
             this.lblKeepCount.Text = "Number of backups to keep:";
             //
             // numKeepCount
             //
-            this.numKeepCount.Location = new System.Drawing.Point(160, 96);
+            this.numKeepCount.Location = new System.Drawing.Point(160, 143);
             this.numKeepCount.Minimum = new decimal(new int[] {
             1,
             0,
@@ -131,7 +167,7 @@ namespace Terminals.Forms
             0});
             this.numKeepCount.Name = "numKeepCount";
             this.numKeepCount.Size = new System.Drawing.Size(60, 20);
-            this.numKeepCount.TabIndex = 5;
+            this.numKeepCount.TabIndex = 8;
             this.numKeepCount.Value = new decimal(new int[] {
             10,
             0,
@@ -140,20 +176,20 @@ namespace Terminals.Forms
             //
             // btnBackupNow
             //
-            this.btnBackupNow.Location = new System.Drawing.Point(6, 128);
+            this.btnBackupNow.Location = new System.Drawing.Point(6, 172);
             this.btnBackupNow.Name = "btnBackupNow";
             this.btnBackupNow.Size = new System.Drawing.Size(100, 23);
-            this.btnBackupNow.TabIndex = 6;
+            this.btnBackupNow.TabIndex = 9;
             this.btnBackupNow.Text = "Back up now";
             this.btnBackupNow.UseVisualStyleBackColor = true;
             this.btnBackupNow.Click += new System.EventHandler(this.ButtonBackupNow_Click);
             //
             // btnOpenFolder
             //
-            this.btnOpenFolder.Location = new System.Drawing.Point(112, 128);
+            this.btnOpenFolder.Location = new System.Drawing.Point(112, 172);
             this.btnOpenFolder.Name = "btnOpenFolder";
             this.btnOpenFolder.Size = new System.Drawing.Size(100, 23);
-            this.btnOpenFolder.TabIndex = 7;
+            this.btnOpenFolder.TabIndex = 10;
             this.btnOpenFolder.Text = "Open folder";
             this.btnOpenFolder.UseVisualStyleBackColor = true;
             this.btnOpenFolder.Click += new System.EventHandler(this.ButtonOpenFolder_Click);
@@ -161,24 +197,32 @@ namespace Terminals.Forms
             // lblLastBackup
             //
             this.lblLastBackup.AutoSize = true;
-            this.lblLastBackup.Location = new System.Drawing.Point(6, 162);
+            this.lblLastBackup.Location = new System.Drawing.Point(6, 205);
             this.lblLastBackup.Name = "lblLastBackup";
             this.lblLastBackup.Size = new System.Drawing.Size(98, 13);
-            this.lblLastBackup.TabIndex = 8;
+            this.lblLastBackup.TabIndex = 11;
             this.lblLastBackup.Text = "Last backup: none";
+            //
+            // lblMasterPassword
+            //
+            this.lblMasterPassword.ForeColor = System.Drawing.Color.DarkRed;
+            this.lblMasterPassword.Location = new System.Drawing.Point(6, 224);
+            this.lblMasterPassword.Name = "lblMasterPassword";
+            this.lblMasterPassword.Size = new System.Drawing.Size(488, 32);
+            this.lblMasterPassword.TabIndex = 12;
+            this.lblMasterPassword.Text = "No master password is set. Anybody, who gets the backup, can read " +
+                "the saved passwords. Set it in Security > Master Password.";
+            this.lblMasterPassword.Visible = false;
             //
             // lblInfo
             //
-            this.lblInfo.Location = new System.Drawing.Point(6, 188);
+            this.lblInfo.Location = new System.Drawing.Point(6, 260);
             this.lblInfo.Name = "lblInfo";
-            this.lblInfo.Size = new System.Drawing.Size(488, 95);
-            this.lblInfo.TabIndex = 9;
-            this.lblInfo.Text = "The backup is a zip archive with configuration, favorites, credentials, history, " +
-                "toolbar layout, favorite icons and SQLite database. A folder synchronized to OneDrive " +
-                "or a network share keeps the backup also outside this computer.\r\n\r\n" +
-                "Passwords stay encrypted in the archive. Use master password, if the folder is shared " +
-                "or synchronized to a cloud. Server databases (SQL Server, PostgreSQL, MySQL) " +
-                "are backed up by their administrator.";
+            this.lblInfo.Size = new System.Drawing.Size(488, 60);
+            this.lblInfo.TabIndex = 13;
+            this.lblInfo.Text = "The zip archive contains configuration, favorites, credentials, history, toolbars, " +
+                "icons and SQLite database. The desktop client of the cloud sends it, Terminals doesn't need " +
+                "your account. Server databases are backed up by their administrator.";
             //
             // BackupOptionPanel
             //
@@ -206,5 +250,9 @@ namespace Terminals.Forms
         private Button btnOpenFolder;
         private Label lblLastBackup;
         private Label lblInfo;
+        private Label lblCloudFolder;
+        private ComboBox cmbCloudFolder;
+        private Label lblFolderState;
+        private Label lblMasterPassword;
     }
 }
