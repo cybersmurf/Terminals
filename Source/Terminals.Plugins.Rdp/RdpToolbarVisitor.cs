@@ -10,6 +10,10 @@ namespace Terminals.Connections
     {
         internal const string TERMINAL_SERVER_MENU_BUTTON_NAME = "TerminalServerMenuButton";
 
+        internal const string VIEW_ONLY_MENU_ITEM_NAME = "ViewOnlyMenuItem";
+
+        internal const string VIEW_ONLY_MENU_TEXT = "View Only (No Mouse and Keyboard)";
+
         private readonly ICurrenctConnectionProvider connectionProvider;
 
         private ToolStripDropDownButton TerminalServerMenuButton;
@@ -41,7 +45,7 @@ namespace Terminals.Connections
             this.TerminalServerMenuButton.ImageTransparentColor = Color.Magenta;
             this.TerminalServerMenuButton.Name = TERMINAL_SERVER_MENU_BUTTON_NAME;
             this.TerminalServerMenuButton.Size = new Size(29, 22);
-            this.TerminalServerMenuButton.Text = "Terminal Server";
+            this.TerminalServerMenuButton.Text = "Remote Desktop";
             this.TerminalServerMenuButton.DropDownOpening += new EventHandler(this.TerminalServerMenuButton_DropDownOpening);
             standardToolbar.Items.Add(this.TerminalServerMenuButton);
         }
@@ -50,8 +54,16 @@ namespace Terminals.Connections
         {
             TerminalServerMenuButton.DropDownItems.Clear();
             var currentConnection = this.connectionProvider.CurrentConnection as RDPConnection;
-            if (currentConnection != null && currentConnection.IsTerminalServer)
+            if (currentConnection == null)
             {
+                TerminalServerMenuButton.Visible = false;
+                return;
+            }
+
+            TerminalServerMenuButton.DropDownItems.Add(CreateViewOnlyMenuItem(currentConnection));
+            if (currentConnection.IsTerminalServer)
+            {
+                TerminalServerMenuButton.DropDownItems.Add(new ToolStripSeparator());
                 var sessions = new ToolStripMenuItem(Resources.Sessions);
                 sessions.Tag = currentConnection.Server;
                 TerminalServerMenuButton.DropDownItems.Add(sessions);
@@ -97,10 +109,15 @@ namespace Terminals.Connections
                     }
                 }
             }
-            else
-            {
-                TerminalServerMenuButton.Visible = false;
-            }
+        }
+
+        internal static ToolStripMenuItem CreateViewOnlyMenuItem(RDPConnection connection)
+        {
+            var viewOnly = new ToolStripMenuItem(VIEW_ONLY_MENU_TEXT);
+            viewOnly.Name = VIEW_ONLY_MENU_ITEM_NAME;
+            viewOnly.Checked = connection.ViewOnly;
+            viewOnly.Click += (sender, args) => connection.ViewOnly = !connection.ViewOnly;
+            return viewOnly;
         }
 
         private void sd_Click(object sender, EventArgs e)

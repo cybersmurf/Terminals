@@ -69,6 +69,63 @@ namespace Terminals.Data
             }
         }
 
+        internal const int MIN_KEEP_ALIVE_INTERVAL = 10;
+
+        internal const int MAX_KEEP_ALIVE_INTERVAL = 3600;
+
+        internal const int MIN_RECONNECT_ATTEMPTS = 1;
+
+        internal const int MAX_RECONNECT_ATTEMPTS = 200;
+
+        internal const int DEFAULT_RECONNECT_ATTEMPTS = 20;
+
+        private int keepAliveInterval;
+        /// <summary>
+        /// Gets or sets seconds between keep alive packets, 0 is switched off, otherwise in range 10 - 3600.
+        /// Keeps the connection open through network devices, which close idle connections.
+        /// </summary>
+        public Int32 KeepAliveInterval
+        {
+            get
+            {
+                return CorrectKeepAliveInterval(this.keepAliveInterval);
+            }
+            set
+            {
+                this.keepAliveInterval = CorrectKeepAliveInterval(value);
+            }
+        }
+
+        /// <summary>
+        /// Remote desktop client reconnects itself to the same session after network failure,
+        /// before the connection is reported as lost. Switched off by default.
+        /// </summary>
+        public Boolean AutoReconnect { get; set; }
+
+        private int maxReconnectAttempts = DEFAULT_RECONNECT_ATTEMPTS;
+        /// <summary>
+        /// Gets or sets number of automatic reconnect attempts in range 1 - 200, default is 20.
+        /// </summary>
+        public Int32 MaxReconnectAttempts
+        {
+            get
+            {
+                return CorrectValueToInterval(MIN_RECONNECT_ATTEMPTS, MAX_RECONNECT_ATTEMPTS, this.maxReconnectAttempts);
+            }
+            set
+            {
+                this.maxReconnectAttempts = CorrectValueToInterval(MIN_RECONNECT_ATTEMPTS, MAX_RECONNECT_ATTEMPTS, value);
+            }
+        }
+
+        private static int CorrectKeepAliveInterval(int value)
+        {
+            if (value <= 0)
+                return 0;
+
+            return CorrectValueToInterval(MIN_KEEP_ALIVE_INTERVAL, MAX_KEEP_ALIVE_INTERVAL, value);
+        }
+
         private static int CorrectValueToInterval(int minimum, int maximum, int value)
         {
             if (value > maximum)
@@ -87,7 +144,10 @@ namespace Terminals.Data
                     IdleTimeout = this.IdleTimeout,
                     ConnectionTimeout = this.ConnectionTimeout,
                     OverallTimeout = this.OverallTimeout,
-                    ShutdownTimeout = this.ShutdownTimeout
+                    ShutdownTimeout = this.ShutdownTimeout,
+                    KeepAliveInterval = this.KeepAliveInterval,
+                    AutoReconnect = this.AutoReconnect,
+                    MaxReconnectAttempts = this.MaxReconnectAttempts
                 };
         }
     }

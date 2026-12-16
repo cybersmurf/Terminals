@@ -105,6 +105,11 @@ namespace Terminals
                                                        RedirectMicrophone = this.RedirectMicrophone,
                                                        RedirectLocation = this.RedirectLocation,
                                                        HardwareGraphics = this.HardwareGraphics,
+                                                       KeepRenderingWhenInactive = this.KeepRenderingWhenInactive,
+                                                       ViewOnly = this.ViewOnly,
+                                                       KeepAliveInterval = this.KeepAliveInterval,
+                                                       AutoReconnect = this.AutoReconnect,
+                                                       MaxReconnectAttempts = this.MaxReconnectAttempts,
                                                        UseMultimon = this.UseMultimon,
                                                        SelectedMonitors = this.SelectedMonitors,
                                                        LoadBalanceInfo = this.LoadBalanceInfo,
@@ -1702,6 +1707,74 @@ namespace Terminals
             set
             {
                 this["hardwareGraphics"] = value;
+            }
+        }
+
+        [ConfigurationProperty("keepRenderingWhenInactive", IsRequired = false, DefaultValue = false)]
+        public bool KeepRenderingWhenInactive
+        {
+            get
+            {
+                return (bool)this["keepRenderingWhenInactive"];
+            }
+            set
+            {
+                this["keepRenderingWhenInactive"] = value;
+            }
+        }
+
+        [ConfigurationProperty("viewOnly", IsRequired = false, DefaultValue = false)]
+        public bool ViewOnly
+        {
+            get
+            {
+                return (bool)this["viewOnly"];
+            }
+            set
+            {
+                this["viewOnly"] = value;
+            }
+        }
+
+        /// <summary>
+        /// Seconds between RDP keep alive packets, 0 is switched off.
+        /// </summary>
+        [ConfigurationProperty("keepAliveInterval", IsRequired = false, DefaultValue = 0)]
+        public int KeepAliveInterval
+        {
+            get
+            {
+                return (int)this["keepAliveInterval"];
+            }
+            set
+            {
+                this["keepAliveInterval"] = value;
+            }
+        }
+
+        [ConfigurationProperty("autoReconnect", IsRequired = false, DefaultValue = false)]
+        public bool AutoReconnect
+        {
+            get
+            {
+                return (bool)this["autoReconnect"];
+            }
+            set
+            {
+                this["autoReconnect"] = value;
+            }
+        }
+
+        [ConfigurationProperty("maxReconnectAttempts", IsRequired = false, DefaultValue = 20)]
+        public int MaxReconnectAttempts
+        {
+            get
+            {
+                return (int)this["maxReconnectAttempts"];
+            }
+            set
+            {
+                this["maxReconnectAttempts"] = value;
             }
         }
 

@@ -45,6 +45,8 @@ namespace Terminals.Plugins.Rdp
             userInterface.UseMultimon = favorite.UseMultimon;
             userInterface.SelectedMonitors = favorite.SelectedMonitors;
             userInterface.HardwareGraphics = favorite.HardwareGraphics;
+            userInterface.KeepRenderingWhenInactive = favorite.KeepRenderingWhenInactive;
+            userInterface.ViewOnly = favorite.ViewOnly;
         }
 
         private void ToTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -53,6 +55,9 @@ namespace Terminals.Plugins.Rdp
             timeOuts.ConnectionTimeout = favorite.ConnectionTimeout;
             timeOuts.OverallTimeout = favorite.OverallTimeout;
             timeOuts.ShutdownTimeout = favorite.ShutdownTimeout;
+            timeOuts.KeepAliveInterval = favorite.KeepAliveInterval;
+            timeOuts.AutoReconnect = favorite.AutoReconnect;
+            timeOuts.MaxReconnectAttempts = favorite.MaxReconnectAttempts;
         }
 
         private void ToRedirect(FavoriteConfigurationElement favorite, RdpRedirectOptions redirect)
@@ -148,6 +153,8 @@ namespace Terminals.Plugins.Rdp
             favorite.UseMultimon = userInterface.UseMultimon;
             favorite.SelectedMonitors = userInterface.SelectedMonitors;
             favorite.HardwareGraphics = userInterface.HardwareGraphics;
+            favorite.KeepRenderingWhenInactive = userInterface.KeepRenderingWhenInactive;
+            favorite.ViewOnly = userInterface.ViewOnly;
         }
 
         private void FromTimeOuts(FavoriteConfigurationElement favorite, RdpTimeOutOptions timeOuts)
@@ -156,6 +163,9 @@ namespace Terminals.Plugins.Rdp
             favorite.ConnectionTimeout = timeOuts.ConnectionTimeout;
             favorite.OverallTimeout = timeOuts.OverallTimeout;
             favorite.ShutdownTimeout = timeOuts.ShutdownTimeout;
+            favorite.KeepAliveInterval = timeOuts.KeepAliveInterval;
+            favorite.AutoReconnect = timeOuts.AutoReconnect;
+            favorite.MaxReconnectAttempts = timeOuts.MaxReconnectAttempts;
         }
 
         private void FromRedirect(FavoriteConfigurationElement favorite, RdpRedirectOptions redirect)

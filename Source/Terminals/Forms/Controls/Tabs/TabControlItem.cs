@@ -40,6 +40,17 @@ namespace TabControl
             }
         }
 
+        /// <summary>
+        /// Gets true, if the item has to stay visible behind the selected item, when it isn't selected.
+        /// Some content, like remote desktop, stops drawing, when hidden.
+        /// </summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public virtual bool KeepVisibleWhenInactive
+        {
+            get { return false; }
+        }
+
         [DefaultValue("")]
         public string Title
         {

@@ -40,6 +40,17 @@ namespace Terminals.Data
         /// </summary>
         public Boolean HardwareGraphics { get; set; }
 
+        /// <summary>
+        /// The remote desktop control stays visible behind the selected tab, when its tab isn't selected,
+        /// so the client doesn't stop drawing the remote session (UI tests running in the session).
+        /// </summary>
+        public Boolean KeepRenderingWhenInactive { get; set; }
+
+        /// <summary>
+        /// Connection starts in view only mode, local mouse and keyboard aren't sent to the remote session.
+        /// </summary>
+        public Boolean ViewOnly { get; set; }
+
         [XmlIgnore]
         public Int32 PerformanceFlags
         {
@@ -83,7 +94,9 @@ namespace Terminals.Data
                     LoadBalanceInfo = this.LoadBalanceInfo,
                     UseMultimon = this.UseMultimon,
                     SelectedMonitors = this.SelectedMonitors,
-                    HardwareGraphics = this.HardwareGraphics
+                    HardwareGraphics = this.HardwareGraphics,
+                    KeepRenderingWhenInactive = this.KeepRenderingWhenInactive,
+                    ViewOnly = this.ViewOnly
                 };
         }
     }

@@ -44,6 +44,7 @@ namespace Terminals.Forms
             this.restoreWindowCheckbox = new System.Windows.Forms.CheckBox();
             this.validateServerNamesCheckbox = new System.Windows.Forms.CheckBox();
             this.warnDisconnectCheckBox = new System.Windows.Forms.CheckBox();
+            this.keepDrawingMinimizedCheckBox = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.groupBox12.SuspendLayout();
             this.groupBoxConnections.SuspendLayout();
@@ -67,9 +68,9 @@ namespace Terminals.Forms
             this.groupBox12.Controls.Add(this.txtDefaultDesktopShare);
             this.groupBox12.Controls.Add(this.lblEvaluatedDesktopShare);
             this.groupBox12.Controls.Add(this.lblPortScannerTimeout);
-            this.groupBox12.Location = new System.Drawing.Point(6, 143);
+            this.groupBox12.Location = new System.Drawing.Point(6, 169);
             this.groupBox12.Name = "groupBox12";
-            this.groupBox12.Size = new System.Drawing.Size(500, 166);
+            this.groupBox12.Size = new System.Drawing.Size(500, 155);
             this.groupBox12.TabIndex = 20;
             this.groupBox12.TabStop = false;
             this.groupBox12.Text = "RDP Desktop Share";
@@ -132,9 +133,10 @@ namespace Terminals.Forms
             this.groupBoxConnections.Controls.Add(this.restoreWindowCheckbox);
             this.groupBoxConnections.Controls.Add(this.validateServerNamesCheckbox);
             this.groupBoxConnections.Controls.Add(this.warnDisconnectCheckBox);
+            this.groupBoxConnections.Controls.Add(this.keepDrawingMinimizedCheckBox);
             this.groupBoxConnections.Location = new System.Drawing.Point(6, 3);
             this.groupBoxConnections.Name = "groupBoxConnections";
-            this.groupBoxConnections.Size = new System.Drawing.Size(500, 134);
+            this.groupBoxConnections.Size = new System.Drawing.Size(500, 160);
             this.groupBoxConnections.TabIndex = 4;
             this.groupBoxConnections.TabStop = false;
             // 
@@ -182,6 +184,16 @@ namespace Terminals.Forms
             this.warnDisconnectCheckBox.Text = "Show confirm dialog on close or warn on disconnect";
             this.warnDisconnectCheckBox.UseVisualStyleBackColor = true;
             // 
+            // keepDrawingMinimizedCheckBox
+            // 
+            this.keepDrawingMinimizedCheckBox.AutoSize = true;
+            this.keepDrawingMinimizedCheckBox.Location = new System.Drawing.Point(6, 128);
+            this.keepDrawingMinimizedCheckBox.Name = "keepDrawingMinimizedCheckBox";
+            this.keepDrawingMinimizedCheckBox.Size = new System.Drawing.Size(425, 21);
+            this.keepDrawingMinimizedCheckBox.TabIndex = 22;
+            this.keepDrawingMinimizedCheckBox.Text = "Keep RDP sessions drawing when minimized (all RDP clients)";
+            this.keepDrawingMinimizedCheckBox.UseVisualStyleBackColor = true;
+            // 
             // ConnectionsOptionPanel
             // 
             this.Controls.Add(this.panel1);
@@ -209,6 +221,7 @@ namespace Terminals.Forms
         private GroupBox groupBoxConnections;
         private CheckBox validateServerNamesCheckbox;
         private CheckBox warnDisconnectCheckBox;
+        private CheckBox keepDrawingMinimizedCheckBox;
         private CheckBox restoreWindowCheckbox;
         private CheckBox tryReconnectCheckBox;
     }

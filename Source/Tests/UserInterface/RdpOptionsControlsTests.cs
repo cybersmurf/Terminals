@@ -1,3 +1,4 @@
+using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Terminals.Data;
@@ -106,6 +107,53 @@ namespace Tests.UserInterface
             }
 
             Assert.IsTrue(options.UserInterface.HardwareGraphics);
+        }
+
+        [TestMethod]
+        public void ExtendedSettingsControl_SessionKeeping_IsLoadedAndSaved()
+        {
+            var options = new RdpOptions();
+            options.TimeOuts.KeepAliveInterval = 30;
+            options.TimeOuts.AutoReconnect = true;
+            options.TimeOuts.MaxReconnectAttempts = 50;
+            options.UserInterface.KeepRenderingWhenInactive = true;
+            options.UserInterface.ViewOnly = true;
+            IFavorite favorite = CreateFavorite(options);
+
+            using (var control = new RdpExtendedSettingsControl())
+            {
+                control.LoadFrom(favorite);
+                options.TimeOuts.KeepAliveInterval = 0;
+                options.TimeOuts.AutoReconnect = false;
+                options.TimeOuts.MaxReconnectAttempts = 1;
+                options.UserInterface.KeepRenderingWhenInactive = false;
+                options.UserInterface.ViewOnly = false;
+                control.SaveTo(favorite);
+            }
+
+            Assert.AreEqual(30, options.TimeOuts.KeepAliveInterval);
+            Assert.IsTrue(options.TimeOuts.AutoReconnect);
+            Assert.AreEqual(50, options.TimeOuts.MaxReconnectAttempts);
+            Assert.IsTrue(options.UserInterface.KeepRenderingWhenInactive);
+            Assert.IsTrue(options.UserInterface.ViewOnly);
+        }
+
+        [TestMethod]
+        public void ExtendedSettingsControl_ReconnectAttempts_EnabledOnlyWithAutoReconnect()
+        {
+            IFavorite favorite = CreateFavorite(new RdpOptions());
+
+            using (var control = new RdpExtendedSettingsControl())
+            {
+                control.LoadFrom(favorite);
+                var autoReconnect = (CheckBox)control.Controls["AutoReconnectCheckBox"];
+                Control attempts = control.Controls["ReconnectAttemptsTextBox"];
+                Assert.IsFalse(attempts.Enabled);
+
+                autoReconnect.Checked = true;
+
+                Assert.IsTrue(attempts.Enabled);
+            }
         }
 
         private static IFavorite CreateFavorite(RdpOptions options)

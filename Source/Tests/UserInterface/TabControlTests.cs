@@ -246,6 +246,34 @@ namespace Tests.UserInterface
             Assert.AreEqual(expected, first);
         }
 
+        [TestMethod]
+        public void SelectOtherTab_KeepVisibleItem_StaysVisibleBehindSelected()
+        {
+            var keepVisible = new KeepVisibleTabItem("Delta");
+            this.tabs.AddTab(keepVisible);
+            this.tabs.SelectedItem = keepVisible;
+
+            this.tabs.SelectedItem = this.second;
+
+            Assert.IsTrue(keepVisible.Visible, "Remote desktop keeps drawing.");
+            Assert.IsFalse(keepVisible.Selected);
+            Assert.IsFalse(this.first.Visible, "Other inactive tabs are hidden.");
+            Assert.IsTrue(this.second.Visible);
+            Assert.AreEqual(0, this.tabs.Controls.GetChildIndex(this.second), "Selected tab is on top.");
+        }
+
+        [TestMethod]
+        public void AddTab_KeepVisibleItem_IsVisibleBehindSelected()
+        {
+            var keepVisible = new KeepVisibleTabItem("Delta");
+
+            this.tabs.AddTab(keepVisible);
+
+            Assert.AreSame(this.first, this.tabs.SelectedItem);
+            Assert.IsTrue(keepVisible.Visible);
+            Assert.IsTrue(this.tabs.Controls.GetChildIndex(keepVisible) > this.tabs.Controls.GetChildIndex(this.first));
+        }
+
         private static Point Center(TabControlItem item)
         {
             return Point.Round(new PointF(item.StripRect.Left + item.StripRect.Width / 2, item.StripRect.Top + item.StripRect.Height / 2));
@@ -254,6 +282,19 @@ namespace Tests.UserInterface
         private static Point Center(Rectangle bounds)
         {
             return new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+        }
+
+        private class KeepVisibleTabItem : TabControlItem
+        {
+            public KeepVisibleTabItem(string caption)
+                : base(caption, null)
+            {
+            }
+
+            public override bool KeepVisibleWhenInactive
+            {
+                get { return true; }
+            }
         }
 
         private class TestTabControl : TabControl.TabControl

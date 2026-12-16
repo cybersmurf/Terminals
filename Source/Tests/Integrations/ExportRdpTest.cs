@@ -49,6 +49,8 @@ enablerdsaadauth:i:0
 audiocapturemode:i:0
 redirectlocation:i:0
 kdcproxyname:s:
+autoreconnection enabled:i:0
+autoreconnect max retries:i:20
 ";
 
         private ExportRdp exporter;

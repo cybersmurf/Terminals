@@ -25,7 +25,7 @@ using IMsTscAxEvents_OnWarningEventHandler = AxMSTSCLib.IMsTscAxEvents_OnWarning
 
 namespace Terminals.Connections
 {
-    internal class RDPConnection : Connection, IConnectionExtra, ISettingsConsumer, IHandleKeyboardInput
+    internal class RDPConnection : Connection, IConnectionExtra, ISettingsConsumer, IHandleKeyboardInput, IKeepRenderingWhenInactive
     {
         private readonly ReconnectingControl reconecting = new ReconnectingControl();
         private readonly ConnectionStateDetector connectionStateDetector = new ConnectionStateDetector();
@@ -41,6 +41,33 @@ namespace Terminals.Connections
         public TerminalServer Server { get{ return this.service.Server; } }
 
         public bool IsTerminalServer { get { return this.service.IsTerminalServer; } }
+
+        // local mouse and keyboard aren't sent to the remote session
+        private bool viewOnly;
+
+        /// <summary>
+        /// Gets or sets view only mode, in which the client control is disabled,
+        /// so local mouse and keyboard input doesn't reach the remote session, but it is still drawn.
+        /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal bool ViewOnly
+        {
+            get { return this.viewOnly; }
+            set
+            {
+                this.viewOnly = value;
+                this.ApplyViewOnly();
+            }
+        }
+
+        public bool KeepRenderingWhenInactive
+        {
+            get
+            {
+                var rdpOptions = this.Favorite == null ? null : this.Favorite.ProtocolProperties as RdpOptions;
+                return rdpOptions != null && rdpOptions.UserInterface.KeepRenderingWhenInactive;
+            }
+        }
 
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public IConnectionSettings Settings { get; set; }
@@ -176,6 +203,7 @@ namespace Terminals.Connections
                     this.ConfigureDisplayScale();
                     this.ConfigureMultimon(rdpOptions);
                     this.AssignEventHandlers();
+                    this.ViewOnly = rdpOptions.UserInterface.ViewOnly;
 
                     this.Text = "Connecting to RDP Server...";
                 }
@@ -510,7 +538,7 @@ namespace Terminals.Connections
 
 
             this.ConfigureAzureService(rdpOptions);
-            this.ConfigureCustomReconnect();
+            this.ConfigureClientReconnect(rdpOptions.TimeOuts);
         }
 
         /// <summary>
@@ -553,11 +581,33 @@ namespace Terminals.Connections
             }
         }
 
-        private void ConfigureCustomReconnect()
+        /// <summary>
+        /// Without automatic reconnect of the client only the Terminals reconnect (ask to reconnect) is used,
+        /// which opens new connection after the lost one is reported.
+        /// </summary>
+        private void ConfigureClientReconnect(RdpTimeOutOptions timeOuts)
         {
-            this.client.AdvancedSettings3.EnableAutoReconnect = false;
-            this.client.AdvancedSettings3.MaxReconnectAttempts = 0;
-            this.client.AdvancedSettings3.keepAliveInterval = 0;
+            this.client.AdvancedSettings3.EnableAutoReconnect = timeOuts.AutoReconnect;
+            this.client.AdvancedSettings3.MaxReconnectAttempts = RdpSessionKeeping.ToMaxReconnectAttempts(timeOuts);
+            this.client.AdvancedSettings3.keepAliveInterval = RdpSessionKeeping.ToKeepAliveMilliseconds(timeOuts);
+        }
+
+        private void ApplyViewOnly()
+        {
+            if (this.client != null)
+                ApplyViewOnly((Control)this.client, this, this.viewOnly);
+        }
+
+        /// <summary>
+        /// Disabled window doesn't get mouse and keyboard input, children of the disabled window neither,
+        /// but it is still drawn. The focus is moved away first, because disabled window keeps the focus it had.
+        /// </summary>
+        internal static void ApplyViewOnly(Control clientControl, Control focusTarget, bool viewOnly)
+        {
+            if (viewOnly && clientControl.ContainsFocus)
+                focusTarget.Focus();
+
+            clientControl.Enabled = !viewOnly;
         }
 
         private void ConfigureStartBehaviour(RdpOptions rdpOptions)
@@ -724,7 +774,10 @@ namespace Terminals.Connections
             if (disposing)
             {
                 this.connectionStateDetector.Dispose();
-                this.client.Dispose();
+                // client control isn't created, when it isn't available or the connection wasn't opened
+                if (this.client != null)
+                    this.client.Dispose();
+
                 this.client = null;
             }
 

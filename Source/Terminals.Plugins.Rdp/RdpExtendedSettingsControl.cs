@@ -14,6 +14,7 @@ namespace Terminals.Forms.EditFavorite
             InitializeComponent();
 
             RegisterIntegerValidations();
+            this.AutoReconnectCheckBox.CheckedChanged += (sender, args) => this.UpdateReconnectAttemptsEnabled();
         }
 
         private void RegisterIntegerValidations()
@@ -22,6 +23,8 @@ namespace Terminals.Forms.EditFavorite
             this.OverallTimeoutTextbox.Validating += this.FireIntegerValidationRequested;
             this.SingleTimeOutTextbox.Validating += this.FireIntegerValidationRequested;
             this.IdleTimeoutMinutesTextBox.Validating += this.FireIntegerValidationRequested;
+            this.KeepAliveTextBox.Validating += this.FireIntegerValidationRequested;
+            this.ReconnectAttemptsTextBox.Validating += this.FireIntegerValidationRequested;
         }
 
         private void FireIntegerValidationRequested(object sender, CancelEventArgs cancelEventArgs)
@@ -53,6 +56,8 @@ namespace Terminals.Forms.EditFavorite
             userInterface.BitmapPeristence = this.EnableBitmapPersistenceCheckbox.Checked;
             userInterface.AllowBackgroundInput = this.AllowBackgroundInputCheckBox.Checked;
             userInterface.HardwareGraphics = this.HardwareGraphicsCheckbox.Checked;
+            userInterface.KeepRenderingWhenInactive = this.KeepRenderingCheckBox.Checked;
+            userInterface.ViewOnly = this.ViewOnlyCheckBox.Checked;
             userInterface.LoadBalanceInfo = this.txtLoadBalanceInfo.Text;
         }
 
@@ -62,6 +67,9 @@ namespace Terminals.Forms.EditFavorite
             rdpOptions.TimeOuts.OverallTimeout = ParseInteger(this.OverallTimeoutTextbox);
             rdpOptions.TimeOuts.ConnectionTimeout = ParseInteger(this.SingleTimeOutTextbox);
             rdpOptions.TimeOuts.IdleTimeout = ParseInteger(this.IdleTimeoutMinutesTextBox);
+            rdpOptions.TimeOuts.KeepAliveInterval = ParseInteger(this.KeepAliveTextBox);
+            rdpOptions.TimeOuts.AutoReconnect = this.AutoReconnectCheckBox.Checked;
+            rdpOptions.TimeOuts.MaxReconnectAttempts = ParseInteger(this.ReconnectAttemptsTextBox);
         }
 
         private static int ParseInteger(TextBox textBox)
@@ -87,6 +95,15 @@ namespace Terminals.Forms.EditFavorite
             this.OverallTimeoutTextbox.Text = rdpOptions.TimeOuts.OverallTimeout.ToString(CultureInfo.InvariantCulture);
             this.SingleTimeOutTextbox.Text = rdpOptions.TimeOuts.ConnectionTimeout.ToString(CultureInfo.InvariantCulture);
             this.IdleTimeoutMinutesTextBox.Text = rdpOptions.TimeOuts.IdleTimeout.ToString(CultureInfo.InvariantCulture);
+            this.KeepAliveTextBox.Text = rdpOptions.TimeOuts.KeepAliveInterval.ToString(CultureInfo.InvariantCulture);
+            this.AutoReconnectCheckBox.Checked = rdpOptions.TimeOuts.AutoReconnect;
+            this.ReconnectAttemptsTextBox.Text = rdpOptions.TimeOuts.MaxReconnectAttempts.ToString(CultureInfo.InvariantCulture);
+            this.UpdateReconnectAttemptsEnabled();
+        }
+
+        private void UpdateReconnectAttemptsEnabled()
+        {
+            this.ReconnectAttemptsTextBox.Enabled = this.AutoReconnectCheckBox.Checked;
         }
 
         private void FillRdpUserInterfaceControls(RdpOptions rdpOptions)
@@ -102,6 +119,8 @@ namespace Terminals.Forms.EditFavorite
             this.EnableBitmapPersistenceCheckbox.Checked = userInterface.BitmapPeristence;
             this.AllowBackgroundInputCheckBox.Checked = userInterface.AllowBackgroundInput;
             this.HardwareGraphicsCheckbox.Checked = userInterface.HardwareGraphics;
+            this.KeepRenderingCheckBox.Checked = userInterface.KeepRenderingWhenInactive;
+            this.ViewOnlyCheckBox.Checked = userInterface.ViewOnly;
             this.txtLoadBalanceInfo.Text = userInterface.LoadBalanceInfo;
         }
     }

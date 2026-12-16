@@ -83,6 +83,28 @@ namespace Tests.Integrations
         }
 
         [TestMethod]
+        public void AutoReconnect_Imports_Values()
+        {
+            string content = ExportRdpTest.EXPECTED_CONTENT
+                .Replace("autoreconnection enabled:i:0", "autoreconnection enabled:i:1")
+                .Replace("autoreconnect max retries:i:20", "autoreconnect max retries:i:7");
+            var fromModified = ImportFileContent(this.TestContext, content);
+            Assert.IsTrue(fromModified[0].AutoReconnect);
+            Assert.AreEqual(7, fromModified[0].MaxReconnectAttempts);
+            Assert.IsFalse(imported[0].AutoReconnect, "Disabled by default");
+            Assert.AreEqual(20, imported[0].MaxReconnectAttempts);
+        }
+
+        [TestMethod]
+        public void AutoReconnect_InvalidRetries_KeepsDefault()
+        {
+            string content = ExportRdpTest.EXPECTED_CONTENT
+                .Replace("autoreconnect max retries:i:20", "autoreconnect max retries:i:many");
+            var fromModified = ImportFileContent(this.TestContext, content);
+            Assert.AreEqual(20, fromModified[0].MaxReconnectAttempts);
+        }
+
+        [TestMethod]
         public void ServerNameWithPort_Imports_CorrectPort()
         {
             string modifiedContent = CreatePortInServerName();

@@ -48,6 +48,14 @@
             this.EnableBitmapPersistenceCheckbox = new System.Windows.Forms.CheckBox();
             this.HardwareGraphicsCheckbox = new System.Windows.Forms.CheckBox();
             this.AllowBackgroundInputCheckBox = new System.Windows.Forms.CheckBox();
+            this.KeepRenderingCheckBox = new System.Windows.Forms.CheckBox();
+            this.ViewOnlyCheckBox = new System.Windows.Forms.CheckBox();
+            this.AutoReconnectCheckBox = new System.Windows.Forms.CheckBox();
+            this.lblReconnectAttempts = new System.Windows.Forms.Label();
+            this.ReconnectAttemptsTextBox = new System.Windows.Forms.TextBox();
+            this.lblKeepAlive = new System.Windows.Forms.Label();
+            this.KeepAliveTextBox = new System.Windows.Forms.TextBox();
+            this.lblKeepAliveOff = new System.Windows.Forms.Label();
             this.label30 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
@@ -225,6 +233,79 @@
             this.HardwareGraphicsCheckbox.Text = "Hardware Graphics Decoding";
             this.HardwareGraphicsCheckbox.UseVisualStyleBackColor = true;
             // 
+            // KeepRenderingCheckBox
+            // 
+            this.KeepRenderingCheckBox.AutoSize = true;
+            this.KeepRenderingCheckBox.Location = new System.Drawing.Point(6, 163);
+            this.KeepRenderingCheckBox.Name = "KeepRenderingCheckBox";
+            this.KeepRenderingCheckBox.Size = new System.Drawing.Size(172, 17);
+            this.KeepRenderingCheckBox.TabIndex = 44;
+            this.KeepRenderingCheckBox.Text = "Keep Drawing in Inactive Tab";
+            this.KeepRenderingCheckBox.UseVisualStyleBackColor = true;
+            // 
+            // ViewOnlyCheckBox
+            // 
+            this.ViewOnlyCheckBox.AutoSize = true;
+            this.ViewOnlyCheckBox.Location = new System.Drawing.Point(6, 183);
+            this.ViewOnlyCheckBox.Name = "ViewOnlyCheckBox";
+            this.ViewOnlyCheckBox.Size = new System.Drawing.Size(200, 17);
+            this.ViewOnlyCheckBox.TabIndex = 45;
+            this.ViewOnlyCheckBox.Text = "View Only (No Mouse and Keyboard)";
+            this.ViewOnlyCheckBox.UseVisualStyleBackColor = true;
+            // 
+            // AutoReconnectCheckBox
+            // 
+            this.AutoReconnectCheckBox.AutoSize = true;
+            this.AutoReconnectCheckBox.Location = new System.Drawing.Point(430, 23);
+            this.AutoReconnectCheckBox.Name = "AutoReconnectCheckBox";
+            this.AutoReconnectCheckBox.Size = new System.Drawing.Size(128, 17);
+            this.AutoReconnectCheckBox.TabIndex = 46;
+            this.AutoReconnectCheckBox.Text = "Automatic Reconnect";
+            this.AutoReconnectCheckBox.UseVisualStyleBackColor = true;
+            // 
+            // lblReconnectAttempts
+            // 
+            this.lblReconnectAttempts.AutoSize = true;
+            this.lblReconnectAttempts.Location = new System.Drawing.Point(430, 47);
+            this.lblReconnectAttempts.Name = "lblReconnectAttempts";
+            this.lblReconnectAttempts.Size = new System.Drawing.Size(106, 13);
+            this.lblReconnectAttempts.TabIndex = 47;
+            this.lblReconnectAttempts.Text = "Reconnect Attempts:";
+            // 
+            // ReconnectAttemptsTextBox
+            // 
+            this.ReconnectAttemptsTextBox.Location = new System.Drawing.Point(545, 44);
+            this.ReconnectAttemptsTextBox.Name = "ReconnectAttemptsTextBox";
+            this.ReconnectAttemptsTextBox.Size = new System.Drawing.Size(36, 20);
+            this.ReconnectAttemptsTextBox.TabIndex = 48;
+            this.ReconnectAttemptsTextBox.Text = "20";
+            // 
+            // lblKeepAlive
+            // 
+            this.lblKeepAlive.AutoSize = true;
+            this.lblKeepAlive.Location = new System.Drawing.Point(430, 77);
+            this.lblKeepAlive.Name = "lblKeepAlive";
+            this.lblKeepAlive.Size = new System.Drawing.Size(109, 13);
+            this.lblKeepAlive.TabIndex = 49;
+            this.lblKeepAlive.Text = "Keep Alive (seconds):";
+            // 
+            // KeepAliveTextBox
+            // 
+            this.KeepAliveTextBox.Location = new System.Drawing.Point(545, 74);
+            this.KeepAliveTextBox.Name = "KeepAliveTextBox";
+            this.KeepAliveTextBox.Size = new System.Drawing.Size(36, 20);
+            this.KeepAliveTextBox.TabIndex = 50;
+            this.KeepAliveTextBox.Text = "0";
+            // 
+            // lblKeepAliveOff
+            // 
+            this.lblKeepAliveOff.AutoSize = true;
+            this.lblKeepAliveOff.Location = new System.Drawing.Point(430, 97);
+            this.lblKeepAliveOff.Name = "lblKeepAliveOff";
+            this.lblKeepAliveOff.Size = new System.Drawing.Size(98, 13);
+            this.lblKeepAliveOff.TabIndex = 51;
+            this.lblKeepAliveOff.Text = "0 = keep alive off";
+            // 
             // AllowBackgroundInputCheckBox
             // 
             this.AllowBackgroundInputCheckBox.AutoSize = true;
@@ -268,6 +349,14 @@
             this.Controls.Add(this.EnableBitmapPersistenceCheckbox);
             this.Controls.Add(this.HardwareGraphicsCheckbox);
             this.Controls.Add(this.AllowBackgroundInputCheckBox);
+            this.Controls.Add(this.KeepRenderingCheckBox);
+            this.Controls.Add(this.ViewOnlyCheckBox);
+            this.Controls.Add(this.AutoReconnectCheckBox);
+            this.Controls.Add(this.lblReconnectAttempts);
+            this.Controls.Add(this.ReconnectAttemptsTextBox);
+            this.Controls.Add(this.lblKeepAlive);
+            this.Controls.Add(this.KeepAliveTextBox);
+            this.Controls.Add(this.lblKeepAliveOff);
             this.Controls.Add(this.label30);
             this.Name = "RdpExtendedSettingsControl";
             this.Size = new System.Drawing.Size(590, 365);
@@ -299,5 +388,13 @@
         private System.Windows.Forms.CheckBox HardwareGraphicsCheckbox;
         private System.Windows.Forms.CheckBox AllowBackgroundInputCheckBox;
         private System.Windows.Forms.Label label30;
+        private System.Windows.Forms.CheckBox KeepRenderingCheckBox;
+        private System.Windows.Forms.CheckBox ViewOnlyCheckBox;
+        private System.Windows.Forms.CheckBox AutoReconnectCheckBox;
+        private System.Windows.Forms.Label lblReconnectAttempts;
+        private System.Windows.Forms.TextBox ReconnectAttemptsTextBox;
+        private System.Windows.Forms.Label lblKeepAlive;
+        private System.Windows.Forms.TextBox KeepAliveTextBox;
+        private System.Windows.Forms.Label lblKeepAliveOff;
     }
 }

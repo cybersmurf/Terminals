@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using Terminals.Configuration;
@@ -109,6 +110,8 @@ namespace Terminals.Integration.Export
             AppendPropertyLine(fileContent, ImportRDP.AUDIOCAPTUREMODE, ConvertToString(favorite.RedirectMicrophone));
             AppendPropertyLine(fileContent, ImportRDP.REDIRECTLOCATION, ConvertToString(favorite.RedirectLocation));
             AppendPropertyLine(fileContent, ImportRDP.KDCPROXYNAME, favorite.KdcProxyName);
+            AppendPropertyLine(fileContent, ImportRDP.AUTORECONNECTION, ConvertToString(favorite.AutoReconnect));
+            AppendPropertyLine(fileContent, ImportRDP.AUTORECONNECTMAXRETRIES, favorite.MaxReconnectAttempts.ToString(CultureInfo.InvariantCulture));
 
             return fileContent.ToString();
         }

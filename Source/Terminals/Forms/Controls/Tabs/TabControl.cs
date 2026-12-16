@@ -288,7 +288,7 @@ namespace TabControl
             {
                 bool selected = item == newSelected;
                 item.Selected = selected;
-                item.Visible = selected;
+                item.Visible = selected || item.KeepVisibleWhenInactive;
             }
 
             if (newSelected != null)
@@ -322,7 +322,8 @@ namespace TabControl
             item.Dock = DockStyle.Fill;
             item.Changed += this.OnItemChanged;
             bool select = this.selectedItem == null;
-            item.Visible = select;
+            item.Visible = select || item.KeepVisibleWhenInactive;
+            // added control is the last in z-order, so it stays behind the selected item
             this.Controls.Add(item);
             if (select)
                 this.ChangeSelection(item);

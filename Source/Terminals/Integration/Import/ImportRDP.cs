@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -53,6 +54,8 @@ namespace Terminals.Integration.Import
         internal const string AUDIOCAPTUREMODE = "audiocapturemode:i:";
         internal const string REDIRECTLOCATION = "redirectlocation:i:";
         internal const string KDCPROXYNAME = "kdcproxyname:s:";
+        internal const string AUTORECONNECTION = "autoreconnection enabled:i:";
+        internal const string AUTORECONNECTMAXRETRIES = "autoreconnect max retries:i:";
 
         #endregion
 
@@ -214,6 +217,14 @@ namespace Terminals.Integration.Import
                     break;
                 case KDCPROXYNAME:
                     favorite.KdcProxyName = propertyValue.Trim();
+                    break;
+                case AUTORECONNECTION:
+                    favorite.AutoReconnect = ParseBoolean(propertyValue);
+                    break;
+                case AUTORECONNECTMAXRETRIES:
+                    int maxRetries;
+                    if (int.TryParse(propertyValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out maxRetries))
+                        favorite.MaxReconnectAttempts = maxRetries;
                     break;
             }
         }

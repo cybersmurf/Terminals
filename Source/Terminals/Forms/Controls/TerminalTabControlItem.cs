@@ -40,6 +40,17 @@ namespace Terminals
             }
         }
 
+        [System.ComponentModel.Browsable(false)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public override bool KeepVisibleWhenInactive
+        {
+            get
+            {
+                var keepRendering = this.Connection as IKeepRenderingWhenInactive;
+                return keepRendering != null && keepRendering.KeepRenderingWhenInactive;
+            }
+        }
+
         public TerminalTabControlItem(string caption)
             : base(caption, null)
         {
